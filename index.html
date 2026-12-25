@@ -850,6 +850,11 @@
     .attr {display:grid;grid-template-columns:1fr 45px 44px;align-items:center;border-top:1px solid #543a24;min-height:38px}
     #toast {white-space:pre-line;text-align:center;z-index:999}
     #toast.level {width:min(90vw,380px);overflow-wrap:anywhere;top:25%;bottom:auto;font-size:17px;line-height:1.8;color:#ffe7a1;border:2px solid var(--brass)}
+    #soundToggle {background:#1b100a;color:var(--text-muted);border:1px solid var(--brass-dark);border-radius:5px;min-height:34px;padding:0 8px;font:inherit;font-size:13px}
+    #soundToggle[aria-pressed=true] {color:var(--brass-light);border-color:var(--brass)}
+    #soundPanel input[type=range] {width:100%;accent-color:var(--brass-light);height:30px;margin:0}
+    #soundPanel output {float:right}
+    @media(max-width:365px){.app-title{font-size:13px;letter-spacing:0}}
   </style>
 </head>
 <body>
@@ -857,6 +862,7 @@
     <!-- ヘッダー -->
     <header class="app-header">
       <h1 class="app-title">⚔ Routine Quest</h1>
+      <button id="soundToggle" aria-pressed="false" aria-label="サウンド切替">♪ OFF</button>
       <span class="header-date" id="headerDate"></span>
     </header>
 
@@ -979,6 +985,15 @@
       </section>
       <section class="view" id="viewConfig">
         <h2 class="panel-title">コンフィグ</h2>
+        <section class="panel" id="soundPanel">
+          <h3 class="panel-title">サウンド</h3>
+          <label for="musicVolume">BGM　霧の向こうへ</label><output id="musicValue"></output>
+          <input type="range" min="0" max="100" id="musicVolume">
+          <label for="fxVolume">効果音</label><output id="fxValue"></output>
+          <input type="range" min="0" max="100" id="fxVolume">
+          <div class="row"><button id="musicSwitch">サウンド切替</button><button id="listen">効果音を試す</button></div>
+          <small id="soundNote" role="status">音量を0にすると個別に消音できます。</small>
+        </section>
         <form id="player" class="panel rq">
           <h3 class="panel-title">冒険者</h3>
           <label>名前<input id="nickname" maxlength="12" required></label>
@@ -1221,6 +1236,7 @@
             enemyEl.classList.remove("hit-flash");
           }, 220);
 
+          if (!power) cue(battle.enemyHp <= 0 ? "win" : "slash");
           if (battle.enemyHp <= 0) {
             battle.wave += 1;
             battle.enemyMaxHp = 100 + battle.wave * 25;
@@ -1234,6 +1250,7 @@
           const rawEnemyAtk = 14 + battle.wave * 4;
           const dmg = Math.max(2, rawEnemyAtk - Math.floor(p.def * 0.6));
           battle.heroHp = Math.max(0, battle.heroHp - dmg);
+          cue("hit");
           enemyEl.classList.add("attack-enemy");
           heroEl.classList.add("hit-flash");
           setTimeout(() => {
@@ -1608,6 +1625,7 @@
 
         document.querySelectorAll(".nav-btn").forEach(btn => {
           btn.addEventListener("click", () => {
+            cue("select");
             const tab = btn.dataset.tab;
             document.querySelector("main").scrollTop=0;
             if(tab==="plan") offset=0;
@@ -1827,6 +1845,7 @@
         return ["駆け出しの冒険者","最初の一歩","継続する者","習慣を刻む者","百の試練を越えし者","アビリティマスター","時を超えし者"].filter((_,i)=>flags[i]);
       }
       function migrate(){
+        state.audio??={enabled:false,music:35,fx:40};
         state.name??="アバター";
         state.started??=[today,...Object.keys(state.dailyLogs)].sort()[0];
         state.points??=traits.map(()=>0);
@@ -1861,6 +1880,7 @@
         state.xp+=gain;
         stepBattle((all?5:2)+Math.min(run,7)/10);
         const after=level().lv,unlocked=titles().filter(t=>!old.includes(t));
+        cue(after>before || n===50 ? "level" : "done");
         if(after>before)battle.heroHp=battle.heroMaxHp;
         saveState();renderQuest();renderBattle();
         const lines=[h.title+" 発動！  +"+gain+" EXP"];
@@ -1970,6 +1990,7 @@
         const date=x=>typeof x==="string" && /^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
         check(b?.app==="Routine Quest" && b.version===1 && typeof b.date==="string" && Number.isFinite(Date.parse(b.date)));
         const s=b.data;
+        if(s?.audio!==undefined) check(obj(s.audio)&&typeof s.audio.enabled==="boolean"&&[s.audio.music,s.audio.fx].every(n=>num(n)&&n<=100));
         check(obj(s)&&typeof s.name==="string"&&s.name.trim()&&s.name.length<=12&&date(s.started)&&num(s.xp));
         check(["holiday","short","normal"].includes(s.currentMode)&&typeof s.last==="string"&&(!s.last||Number.isFinite(Date.parse(s.last))));
         check(Array.isArray(s.points)&&s.points.length===7&&s.points.every(num)&&level(s).free>=0);
@@ -2064,6 +2085,89 @@
       document.addEventListener("visibilitychange",()=>{if(!busy){rollover();if(document.hidden && $("viewBattle").classList.contains("active"))saveState()}});
       migrate();
 
+      // Web Audio keeps both gain controls functional on mobile Safari.
+      const sound=state.audio;
+      let ctx, musicGain, effectsGain, track, loading;
+      const notes={
+        select:[[660,990,.075,0]],
+        slash:[[960,115,.09,0],[190,58,.11,.055]],
+        hit:[[145,48,.14,0],[78,38,.12,.04]],
+        win:[[392,392,.15,0],[587,587,.18,.09],[784,784,.32,.18]],
+        done:[[523,523,.2,0],[784,784,.22,.09],[1047,1047,.4,.18]],
+        level:[[392,392,.19,0],[494,494,.19,.09],[659,659,.23,.18],[880,880,.23,.27],[988,988,.35,.4],[1319,1319,.56,.53]]
+      };
+      function cue(kind){
+        if(!sound.enabled || !sound.fx || !effectsGain || document.hidden)return;
+        try{
+          for(const [start,end,duration,delay] of notes[kind]){
+            const osc=ctx.createOscillator(),env=ctx.createGain(),at=ctx.currentTime+delay;
+            osc.type=kind==="slash"?"sawtooth":kind==="select"?"square":"triangle";
+            osc.frequency.setValueAtTime(start,at);
+            osc.frequency.exponentialRampToValueAtTime(end,at+duration);
+            env.gain.setValueAtTime(0,at);
+            env.gain.linearRampToValueAtTime(kind==="select" ? .045:kind==="slash" ? .06:.23,at+.006);
+            env.gain.exponentialRampToValueAtTime(.0001,at+duration);
+            osc.connect(env).connect(effectsGain);
+            osc.start(at);osc.stop(at+duration+.01);
+          }
+        }catch{ /* Sound must never interrupt a battle turn. */ }
+      }
+      function audioUI(){
+        $("soundToggle").textContent=sound.enabled?"♪ ON":"♪ OFF";
+        $("soundToggle").setAttribute("aria-pressed",String(sound.enabled));
+        $("musicSwitch").textContent=sound.enabled?"全て消音":"音を出す";
+        for(const key of ["music","fx"]){
+          $(key+"Volume").value=sound[key];
+          $(key+"Value").textContent=sound[key]+"%";
+        }
+        if(musicGain){
+          musicGain.gain.setTargetAtTime(sound.enabled?sound.music/100:0,ctx.currentTime,.015);
+          effectsGain.gain.setTargetAtTime(sound.enabled?sound.fx/100:0,ctx.currentTime,.01);
+        }
+      }
+      async function unlock(){
+        if(!sound.enabled || document.hidden)return;
+        try{
+          if(!ctx){
+            ctx=new (window.AudioContext||window.webkitAudioContext)();
+            musicGain=ctx.createGain();effectsGain=ctx.createGain();
+            musicGain.connect(ctx.destination);effectsGain.connect(ctx.destination);
+            audioUI();
+          }
+          if(ctx.state!=="running")await ctx.resume();
+          if(!sound.music || track || loading || !sound.enabled)return;
+          loading=true;
+          try{
+            const response=await fetch("assets/journey.mp3");
+            if(!response.ok)throw Error();
+            const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
+            const source=ctx.createBufferSource();
+            source.buffer=buffer;source.loop=true;source.connect(musicGain);
+            source.start();track=source;
+            $("soundNote").textContent="音量を0にすると個別に消音できます。";
+          }finally{loading=false}
+        }catch{
+          $("soundNote").textContent="音声を再生できません。もう一度タップしてください。";
+        }
+      }
+      function enable(on){
+        sound.enabled=on;audioUI();saveState();
+        if(on)unlock();
+        else if(ctx)ctx.suspend().catch(()=>{});
+      }
+      $("musicSwitch").onclick=$("soundToggle").onclick=()=>enable(!sound.enabled);
+      $("listen").onclick=()=>{enable(true);cue("level")};
+      for(const key of ["music","fx"]){
+        const slider=$(key+"Volume");
+        slider.oninput=()=>{sound[key]=Number(slider.value);audioUI();unlock()};
+        slider.onchange=()=>{saveState();if(key==="fx")cue("done")};
+      }
+      document.addEventListener("click",()=>{if(!ctx||ctx.state!=="running"||!track)unlock()},true);
+      document.addEventListener("visibilitychange",()=>{
+        if(document.hidden)ctx?.suspend().catch(()=>{});
+        else if(ctx)unlock();
+      });
+      audioUI();
       drawHero128();
       displaySprite("hero", hero);
       bindSpriteFileInput("hero");
