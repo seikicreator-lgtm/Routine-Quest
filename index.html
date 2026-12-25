@@ -1175,6 +1175,7 @@
         const sleepBonus = log.sleep ? Math.max(0, Math.round((log.sleep - 4) * 3)) : 0;
         const moodBonus = log.mood ? log.mood * 2 : 0;
         return {
+          criticalChance: Math.min(0.35, v[6] / 100),
           atk: v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus,
           def: v[2] + v[5] + 5 + equipped + done * 2 + sleepBonus,
           maxHp: v[0]*5 + 100 + equipped * 10 + sleepBonus * 5
@@ -1211,7 +1212,7 @@
         const enemyEl = document.getElementById("enemySprite");
 
         if (power || battle.turn % 2 === 0) {
-          const dmg = Math.max(5, Math.round((power || (Math.random() < Math.min(.35, v[6]/100) ? 2 : 1)) * p.atk * (0.9 + Math.random() * 0.3)));
+          const dmg = Math.max(5, Math.round((power || (Math.random() < p.criticalChance ? 2 : 1)) * p.atk * (0.9 + Math.random() * 0.3)));
           battle.enemyHp = Math.max(0, battle.enemyHp - dmg);
           heroEl.classList.add("attack-hero");
           enemyEl.classList.add("hit-flash");
