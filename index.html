@@ -313,6 +313,7 @@
     }
 
     .sprite-tools {
+      flex-wrap: wrap;
       display: flex;
       gap: 4px;
       margin-top: 4px;
@@ -834,7 +835,7 @@
           <!-- 敵HUD（左上） -->
           <div class="hud-box hud-enemy">
             <div class="hud-name">
-              <span id="enemyName">怠惰の魔物</span>
+              <span id="enemyName">怠惰の番人</span>
               <span id="enemyHpText">120/120</span>
             </div>
             <div class="hp-bar"><div class="hp-fill enemy" id="enemyHpFill"></div></div>
@@ -876,6 +877,7 @@
             アバター画像読込
             <input type="file" id="heroImgInput" accept="image/*" style="display:none;" />
           </label>
+          <select id="enemyTarget" class="mini-btn" aria-label="画像を変更する敵" style="color:var(--brass-light); background:#170f0a;"></select>
           <label class="mini-btn" style="color:var(--brass-light); border-color:var(--brass-dark); background:#170f0a;">
             敵画像読込
             <input type="file" id="enemyImgInput" accept="image/*" style="display:none;" />
@@ -1020,7 +1022,12 @@
     (() => {
       const STORAGE_KEY = "routine_quest_data_v1";
       const SLEEP_STEPS = [4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0];
-      const ENEMY_NAMES = ["怠惰の魔物", "先延ばしの影", "誘惑のゴーレム", "夜更かしの亡霊"];
+      const ENEMIES = [
+        { id: "guardian", name: "怠惰の番人" },
+        { id: "shadow", name: "先延ばしの影" },
+        { id: "golem", name: "誘惑のゴーレム" },
+        { id: "ghost", name: "夜更かしの亡霊" }
+      ];
 
       let state = loadState();
       let graphRange = 7;
@@ -1103,7 +1110,9 @@
         document.getElementById("heroHpText").textContent = `${battle.heroHp}/${battle.heroMaxHp}`;
         document.getElementById("heroHpFill").style.width = `${Math.max(0, (battle.heroHp / battle.heroMaxHp) * 100)}%`;
 
-        document.getElementById("enemyName").textContent = ENEMY_NAMES[(battle.wave - 1) % ENEMY_NAMES.length];
+        const enemy = ENEMIES[(battle.wave - 1) % ENEMIES.length];
+        document.getElementById("enemyName").textContent = enemy.name;
+        displaySprite("enemy", enemy);
         document.getElementById("enemyHpText").textContent = `${battle.enemyHp}/${battle.enemyMaxHp}`;
         document.getElementById("enemyHpFill").style.width = `${Math.max(0, (battle.enemyHp / battle.enemyMaxHp) * 100)}%`;
       }
@@ -1770,44 +1779,57 @@
         });
       }
 
-      function bindSpriteFileInput(inputId, imgId, canvasId, storageKey) {
-        const input = document.getElementById(inputId);
-        const img = document.getElementById(imgId);
-        const canvas = document.getElementById(canvasId);
-        if (!input || !img || !canvas) return;
-
+      const hero = { id: "hero", name: "主人公" };
+      const target = document.getElementById("enemyTarget");
+      const sprites = new Map();
+      for (const character of [hero, ...ENEMIES]) {
+        if (character !== hero) target.add(new Option(character.name, character.id));
+        character.key = "rq_" + (character === hero ? "hero" : "enemy_" + character.id) + "_img_v1";
         try {
-          const saved = localStorage.getItem(storageKey);
-          if (saved) {
-            img.src = saved;
-            img.style.display = "block";
-            canvas.style.display = "none";
-          }
-        } catch (e) {}
+          const saved = localStorage.getItem(character.key);
+          if (saved) sprites.set(character.id, saved);
+        } catch {}
+      }
 
-        input.addEventListener("change", (e) => {
-          const file = e.target.files && e.target.files[0];
+      function displaySprite(side, character) {
+        const img = document.getElementById(side + "Img");
+        const canvas = document.getElementById(side + "Canvas");
+        const src = sprites.get(character.id);
+        img.alt = character.name;
+        if (src && img.getAttribute("src") !== src) img.src = src;
+        img.style.display = src ? "block" : "none";
+        canvas.style.display = src ? "none" : "block";
+      }
+
+      function bindSpriteFileInput(side) {
+        const input = document.getElementById(side + "ImgInput");
+        input.addEventListener("change", () => {
+          const file = input.files[0];
           if (!file) return;
+          input.value = "";
+          const character = side === "hero" ? hero : ENEMIES[target.selectedIndex];
           const reader = new FileReader();
+          reader.onerror = () => showToast("画像を読み込めませんでした");
           reader.onload = () => {
-            const dataUrl = reader.result;
-            img.src = dataUrl;
-            img.style.display = "block";
-            canvas.style.display = "none";
+            sprites.set(character.id, reader.result);
+            if (side === "hero") displaySprite(side, hero);
+            else renderBattle();
             try {
-              localStorage.setItem(storageKey, dataUrl);
-            } catch (err) {}
-            showToast("画像を差し替えました");
+              localStorage.setItem(character.key, reader.result);
+              showToast(character.name + "の画像を変更しました");
+            } catch {
+              showToast("画像を保存できません。今回のみ表示します");
+            }
           };
           reader.readAsDataURL(file);
         });
       }
 
-      /* ---------- 初期化 ---------- */
       drawHero128();
       drawEnemy128();
-      bindSpriteFileInput("heroImgInput", "heroImg", "heroCanvas", "rq_hero_img_v1");
-      bindSpriteFileInput("enemyImgInput", "enemyImg", "enemyCanvas", "rq_enemy_img_v1");
+      displaySprite("hero", hero);
+      bindSpriteFileInput("hero");
+      bindSpriteFileInput("enemy");
       initEvents();
       renderBattle();
       renderQuest();
