@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Routine Quest" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <title>Routine Quest</title>
-  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-  <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="manifest" href="manifest.webmanifest">
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet" />
@@ -233,13 +234,32 @@
     /* ファイター（斜め後ろ構図） */
     .fighter {
       position: absolute;
+      transform-origin: bottom center;
       transition: transform 0.16s ease, filter 0.16s ease;
     }
 
     #heroSprite {
-      left: 6%;
-      bottom: 12px;
+      left: 2%;
+      bottom: 8px;
       z-index: 4;
+      animation: heroBreath 2.6s ease-in-out infinite;
+    }
+
+    #enemySprite {
+      right: 2%;
+      top: 42px;
+      z-index: 3;
+      animation: enemyFloat 3.4s ease-in-out infinite;
+    }
+
+    @keyframes heroBreath {
+      0%, 100% { transform: scaleY(1) translateY(0) skewX(0deg); }
+      50% { transform: scaleY(1.035) scaleX(0.985) translateY(-2px) skewX(-1deg); }
+    }
+
+    @keyframes enemyFloat {
+      0%, 100% { transform: scale(1) translateY(0) rotate(0deg); }
+      50% { transform: scale(1.025) translateY(-6px) rotate(1.2deg); }
     }
 
     #heroSprite canvas {
@@ -250,12 +270,6 @@
       filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.85));
     }
 
-    #enemySprite {
-      right: 6%;
-      top: 42px;
-      z-index: 2;
-    }
-
     #enemySprite canvas {
       width: 164px;
       height: 164px;
@@ -264,16 +278,60 @@
       filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.9));
     }
 
+    .sprite-img {
+      display: none;
+      object-fit: contain;
+      /* レトロフィルター（褪せた色味・コントラスト・セピア） */
+      filter:
+        sepia(0.28)
+        contrast(1.12)
+        brightness(0.92)
+        saturate(0.82)
+        drop-shadow(0 10px 8px rgba(0, 0, 0, 0.9));
+      pointer-events: none;
+    }
+
+    #heroSprite .sprite-img {
+      width: 156px;
+      height: 178px;
+    }
+
+    #enemySprite .sprite-img {
+      width: 196px;
+      height: 196px;
+    }
+
+    /* 背景をレトロに馴染ませるための軽微なオーバーレイ */
+    .battle-stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(42, 28, 16, 0.16);
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .sprite-tools {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+      justify-content: flex-end;
+    }
+
     .attack-hero {
-      transform: translate(24px, -22px) scale(0.95);
+      animation: none !important;
+      transform: translate(28px, -24px) scale(0.95) rotate(6deg) !important;
     }
 
     .attack-enemy {
-      transform: translate(-22px, 22px) scale(1.08);
+      animation: none !important;
+      transform: translate(-26px, 24px) scale(1.08) rotate(-5deg) !important;
     }
 
     .hit-flash {
       filter: brightness(2.2) contrast(1.4);
+      transform: translate(-6px, 4px) skewX(4deg);
     }
 
     /* バトルログ */
@@ -796,13 +854,15 @@
             </div>
           </div>
 
-          <!-- 奥右上：敵（128x128 精密ドット絵） -->
+          <!-- 奥右上：敵（差し替え画像 or 128x128ドット絵） -->
           <div class="fighter" id="enemySprite" aria-label="敵">
+            <img id="enemyImg" class="sprite-img" alt="敵キャラ" />
             <canvas id="enemyCanvas" width="128" height="128"></canvas>
           </div>
 
-          <!-- 手前左下：自分の分身（斜め後ろ姿 128x128 精密ドット絵） -->
+          <!-- 手前左下：自分の分身（差し替え画像 or 128x128ドット絵） -->
           <div class="fighter" id="heroSprite" aria-label="自分の分身">
+            <img id="heroImg" class="sprite-img" alt="アバター" />
             <canvas id="heroCanvas" width="128" height="128"></canvas>
           </div>
         </div>
@@ -810,6 +870,16 @@
         <div class="battle-log" id="battleLog">
           <div>試練の刻が始まった……</div>
           <div class="sub">「装備」タブで習慣をセットするとATK/DEFが上がる</div>
+        </div>
+        <div class="sprite-tools">
+          <label class="mini-btn" style="color:var(--brass-light); border-color:var(--brass-dark); background:#170f0a;">
+            アバター画像読込
+            <input type="file" id="heroImgInput" accept="image/*" style="display:none;" />
+          </label>
+          <label class="mini-btn" style="color:var(--brass-light); border-color:var(--brass-dark); background:#170f0a;">
+            敵画像読込
+            <input type="file" id="enemyImgInput" accept="image/*" style="display:none;" />
+          </label>
         </div>
       </section>
 
@@ -1110,111 +1180,83 @@
             }
           }
         };
+        const line = (x0, y0, x1, y1, w, c) => {
+          const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+          for (let i = 0; i <= steps; i++) {
+            const t = steps === 0 ? 0 : i / steps;
+            px(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, w, w, c);
+          }
+        };
 
-        // 地面の影（6頭身に合わせて細長めに）
         for (let y = 114; y <= 123; y++) {
-          const half = Math.floor(Math.sqrt(1 - Math.pow((y - 118.5) / 5, 2)) * 34);
-          dither(64 - half, y, half * 2, 1, "rgba(0,0,0,0.65)", "rgba(0,0,0,0.28)");
+          const half = Math.floor(Math.sqrt(1 - Math.pow((y - 118.5) / 5, 2)) * 32);
+          dither(60 - half, y, half * 2, 1, "rgba(0,0,0,0.65)", "rgba(0,0,0,0.28)");
         }
 
-        // 右奥へ構えた長剣（すらりとした長身ブレード）
-        px(88, 6, 3, 52, "#2b3036");
-        px(89, 6, 2, 50, "#8d99a3");
-        px(90, 4, 2, 52, "#c8d2db");
-        px(92, 8, 2, 48, "#6f7b85");
-        px(94, 12, 1, 44, "#3a424a");
-        px(90, 2, 2, 4, "#e8eff5");
-        for (let i = 0; i < 16; i++) {
-          px(90, 10 + i * 3, 1, 1, "#e2eaf0");
-          px(92, 12 + i * 3, 1, 1, "#9aa7b2");
-        }
-        // 鍔・柄
-        px(82, 56, 20, 3, "#3b2814");
-        px(83, 57, 18, 1, "#b8964e");
-        px(88, 54, 8, 5, "#8a6d33");
-        px(90, 55, 4, 3, "#d4b468");
-        px(91, 56, 2, 1, "#4aa8a1");
-        px(89, 59, 6, 13, "#2c1910");
-        for (let y = 60; y < 71; y += 3) {
-          px(90, y, 4, 1, "#5c3924");
-        }
-        px(88, 71, 8, 3, "#9c8048");
+        line(46, 62, 24, 96, 5, "#2b1c12");
+        line(46, 62, 25, 95, 3, "#6b4730");
+        px(22, 93, 5, 5, "#9c8d7a");
 
-        // 左肩・背中のタワーシールド（縦長・スタイリッシュ）
-        px(24, 34, 20, 44, "#1c130d");
-        px(26, 36, 16, 40, "#4d3828");
-        px(28, 38, 12, 36, "#6e523a");
-        dither(29, 40, 10, 30, "#7d5e43", "#59412d");
-        px(26, 36, 16, 2, "#b8964e");
-        px(26, 74, 16, 2, "#8a6d33");
-        px(26, 36, 2, 40, "#9c7e40");
-        px(40, 36, 2, 40, "#6e5628");
-        px(32, 44, 4, 22, "#d4b468");
-        px(29, 50, 10, 3, "#d4b468");
-        px(33, 45, 2, 20, "#f0d998");
-        px(32, 50, 4, 3, "#3b8c86");
+        line(78, 66, 114, 108, 4, "#2b3036");
+        line(78, 66, 113, 107, 2, "#c8cfd6");
+        line(79, 67, 112, 106, 1, "#f0f4f7");
+        line(72, 70, 86, 58, 3, "#4d463e");
+        line(73, 69, 85, 59, 1, "#b8a890");
+        line(74, 58, 81, 66, 3, "#3b2416");
 
-        // 兜・後頭部（約6頭身：全高約108pxに対し頭高約18px）
-        px(54, 10, 20, 4, "#170f0a");
-        px(51, 14, 26, 12, "#241811");
-        px(53, 13, 22, 11, "#38251a");
-        px(55, 13, 10, 3, "#5c4230");
-        px(51, 19, 26, 3, "#8a6d33");
-        px(52, 20, 24, 1, "#d4b468");
-        px(55, 24, 18, 5, "#2b1d14");
-        px(57, 25, 14, 3, "#422d20");
+        px(42, 68, 12, 28, "#2b261d");
+        dither(44, 68, 8, 26, "#594f3d", "#453d2e");
+        px(40, 96, 14, 21, "#241910");
+        dither(42, 96, 10, 18, "#6e4e35", "#523825");
+        px(42, 100, 10, 2, "#3b2618");
+        px(42, 106, 10, 2, "#3b2618");
 
-        // 首・肩当て（引き締まった肩幅）
-        px(56, 28, 16, 4, "#241811");
-        px(40, 30, 14, 12, "#1c130d");
-        px(42, 32, 10, 8, "#594836");
-        px(43, 32, 8, 2, "#8a7254");
-        px(43, 36, 8, 2, "#b8964e");
-        px(74, 30, 14, 12, "#1c130d");
-        px(76, 32, 10, 8, "#4d3e2e");
-        px(77, 32, 8, 2, "#756046");
-        px(77, 36, 8, 2, "#9c7e40");
+        px(58, 68, 12, 28, "#241f18");
+        dither(60, 68, 8, 26, "#4f4636", "#3b3428");
+        px(58, 96, 14, 22, "#241910");
+        dither(60, 96, 10, 18, "#6e4e35", "#523825");
+        px(60, 100, 10, 2, "#3b2618");
+        px(60, 106, 10, 2, "#3b2618");
+        px(68, 72, 8, 11, "#2b1c12");
+        dither(69, 73, 6, 9, "#7d5538", "#593b26");
 
-        // 細身の胴体＆腰回り
-        px(48, 32, 32, 26, "#170f0b");
-        px(50, 34, 28, 22, "#2b1e16");
-        // 腰ベルト
-        px(48, 56, 32, 5, "#3b2418");
-        px(50, 57, 28, 3, "#8a6d33");
-        px(60, 56, 8, 5, "#d4b468");
+        px(44, 54, 26, 16, "#241c14");
+        dither(46, 56, 22, 12, "#d8cfbc", "#b8ae99");
+        line(46, 54, 38, 78, 5, "#2c3d3b");
+        line(47, 54, 39, 77, 3, "#6b8c87");
+        px(44, 50, 26, 4, "#3b2618");
+        px(62, 52, 9, 9, "#7d5538");
+        px(57, 57, 3, 5, "#bfe8f0");
+        px(58, 58, 1, 3, "#ffffff");
 
-        // 脚・ブーツ（6頭身らしい長い脚）
-        px(49, 61, 12, 34, "#1f140e");
-        px(51, 61, 8, 32, "#38251a");
-        px(52, 65, 6, 4, "#7a5e42");
-        px(48, 95, 13, 21, "#170f0a");
-        px(50, 96, 9, 18, "#2c1c13");
-        px(51, 97, 7, 2, "#8a6d33");
+        px(44, 29, 26, 23, "#24170e");
+        dither(46, 31, 22, 19, "#8c5f3f", "#6e482f");
+        line(46, 32, 66, 50, 2, "#3b2416");
+        line(66, 32, 46, 50, 2, "#3b2416");
 
-        px(67, 61, 12, 34, "#1a110c");
-        px(69, 61, 8, 32, "#2e1f16");
-        px(70, 65, 6, 4, "#634b34");
-        px(67, 95, 13, 21, "#170f0a");
-        px(69, 96, 9, 18, "#24160e");
-        px(70, 97, 7, 2, "#735a29");
+        px(36, 32, 10, 18, "#2b241b");
+        dither(37, 33, 8, 16, "#dfd6c5", "#bfb5a2");
+        px(35, 48, 8, 12, "#3d3830");
+        px(36, 49, 6, 10, "#857c6e");
 
-        // 背後の長マント（裾が広がるシルエット）
-        px(42, 32, 44, 24, "#170f0b");
-        px(44, 34, 40, 20, "#2b1e16");
-        px(44, 32, 40, 3, "#9c7e40");
-        px(46, 33, 36, 1, "#d4b468");
-        px(38, 54, 52, 34, "#1c130d");
-        px(40, 54, 48, 32, "#2e2017");
-        dither(42, 56, 14, 28, "#473224", "#2e2017");
-        dither(58, 56, 16, 28, "#3d2a1f", "#241811");
-        dither(74, 56, 12, 28, "#332319", "#1f140e");
-        // マントの裾
-        px(35, 86, 58, 10, "#170f0b");
-        px(37, 86, 54, 8, "#261a12");
-        px(38, 91, 52, 2, "#8a6d33");
-        px(36, 94, 12, 6, "#170f0b");
-        px(54, 95, 18, 7, "#170f0b");
-        px(78, 94, 12, 6, "#170f0b");
+        px(68, 32, 10, 18, "#2b241b");
+        dither(69, 33, 8, 16, "#dfd6c5", "#bfb5a2");
+        px(70, 48, 8, 13, "#3d3830");
+        px(71, 49, 6, 11, "#857c6e");
+
+        px(36, 27, 13, 12, "#241e18");
+        dither(38, 29, 9, 8, "#9c9384", "#6e6659");
+        px(38, 29, 9, 2, "#c9c0b0");
+        px(65, 27, 13, 12, "#241e18");
+        dither(67, 29, 9, 8, "#9c9384", "#6e6659");
+        px(67, 29, 9, 2, "#c9c0b0");
+
+        px(52, 23, 10, 6, "#d9b89c");
+        px(58, 14, 11, 12, "#e8cbb0");
+        px(64, 18, 2, 2, "#2b211a");
+        px(48, 10, 18, 14, "#3b2f24");
+        dither(49, 11, 16, 12, "#7a6652", "#59493a");
+        px(50, 13, 16, 3, "#8f7a61");
       }
 
       function drawEnemy128() {
@@ -1236,98 +1278,144 @@
             }
           }
         };
-
-        // 地面の影
-        for (let y = 113; y <= 123; y++) {
-          const half = Math.floor(Math.sqrt(1 - Math.pow((y - 118) / 5.5, 2)) * 38);
-          dither(64 - half, y, half * 2, 1, "rgba(0,0,0,0.7)", "rgba(0,0,0,0.3)");
-        }
-
-        // 瘴気オーラ（背後に控えめに）
-        for (let y = 18; y < 96; y += 2) {
-          const spread = Math.floor(Math.sin(((y - 18) / 78) * Math.PI) * 10);
-          dither(26 - spread, y, spread + 4, 2, "rgba(110,45,62,0.32)", "rgba(0,0,0,0)");
-          dither(98, y, spread + 4, 2, "rgba(110,45,62,0.32)", "rgba(0,0,0,0)");
-        }
-
-        // 湾曲したツノ
-        const drawHorn = (dir) => {
-          const baseX = dir === -1 ? 48 : 80;
-          for (let i = 0; i < 18; i++) {
-            const x = baseX + dir * Math.floor(Math.sin((i / 18) * Math.PI * 0.7) * 14);
-            const y = 20 - i;
-            const w = Math.max(2, 7 - Math.floor(i / 3));
-            px(x - w / 2, y, w, 2, "#241319");
-            px(x - w / 2 + 1, y, Math.max(1, w - 2), 1, i % 4 === 0 ? "#a3747e" : "#704a52");
+        const line = (x0, y0, x1, y1, w, c) => {
+          const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+          for (let i = 0; i <= steps; i++) {
+            const t = steps === 0 ? 0 : i / steps;
+            px(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, w, w, c);
           }
         };
-        drawHorn(-1);
-        drawHorn(1);
 
-        // 小さな頭蓋（約6頭身：全高約110pxに対し頭高約18px）
-        px(50, 12, 28, 18, "#170c12");
-        px(52, 14, 24, 14, "#381e2c");
-        px(54, 14, 20, 5, "#593146");
-        // 目
-        px(55, 20, 6, 4, "#0d060a");
-        px(67, 20, 6, 4, "#0d060a");
-        px(56, 21, 4, 2, "#d4a659");
-        px(68, 21, 4, 2, "#d4a659");
-        px(57, 21, 2, 2, "#fff2bd");
-        px(69, 21, 2, 2, "#fff2bd");
-        // 口・牙
-        px(56, 26, 16, 4, "#0d060a");
-        px(57, 26, 2, 2, "#d9cbb8");
-        px(63, 26, 2, 2, "#b8a691");
-        px(69, 26, 2, 2, "#d9cbb8");
-
-        // 広い肩＆胴体（逆三角形の威圧感）
-        px(34, 30, 60, 14, "#170c12");
-        px(36, 32, 56, 12, "#2c1722");
-        dither(38, 33, 52, 10, "#422434", "#26141e");
-
-        // 胸部（肋骨風アーマー）
-        px(42, 42, 44, 26, "#170c12");
-        px(44, 44, 40, 22, "#2c1722");
-        for (let i = 0; i < 3; i++) {
-          const y = 46 + i * 6;
-          px(46 + i * 3, y, 36 - i * 6, 3, "#1a0d14");
-          px(48 + i * 3, y, 12 - i * 2, 2, "#6e555e");
-          px(68 - i * 2, y, 12 - i * 2, 2, "#6e555e");
+        for (let y = 114; y <= 124; y++) {
+          const half = Math.floor(Math.sqrt(1 - Math.pow((y - 119) / 5.5, 2)) * 44);
+          dither(64 - half, y, half * 2, 1, "rgba(0,0,0,0.68)", "rgba(0,0,0,0.25)");
         }
+        dither(18, 106, 26, 12, "rgba(95,95,105,0.28)", "rgba(0,0,0,0)");
+        dither(22, 98, 18, 10, "rgba(120,120,132,0.2)", "rgba(0,0,0,0)");
 
-        // 長い両腕・鉤爪
-        px(24, 34, 14, 34, "#170c12");
-        px(26, 36, 10, 30, "#2c1722");
-        dither(27, 38, 8, 26, "#422434", "#26141e");
-        px(24, 68, 12, 4, "#170c12");
-        px(24, 70, 3, 10, "#a38f7c");
-        px(28, 70, 3, 12, "#c9b69f");
-        px(32, 70, 3, 8, "#8f7a66");
+        const drawWing = (dir, topY, spanX, spreadY) => {
+          const bx = dir === -1 ? 48 : 80;
+          for (let i = 0; i < 6; i++) {
+            const ex = bx + dir * (spanX - i * 4);
+            const ey = topY + (i - 1) * spreadY + 8;
+            line(bx + dir * 6, topY + 6 + i * 2, ex, ey, 4, "#1c1f24");
+            line(bx + dir * 8, topY + 6 + i * 2, ex - dir * 2, ey - 1, 2, i % 2 === 0 ? "#3c4c4f" : "#2f383b");
+          }
+          line(bx, topY + 12, bx + dir * (spanX * 0.45), topY - 4, 3, "#1f1812");
+          line(bx, topY + 12, bx + dir * (spanX * 0.45), topY - 4, 2, "#8f7f67");
+          line(bx + dir * (spanX * 0.45), topY - 4, bx + dir * spanX, topY + 2, 2, "#756550");
+          line(bx + dir * 10, topY + 16, bx + dir * 26, topY + 2, 1, "#2a1e16");
+        };
+        drawWing(-1, 22, 42, 4);
+        drawWing(1, 22, 42, 4);
+        drawWing(-1, 50, 38, 3);
+        drawWing(1, 50, 38, 3);
 
-        px(90, 34, 14, 34, "#170c12");
-        px(92, 36, 10, 30, "#2c1722");
-        dither(93, 38, 8, 26, "#422434", "#26141e");
-        px(92, 68, 12, 4, "#170c12");
-        px(93, 70, 3, 8, "#8f7a66");
-        px(97, 70, 3, 12, "#c9b69f");
-        px(101, 70, 3, 10, "#a38f7c");
+        const drawCrystal = (cx, cy, s) => {
+          px(cx - s, cy - s, s * 2, s * 2, "rgba(74, 194, 194, 0.25)");
+          px(cx, cy - s - 1, 2, s * 2 + 2, "#8ef0eb");
+          px(cx - 1, cy - s + 1, 4, s * 2 - 2, "#3fb5b2");
+          px(cx, cy - s + 1, 1, 3, "#e0ffff");
+        };
+        drawCrystal(19, 44, 3);
+        drawCrystal(109, 42, 3);
+        drawCrystal(99, 32, 2);
 
-        // 腰・長い脚
-        px(46, 66, 36, 10, "#1c0e15");
-        px(48, 68, 32, 6, "#381e2c");
+        px(44, 68, 40, 28, "#1c1218");
+        dither(46, 70, 36, 26, "#3b2330", "#26161f");
+        line(80, 76, 102, 86, 4, "#24151e");
+        line(82, 86, 108, 92, 3, "#2f1b26");
+        line(78, 94, 98, 104, 3, "#1c1218");
+        const drawGear = (gx, gy, r) => {
+          px(gx - r, gy - r, r * 2, r * 2, "#3b2d1b");
+          px(gx - r + 1, gy - r + 1, r * 2 - 2, r * 2 - 2, "#8a6d3b");
+          px(gx - 1, gy - 1, 3, 3, "#1f1512");
+        };
+        drawGear(54, 88, 5);
+        drawGear(74, 98, 6);
+        const roots = [
+          [50, 92, 38, 118],
+          [56, 94, 52, 120],
+          [64, 94, 64, 122],
+          [70, 94, 78, 120],
+          [76, 90, 90, 116]
+        ];
+        roots.forEach(([x0, y0, x1, y1]) => {
+          line(x0, y0, x1, y1, 3, "#1f1812");
+          line(x0 + 1, y0, x1 + 1, y1, 1, "#5c4a34");
+        });
 
-        px(46, 76, 14, 28, "#170c12");
-        px(48, 76, 10, 26, "#2c1722");
-        dither(49, 78, 8, 22, "#381e2c", "#26141e");
-        px(44, 104, 16, 12, "#170c12");
-        px(46, 106, 12, 8, "#2c1722");
+        px(30, 78, 4, 42, "#2a2d33");
+        px(31, 78, 2, 40, "#8f98a1");
+        px(32, 80, 1, 36, "#c2cbd4");
+        px(31, 96, 2, 6, "#7a2c2c");
+        px(22, 74, 20, 3, "#4d3820");
+        px(23, 75, 18, 1, "#b8964e");
+        px(30, 62, 4, 13, "#3b2618");
+        px(29, 60, 6, 3, "#b8964e");
 
-        px(68, 76, 14, 28, "#170c12");
-        px(70, 76, 10, 26, "#2c1722");
-        dither(71, 78, 8, 22, "#381e2c", "#26141e");
-        px(68, 104, 16, 12, "#170c12");
-        px(70, 106, 12, 8, "#2c1722");
+        line(80, 44, 94, 56, 5, "#2b2024");
+        line(81, 44, 94, 56, 3, "#6b5a5e");
+        px(92, 54, 8, 6, "#8c7a7c");
+        const orbs = [
+          [92, 74, 2],
+          [100, 82, 4],
+          [108, 72, 2],
+          [90, 64, 1]
+        ];
+        orbs.forEach(([ox, oy, r]) => {
+          line(96, 60, ox, oy - r, 1, "rgba(142, 240, 235, 0.55)");
+          px(ox - r, oy - r, r * 2, r * 2, "#0d0d12");
+          px(ox - r + 1, oy - r + 1, Math.max(1, r), Math.max(1, r), "#3b4c54");
+        });
+
+        line(46, 44, 34, 62, 5, "#1f1814");
+        line(47, 44, 35, 62, 3, "#473b32");
+        px(30, 58, 6, 5, "#9c7e40");
+        px(38, 34, 14, 12, "#241910");
+        dither(40, 36, 10, 8, "#b8964e", "#7a5e2c");
+        px(42, 28, 2, 8, "#b8964e");
+        px(76, 34, 14, 12, "#241910");
+        dither(78, 36, 10, 8, "#b8964e", "#7a5e2c");
+        px(84, 28, 2, 8, "#b8964e");
+        px(48, 38, 32, 20, "#241910");
+        dither(50, 40, 28, 16, "#a68a52", "#6e562c");
+        drawGear(52, 42, 3);
+        drawGear(76, 44, 3);
+        px(54, 58, 20, 10, "#1c1310");
+        drawGear(64, 62, 4);
+        px(46, 66, 36, 10, "#241910");
+        dither(48, 68, 32, 6, "#9c7e40", "#5c4520");
+        px(62, 66, 4, 12, "#c9aa63");
+        line(50, 48, 50, 74, 1, "#8a6d3b");
+        line(78, 48, 78, 74, 1, "#8a6d3b");
+
+        px(52, 16, 24, 22, "#1c1116");
+        dither(54, 18, 20, 18, "#38202c", "#24141c");
+        const drawCurvedHorn = (dir) => {
+          const base = dir === -1 ? 54 : 74;
+          for (let i = 0; i < 16; i++) {
+            const hx = base + dir * Math.floor(Math.sin((i / 15) * Math.PI * 0.75) * 14);
+            const hy = 20 - i;
+            const hw = Math.max(2, 6 - Math.floor(i / 4));
+            px(hx - hw / 2, hy, hw, 2, "#241910");
+            px(hx - hw / 2 + 1, hy, Math.max(1, hw - 2), 1, i % 3 === 0 ? "#c9aa63" : "#786036");
+          }
+          line(base + dir * 10, 12, base + dir * 16, 8, 2, "#5c4628");
+        };
+        drawCurvedHorn(-1);
+        drawCurvedHorn(1);
+        px(57, 22, 14, 14, "#b8b4b0");
+        px(58, 23, 12, 12, "#e0dcd8");
+        px(59, 34, 10, 2, "#b8b4b0");
+        px(63, 24, 2, 3, "#8c2b2b");
+        px(59, 28, 3, 2, "#1f0e0e");
+        px(66, 28, 3, 2, "#1f0e0e");
+        px(60, 28, 1, 1, "#e6a24c");
+        px(67, 28, 1, 1, "#e6a24c");
+        px(60, 30, 1, 4, "#8c2b2b");
+        px(67, 30, 1, 4, "#8c2b2b");
+        px(62, 33, 4, 1, "#6e2929");
       }
 
       /* ---------- 装備（ルーティン）描画 ---------- */
@@ -1650,39 +1738,76 @@
               ifThen: document.getElementById("woopIfThen").value.trim()
             }
           };
+
           if (id) {
-            const idx = state.habits.findIndex(h => h.id === id);
-            if (idx >= 0) state.habits[idx] = { ...state.habits[idx], ...data };
+            state.habits = state.habits.map(h => (h.id === id ? { ...h, ...data } : h));
+            showToast("装備を更新しました");
           } else {
-            state.habits.push({ ...data, order: state.habits.length });
+            data.order = state.habits.length;
+            state.habits.push(data);
+            showToast("装備を追加しました");
           }
           saveState();
           closeModal();
           renderQuest();
           renderBattle();
-          showToast(id ? "装備を更新しました" : "装備を登録しました");
         });
 
         document.getElementById("deleteHabitBtn").addEventListener("click", () => {
-          const btn = document.getElementById("deleteHabitBtn");
+          const id = document.getElementById("habitId").value;
+          if (!id) return;
           if (!deleteConfirmArmed) {
             deleteConfirmArmed = true;
-            btn.textContent = "もう一度押して削除";
+            document.getElementById("deleteHabitBtn").textContent = "もう一度押すと削除";
             return;
           }
-          const id = document.getElementById("habitId").value;
           state.habits = state.habits.filter(h => h.id !== id);
           saveState();
           closeModal();
           renderQuest();
           renderBattle();
-          showToast("装備を削除しました");
+          showToast("削除しました");
+        });
+      }
+
+      function bindSpriteFileInput(inputId, imgId, canvasId, storageKey) {
+        const input = document.getElementById(inputId);
+        const img = document.getElementById(imgId);
+        const canvas = document.getElementById(canvasId);
+        if (!input || !img || !canvas) return;
+
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved) {
+            img.src = saved;
+            img.style.display = "block";
+            canvas.style.display = "none";
+          }
+        } catch (e) {}
+
+        input.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = reader.result;
+            img.src = dataUrl;
+            img.style.display = "block";
+            canvas.style.display = "none";
+            try {
+              localStorage.setItem(storageKey, dataUrl);
+            } catch (err) {}
+            showToast("画像を差し替えました");
+          };
+          reader.readAsDataURL(file);
         });
       }
 
       /* ---------- 初期化 ---------- */
       drawHero128();
       drawEnemy128();
+      bindSpriteFileInput("heroImgInput", "heroImg", "heroCanvas", "rq_hero_img_v1");
+      bindSpriteFileInput("enemyImgInput", "enemyImg", "enemyCanvas", "rq_enemy_img_v1");
       initEvents();
       renderBattle();
       renderQuest();
