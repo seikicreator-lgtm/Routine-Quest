@@ -364,7 +364,7 @@
       color: var(--brass-light);
     }
 
-    /* ===== 装備（ルーティン）画面 ===== */
+    /* ===== スキル（ルーティン）画面 ===== */
     #viewQuest {
       padding: 10px;
       gap: 10px;
@@ -703,7 +703,7 @@
     /* ボトムナビバー */
     .bottom-nav {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, minmax(0,1fr));
       background: linear-gradient(180deg, #2a1b11 0%, #170f0a 100%);
       border-top: 2px solid var(--brass);
       flex-shrink: 0;
@@ -826,6 +826,30 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+    .nav-btn {font-size:clamp(10px,3vw,12px); padding-inline:0}
+    #viewPlan {padding:10px}
+    #identity {max-width:115px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+    .panel, #agenda {overflow-wrap:anywhere; font-size:14px; line-height:1.65}
+    #condition .panel,#profile .panel,#agenda .panel {margin-bottom:10px}
+    .rq button,.row button,.rq input:not([hidden]),.rq select,.field select {
+      font:inherit; padding:9px 6px; min-height:42px; border:1px solid var(--brass-dark);
+      background:#301f12;color:var(--brass-light);border-radius:4px;cursor:pointer}
+    .rq button:not([hidden]),.rq input:not([hidden]),.rq select,.field select {width:100%;margin:4px 0;display:block}
+    .rq input:not([hidden]),.rq select {background:#120c09;font-size:16px}
+    .field select {background:#fff7e4;color:var(--ink);font-size:16px}
+    #weekdays label {display:inline-flex;align-items:center;margin:5px}
+    #weekdays input {width:18px;padding:0}
+    .row {display:flex;align-items:center;gap:6px;justify-content:space-between}
+    .row button {flex:1;font-size:12px}
+    #pages button:nth-child(2){flex:1.7}
+    .row button.chosen,.rq button.gold {background:var(--brass-light);color:#241304}
+    .rq small,#slots small {display:block;color:var(--text-muted)}
+    .rq strong {color:var(--brass-light)}
+    .rq progress {width:100%;height:10px;accent-color:#49b69e}
+    .portrait {width:100%;height:146px;object-fit:contain;filter:drop-shadow(0 5px 6px #000)}
+    .attr {display:grid;grid-template-columns:1fr 45px 44px;align-items:center;border-top:1px solid #543a24;min-height:38px}
+    #toast {white-space:pre-line;text-align:center;z-index:999}
+    #toast.level {width:min(90vw,380px);overflow-wrap:anywhere;top:25%;bottom:auto;font-size:17px;line-height:1.8;color:#ffe7a1;border:2px solid var(--brass)}
   </style>
 </head>
 <body>
@@ -855,7 +879,7 @@
           <!-- 自分HUD（右下） -->
           <div class="hud-box hud-hero">
             <div class="hud-name">
-              <span>アバター</span>
+              <span id="identity"></span>
               <span id="heroHpText">100/100</span>
             </div>
             <div class="hp-bar"><div class="hp-fill hero" id="heroHpFill"></div></div>
@@ -880,12 +904,16 @@
 
         <div class="battle-log" id="battleLog">
           <div>試練の刻が始まった……</div>
-          <div class="sub">「装備」タブで習慣をセットするとATK/DEFが上がる</div>
+          <div class="sub">「スキル」タブで習慣をセットするとATK/DEFが上がる</div>
         </div>
       </section>
 
-      <!-- 2. 装備（ルーティン）画面 -->
+      <section class="view" id="viewPlan">
+        <div id="agenda"></div>
+      </section>
+      <!-- 2. スキル（ルーティン）画面 -->
       <section class="view" id="viewQuest">
+        <div class="panel" id="slots"></div>
         <div class="mode-switch">
           <button type="button" class="mode-btn" data-mode="normal">通常</button>
           <button type="button" class="mode-btn" data-mode="holiday">休日</button>
@@ -900,13 +928,16 @@
           <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
         </div>
 
-        <button type="button" class="primary-btn" id="openAddModalBtn">＋ 新しい装備（習慣）を追加</button>
+        <button type="button" class="primary-btn" id="openAddModalBtn">＋ 新しいスキル（習慣）を追加</button>
 
         <div class="quest-list" id="questList"></div>
       </section>
 
       <!-- 3. ステータス（睡眠・気分）画面 -->
       <section class="view" id="viewStatus">
+        <div class="row" id="pages"><button>キャラ</button><button>コンディション</button><button>冒険記録</button></div>
+        <div id="profile"></div>
+        <div id="condition" hidden>
         <div class="panel">
           <h2 class="panel-title">
             <span>本日の睡眠時間（目標 7h〜）</span>
@@ -944,9 +975,25 @@
             <span style="color:#e6c97a;">目標ライン: 7.0h</span>
           </div>
         </div>
+      </div>
       </section>
       <section class="view" id="viewConfig">
         <h2 class="panel-title">コンフィグ</h2>
+        <form id="player" class="panel rq">
+          <h3 class="panel-title">冒険者</h3>
+          <label>名前<input id="nickname" maxlength="12" required></label>
+          <label>称号<select id="honor"></select></label>
+          <button>変更を保存</button>
+        </form>
+        <div class="panel rq">
+          <h3 class="panel-title">冒険の書</h3>
+          <button id="exportBook">冒険の書に記録する（JSON）</button>
+          <small id="last"></small>
+          <button id="readBook">つづきから（復元）</button>
+          <input hidden type="file" accept=".json,application/json" id="bookFile">
+          <button id="undoBook" hidden>復元前の記録に戻す</button>
+          <button id="resetBook" style="color:#ffa494">はじめから（初期化）</button>
+        </div>
         <div class="panel">
           <h3 class="panel-title">アバター</h3>
           <div class="sprite-tools">
@@ -975,9 +1022,10 @@
         <span>⚔</span>
         <span>バトル</span>
       </button>
+      <button class="nav-btn" data-tab="plan"><span>📜</span><span>予定</span></button>
       <button type="button" class="nav-btn" data-tab="quest">
         <span>🛡</span>
-        <span>装備</span>
+        <span>スキル</span>
       </button>
       <button type="button" class="nav-btn" data-tab="status">
         <span>📊</span>
@@ -993,12 +1041,18 @@
   <!-- 習慣登録・編集モーダル -->
   <div class="modal-backdrop" id="habitModal">
     <div class="modal-card">
-      <h3 id="modalTitle">装備（習慣）を登録</h3>
+      <h3 id="modalTitle">スキル（習慣）を登録</h3>
       <form id="habitForm">
         <input type="hidden" id="habitId" />
         <div class="field">
-          <label for="habitTitle">習慣名（必須）</label>
+          <label for="habitTitle">スキル名（必須）</label>
           <input type="text" id="habitTitle" required placeholder="例：読書、ストレッチ" />
+        </div>
+        <div class="field">
+          <label>成長する能力<select id="trait"></select></label>
+          <label>開始時間<select id="clock"></select></label>
+          <label>繰り返し<select id="cycle"><option value="0123456">毎日</option><option value="12345">平日</option><option value="06">土日</option><option value="custom">曜日指定</option><option value="">休止</option></select></label>
+          <div id="weekdays" hidden></div>
         </div>
         <div class="field">
           <label for="habitTrigger">きっかけ（ハビットチェーン）</label>
@@ -1079,19 +1133,20 @@
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
-            const parsed = JSON.parse(raw);
-            return {
-              currentMode: parsed.currentMode || "normal",
-              habits: Array.isArray(parsed.habits) ? parsed.habits : [],
-              dailyLogs: parsed.dailyLogs || {}
-            };
+            return JSON.parse(raw);
           }
-        } catch (e) {}
+        } catch (e) {
+          alert("保存された記録が読み込めません。上書きを防ぐため停止しました。");
+          throw e;
+        }
         return { currentMode: "normal", habits: [], dailyLogs: {} };
       }
 
       function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if(busy)return;
+        state.fight = snapshot();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch { showToast("保存できません。冒険の書を書き出してください"); }
       }
 
       function getTodayLog() {
@@ -1104,28 +1159,31 @@
 
       function showToast(msg) {
         const el = document.getElementById("toast");
+        el.classList.toggle("level",msg.includes("\n"));
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+        showToast._t = setTimeout(() => el.classList.remove("show"), msg.includes("\n")?3500:1800);
       }
 
       /* ---------- バトル計算＆演出 ---------- */
       function calcParams() {
+        const v=stats();
         const log = getTodayLog();
         const equipped = state.habits.length;
-        const done = log.completedHabitIds.filter(id => state.habits.some(h => h.id === id)).length;
+        const done = due().filter(h=>log.completedHabitIds.includes(h.id)).length;
         const sleepBonus = log.sleep ? Math.max(0, Math.round((log.sleep - 4) * 3)) : 0;
         const moodBonus = log.mood ? log.mood * 2 : 0;
         return {
-          atk: 10 + equipped * 2 + done * 4 + moodBonus,
-          def: 5 + equipped + done * 2 + sleepBonus,
-          maxHp: 100 + equipped * 10 + sleepBonus * 5
+          atk: v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus,
+          def: v[2] + v[5] + 5 + equipped + done * 2 + sleepBonus,
+          maxHp: v[0]*5 + 100 + equipped * 10 + sleepBonus * 5
         };
       }
 
       function renderBattle() {
         const p = calcParams();
+        $("identity").textContent = state.name+" Lv."+level().lv;
         battle.heroMaxHp = p.maxHp;
         if (battle.heroHp > battle.heroMaxHp) battle.heroHp = battle.heroMaxHp;
 
@@ -1147,13 +1205,13 @@
         el.innerHTML = `<div>${main}</div>${sub ? `<div class="sub">${sub}</div>` : ""}`;
       }
 
-      function stepBattle() {
+      function stepBattle(power = 0) {
         const p = calcParams();
         const heroEl = document.getElementById("heroSprite");
         const enemyEl = document.getElementById("enemySprite");
 
-        if (battle.turn % 2 === 0) {
-          const dmg = Math.max(5, Math.round(p.atk * (0.9 + Math.random() * 0.3)));
+        if (power || battle.turn % 2 === 0) {
+          const dmg = Math.max(5, Math.round((power || (Math.random() < Math.min(.35, v[6]/100) ? 2 : 1)) * p.atk * (0.9 + Math.random() * 0.3)));
           battle.enemyHp = Math.max(0, battle.enemyHp - dmg);
           heroEl.classList.add("attack-hero");
           enemyEl.classList.add("hit-flash");
@@ -1169,7 +1227,7 @@
             battle.heroHp = Math.min(battle.heroMaxHp, battle.heroHp + 20);
             setBattleLog(`敵を討伐した！ Wave ${battle.wave} へ進む`, `HPが20回復した`);
           } else {
-            setBattleLog(`アバターの攻撃！ ${dmg} ダメージ`, `装備 ${state.habits.length}個 が力を貸している`);
+            setBattleLog(`${escapeHtml(state.name)}の攻撃！ ${dmg} ダメージ`, `スキル ${state.habits.length}個 が力を貸している`);
           }
         } else {
           const rawEnemyAtk = 14 + battle.wave * 4;
@@ -1190,7 +1248,7 @@
           }
         }
 
-        battle.turn += 1;
+        if (!power) battle.turn += 1;
         renderBattle();
       }
 
@@ -1294,22 +1352,23 @@
       }
 
 
-      /* ---------- 装備（ルーティン）描画 ---------- */
+      /* ---------- スキル（ルーティン）描画 ---------- */
       function renderQuest() {
+        renderExtra();
         document.querySelectorAll(".mode-btn").forEach(btn => {
           btn.classList.toggle("active", btn.dataset.mode === state.currentMode);
         });
 
         const log = getTodayLog();
-        const total = state.habits.length;
-        const done = log.completedHabitIds.filter(id => state.habits.some(h => h.id === id)).length;
+        const total = due().length;
+        const done = due().filter(h=>log.completedHabitIds.includes(h.id)).length;
         const pct = total ? Math.round((done / total) * 100) : 0;
         document.getElementById("progressText").textContent = `${done} / ${total} (${pct}%)`;
         document.getElementById("progressFill").style.width = `${pct}%`;
 
         const list = document.getElementById("questList");
-        if (total === 0) {
-          list.innerHTML = `<div class="empty-box">まだ装備（習慣）が登録されていません。<br>上のボタンから最初の習慣を追加してください。</div>`;
+        if (!state.habits.length) {
+          list.innerHTML = `<div class="empty-box">まだスキル（習慣）が登録されていません。<br>上のボタンから最初の習慣を追加してください。</div>`;
           return;
         }
 
@@ -1324,10 +1383,10 @@
           card.dataset.index = String(idx);
           card.innerHTML = `
             <div class="habit-top">
-              <button type="button" class="check-btn${isDone ? " checked" : ""}" aria-label="完了切替">${isDone ? "✓" : ""}</button>
+              <button type="button" class="check-btn${isDone ? " checked" : ""}" aria-label="達成登録">${isDone ? "✓" : ""}</button>
               <div class="habit-info">
                 ${h.trigger ? `<div class="habit-trigger">▶ ${escapeHtml(h.trigger)}</div>` : ""}
-                <div class="habit-title">${escapeHtml(h.title)}</div>
+                <div class="habit-title">${escapeHtml(h.title)}</div><div class="habit-action">${skillInfo(h)}<br>${h.days?(h.time||"いつでも")+" ・ "+(h.days.length===7?"毎日":[...h.days].map(i=>week[i]).join("")):"休止中"}</div>
                 ${actionText ? `<div class="habit-action">${escapeHtml(actionText)}</div>` : ""}
               </div>
               <div class="drag-handle" aria-label="長押しで並べ替え">≡</div>
@@ -1343,17 +1402,7 @@
           `;
 
           card.querySelector(".check-btn").addEventListener("click", () => {
-            const set = new Set(log.completedHabitIds);
-            if (set.has(h.id)) {
-              set.delete(h.id);
-            } else {
-              set.add(h.id);
-              showToast(`「${h.title}」発動！`);
-            }
-            log.completedHabitIds = Array.from(set);
-            saveState();
-            renderQuest();
-            renderBattle();
+            complete(h);
           });
 
           card.querySelector(".toggle-woop").addEventListener("click", () => {
@@ -1516,7 +1565,7 @@
         const delBtn = document.getElementById("deleteHabitBtn");
         delBtn.textContent = "削除";
         if (habit) {
-          document.getElementById("modalTitle").textContent = "装備（習慣）を編集";
+          document.getElementById("modalTitle").textContent = "スキル（習慣）を編集";
           document.getElementById("habitId").value = habit.id;
           document.getElementById("habitTitle").value = habit.title || "";
           document.getElementById("habitTrigger").value = habit.trigger || "";
@@ -1529,11 +1578,18 @@
           document.getElementById("woopIfThen").value = (habit.woop && habit.woop.ifThen) || "";
           delBtn.style.display = "inline-block";
         } else {
-          document.getElementById("modalTitle").textContent = "装備（習慣）を登録";
+          document.getElementById("modalTitle").textContent = "スキル（習慣）を登録";
           document.getElementById("habitForm").reset();
           document.getElementById("habitId").value = "";
           delBtn.style.display = "none";
         }
+        $("trait").value = habit?.trait ?? 0;
+        $("trait").disabled = !!habit && count(habit)>0;
+        $("clock").value = habit?.time || "";
+        const days = habit?.days ?? "0123456";
+        $("cycle").value = ["0123456","12345","06",""].includes(days)?days:"custom";
+        dayChecks.forEach((x,i)=>x.checked=days.includes(i));
+        $("cycle").onchange();
         document.getElementById("habitModal").classList.add("open");
       }
 
@@ -1552,11 +1608,17 @@
         document.querySelectorAll(".nav-btn").forEach(btn => {
           btn.addEventListener("click", () => {
             const tab = btn.dataset.tab;
+            document.querySelector("main").scrollTop=0;
+            if(tab==="plan") offset=0;
+            if(tab==="config") settings();
+            renderExtra();
             document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
             document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
             if (tab === "battle") {
               document.getElementById("viewBattle").classList.add("active");
               renderBattle();
+            } else if (tab === "plan") {
+              $("viewPlan").classList.add("active");
             } else if (tab === "quest") {
               document.getElementById("viewQuest").classList.add("active");
               renderQuest();
@@ -1601,7 +1663,12 @@
         document.getElementById("habitForm").addEventListener("submit", (e) => {
           e.preventDefault();
           const id = document.getElementById("habitId").value;
+          if(!id && training()>=capacity()) return alert("育成枠がいっぱいです。50回達成すると枠が空きます。");
+          if(!$("habitTitle").value.trim()) return alert("名前を入力してください");
+          const days = $("cycle").value==="custom"?dayChecks.map((x,i)=>x.checked?i:"").join(""):$("cycle").value;
+          if(!days && $("cycle").value) return alert("曜日を選んでください");
           const data = {
+            days, time:$("clock").value, trait:Number($("trait").value),
             id: id || `h_${Date.now()}`,
             title: document.getElementById("habitTitle").value.trim(),
             trigger: document.getElementById("habitTrigger").value.trim(),
@@ -1620,11 +1687,11 @@
 
           if (id) {
             state.habits = state.habits.map(h => (h.id === id ? { ...h, ...data } : h));
-            showToast("装備を更新しました");
+            showToast("スキルを更新しました");
           } else {
             data.order = state.habits.length;
             state.habits.push(data);
-            showToast("装備を追加しました");
+            showToast("スキルを追加しました");
           }
           saveState();
           closeModal();
@@ -1640,6 +1707,8 @@
             document.getElementById("deleteHabitBtn").textContent = "もう一度押すと削除";
             return;
           }
+          const removed=state.habits.find(h=>h.id===id);
+          if(count(removed)>=50) state.mastered.push(removed);
           state.habits = state.habits.filter(h => h.id !== id);
           saveState();
           closeModal();
@@ -1686,7 +1755,11 @@
           const character = side === "hero" ? hero : ENEMIES[target.selectedIndex];
           const reader = new FileReader();
           reader.onerror = () => showToast("画像を読み込めませんでした");
-          reader.onload = () => {
+          reader.onload = async () => {
+            const checkImage = new Image();
+            checkImage.src = reader.result;
+            try { await checkImage.decode(); } catch { return reader.onerror(); }
+            if (busy) return;
             sprites.set(character.id, reader.result);
             refreshPreviews();
             if (side === "hero") displaySprite(side, hero);
@@ -1702,6 +1775,294 @@
         });
       }
 
+      const $ = id=>document.getElementById(id);
+      const traits=["VIT 体力","STR 筋力","DEF 防御","INT 知力","AGI 素早さ","MND 精神","LUK 運"];
+      const ranks=[0,1,3,7,14,30,50], letters="FEDCBAS";
+      const week="日月火水木金土";
+      let today=getDateKey(), page=0, busy=false, offset=0;
+      const times=["",...Array.from({length:48},(_,i)=>String(i>>1).padStart(2,"0")+(i%2?":30":":00"))];
+      traits.forEach((x,i)=>$("trait").add(new Option(x,i)));
+      times.forEach(x=>$("clock").add(new Option(x||"時間指定なし",x)));
+      $("weekdays").innerHTML=[...week].map(x=>'<label><input type="checkbox">'+x+'</label>').join("");
+      const dayChecks=[...$("weekdays").querySelectorAll("input")];
+      $("cycle").onchange=()=>$("weekdays").hidden=$("cycle").value!=="custom";
+      function snapshot(){
+        const {wave,heroHp,enemyHp,turn}=battle;
+        return {wave,heroHp,enemyHp,turn};
+      }
+      function activeDays(s){return Object.keys(s.dailyLogs).filter(k=>s.dailyLogs[k].completedHabitIds.length).sort()}
+      function streak(s){
+        let prev=0,run=0,best=0;
+        for(const k of activeDays(s)){
+          const day=Date.parse(k)/86400000;
+          run=day===prev+1?run+1:1;
+          best=Math.max(run,best);
+          prev=day;
+        }
+        return {run,best};
+      }
+      function count(h,s=state){
+        return Object.values(s.dailyLogs).filter(l=>l.completedHabitIds.includes(h.id)).length;
+      }
+      const rank=n=>ranks.filter(r=>r<=n).length-1;
+      const masters=(s=state)=>s.mastered.concat(s.habits.filter(h=>count(h,s)>=50));
+      const capacity=()=>3+[1,3,5].filter(n=>masters().length>=n).length;
+      const training=()=>state.habits.filter(h=>count(h)<50).length;
+      const due=()=>state.habits.filter(h=>h.days.includes(new Date().getDay()));
+      const totalDone=s=>Object.values(s.dailyLogs).reduce((n,l)=>n+l.completedHabitIds.length,0);
+      function level(s=state){
+        let lv=1,xp=s.xp;
+        while(lv<99 && xp>=lv*40){xp-=lv*40;lv++}
+        return {lv,xp,next:lv*40,free:(lv-1)*3-s.points.reduce((a,b)=>a+b,0)};
+      }
+      function stats(){
+        const n=level().lv-1;
+        const v=[2*n,2*n,2*n,n,n,n,Math.floor(n/2)].map((a,i)=>a+state.points[i]);
+        for(const h of state.habits.concat(state.mastered)) v[h.trait]+=Math.floor(Math.min(50,count(h))/2);
+        return v;
+      }
+      function titles(s=state){
+        const flags=[true,totalDone(s)>0,streak(s).best>=7,masters(s).length>0,totalDone(s)>=100,masters(s).length>=5,activeDays(s).length>=365];
+        return ["駆け出しの冒険者","最初の一歩","継続する者","習慣を刻む者","百の試練を越えし者","アビリティマスター","時を超えし者"].filter((_,i)=>flags[i]);
+      }
+      function migrate(){
+        state.name??="アバター";
+        state.started??=[today,...Object.keys(state.dailyLogs)].sort()[0];
+        state.points??=traits.map(()=>0);
+        state.mastered??=[];
+        state.habits.forEach(h=>{h.trigger??="";h.woop??={};h.modes??={};h.days??="0123456";h.time??="";h.trait??=0});
+        state.xp??=totalDone(state)*10+state.habits.reduce((a,h)=>a+rank(count(h))*50+(count(h)>=50?300:0),0);
+        state.title??=titles()[0];
+        state.last??="";
+        if(state.fight){
+          Object.assign(battle,state.fight);
+          battle.enemyMaxHp=battle.wave===1?120:100+battle.wave*25;
+        }
+        if(!state.fight)saveState();
+      }
+      function rollover(){
+        if(today===getDateKey()) return;
+        today=getDateKey(); offset=0;
+        $("headerDate").textContent=today;
+        renderQuest();renderStatus();
+      }
+      function complete(h){
+        if(busy)return;
+        const log=getTodayLog();
+        if(log.completedHabitIds.includes(h.id))return showToast("今日は達成済みです");
+        if(!due().includes(h))return showToast("今日は休息日です");
+        const before=level().lv,old=titles(),first=!log.completedHabitIds.length;
+        log.completedHabitIds.push(h.id);
+        const n=count(h),run=streak(state).run,up=rank(n)>rank(n-1);
+        const all=!log.bonus && due().every(x=>log.completedHabitIds.includes(x.id));
+        if(all) log.bonus=true;
+        const gain=10+(up?50:0)+(n===50?300:0)+(all?30:0)+(first?(run===3?20:run===7?50:0):0);
+        state.xp+=gain;
+        stepBattle((all?5:2)+Math.min(run,7)/10);
+        const after=level().lv,unlocked=titles().filter(t=>!old.includes(t));
+        if(after>before)battle.heroHp=battle.heroMaxHp;
+        saveState();renderQuest();renderBattle();
+        const lines=[h.title+" 発動！  +"+gain+" EXP"];
+        if(all)lines.push("本日全達成！ 必殺技・竜の咆哮");
+        if(up)lines.push(n===50?"完全習得！ 永続強化 +25":"Rank "+letters[rank(n)]+" に昇格");
+        if(after>before)lines.push("LEVEL UP  Lv."+before+" → "+after+"　+"+3*(after-before)+" pt");
+        if(unlocked.length)lines.push("称号獲得："+unlocked.join("・"));
+        showToast(lines.join("\n"));
+      }
+      function skillInfo(h){
+        const n=count(h);
+        return (n>=50?"習得済み":"Rank "+letters[rank(n)]+"　"+n+"/50")+" ・ "+traits[h.trait].slice(0,3)+" +"+Math.floor(Math.min(n,50)/2);
+      }
+      function renderExtra(){
+        const day=new Date();
+        day.setDate(day.getDate()+offset);
+        const key=getDateKey(day);
+        const list=state.habits.filter(h=>h.days.includes(day.getDay())).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+        const done=h=>!!state.dailyLogs[key]?.completedHabitIds.includes(h.id);
+        const num=list.filter(done).length;
+        const slots="育成中 "+training()+" / "+capacity()+" 枠　完全習得 "+masters().length;
+        $("slots").innerHTML=slots+'<small>累計50回で永久習得。習得数 1・3・5 で枠が増えます。</small>';
+        $("agenda").innerHTML=`<div class="panel rq"><strong>${key}（${week[day.getDay()]}）</strong>　${offset?list.length+" 件":num+" / "+list.length+" 達成"}
+          <div class="row">${Array.from({length:7},(_,i)=>{
+            const d=new Date();d.setDate(d.getDate()+i);
+            return `<button data-day="${i}" class="${i===offset?"chosen":""}">${i?week[d.getDay()]:"今日"}<br>${d.getDate()}</button>`;
+          }).join("")}</div>
+          <progress ${offset?"hidden":""} value="${num}" max="${list.length||1}"></progress>
+          <small>${offset?"変更は繰り返し予定に反映されます。":"時間を過ぎても今日中なら達成できます。"}</small></div>`+
+          list.map((h,i)=>`<div class="panel rq"><div class="row"><strong>${h.time||"いつでも"}　${escapeHtml(h.title)}</strong>${done(h)?"✓":""}</div>
+          ${escapeHtml(h.modes[state.currentMode]||h.modes.normal||"")}
+          <small>${skillInfo(h)}</small><div class="row"><button data-edit="${i}">予定変更</button>
+          <button class="gold" data-go="${i}" ${offset?"hidden":done(h)?"disabled":""}>${done(h)?"達成済み":"達成する"}</button></div></div>`).join("")+
+          `<div class="panel rq">${!list.length?"この日の予定はありません。":""}<button id="addPlan">＋ スキルと予定を追加</button><small>登録済みの予定は「スキル」の編集から変更できます。</small></div>`;
+        $("agenda").onclick=e=>{
+          const {edit,go,day}=e.target.dataset;
+          if(day!=null){offset=Number(day);renderExtra();return}
+          if(edit!=null)openModal(list[edit]);
+          if(go!=null)complete(list[go]);
+          if(e.target.id==="addPlan"){
+            openModal();
+            if(offset){
+              $("cycle").value="custom";
+              dayChecks.forEach((x,i)=>x.checked=i===new Date(key+"T12:00").getDay());
+              $("cycle").onchange();
+            }
+          }
+        };
+        renderProfile();
+      }
+      function renderProfile(){
+        [...$("pages").children].forEach((b,i)=>{
+          b.classList.toggle("chosen",i===page);
+          b.onclick=()=>{page=i;renderProfile();if(i===1)renderStatus()};
+        });
+        $("condition").hidden=page!==1;
+        const box=$("profile");
+        box.hidden=page===1;
+        const {lv,xp,next,free}=level(),p=calcParams();
+        const days=Math.max(1,1+(Date.parse(today)-Date.parse(state.started))/86400000);
+        if(page===2){
+          box.innerHTML=`<div class="panel rq"><strong>冒険記録　${days} 日目</strong><p>冒険開始　${state.started}<br>累計達成　${totalDone(state)} 回<br>活動日数　${activeDays(state).length} 日<br>最長連続　${streak(state).best} 日<br>完全習得　${masters().length} 個<br>討伐数　${battle.wave-1} 体<br>最高到達　Wave ${battle.wave}</p><strong>獲得した称号</strong><p>${titles().join("<br>")}</p></div>`;
+          return;
+        }
+        if(page===1)return;
+        box.innerHTML=`<div class="panel rq">
+          <div class="row"><strong>${escapeHtml(state.name)}</strong>Lv.${lv}</div>
+          <small>${state.title}　冒険 ${days} 日目</small><img class="portrait" alt="主人公">
+          HP　${battle.heroHp} / ${p.maxHp}<progress max="${p.maxHp}" value="${battle.heroHp}"></progress>
+          EXP　${lv===99?"MAX":xp+" / "+next}<progress max="${next}" value="${lv===99?next:xp}"></progress>
+          ATK ${p.atk}　DEF ${p.def}</div>
+          <div class="panel rq"><strong>能力値　残り ${free} pt</strong><small>レベルごとに3 pt。配分は確定後に変更できません。</small>
+          ${stats().map((n,i)=>`<div class="attr">${traits[i]}<b>${n}</b><button data-plus="${i}" ${free?"":"disabled"} aria-label="${traits[i]}を上げる">＋</button></div>`).join("")}</div>
+          <div class="panel rq"><strong>育成中　${training()} / ${capacity()} 枠</strong><p>${state.habits.filter(h=>count(h)<50).map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"なし"}</p>
+          <strong>習得アビリティ</strong><p>${masters().map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"未習得"}</p></div>`;
+        box.querySelector("img").src=sprites.get("hero")||hero.image;
+        box.onclick=e=>{
+          const i=e.target.dataset.plus;
+          if(i!=null && level().free>0 && confirm(traits[i]+" に1ポイント配分しますか？")){
+            state.points[i]++;saveState();renderBattle();renderProfile();
+          }
+        };
+      }
+      function settings(){
+        $("nickname").value=state.name;
+        $("honor").replaceChildren(...titles().map(t=>new Option(t,t)));
+        $("honor").value=state.title;
+        $("last").textContent="最終書き出し　"+(state.last?new Date(state.last).toLocaleString("ja-JP"):"未記録");
+      }
+      $("player").onsubmit=e=>{
+        e.preventDefault();
+        const name=$("nickname").value.trim();
+        if(!name)return showToast("名前を入力してください");
+        state.name=name;state.title=$("honor").value;
+        saveState();renderBattle();showToast("冒険者の情報を保存しました");
+      };
+      // Only the game state and the five known sprite keys belong to a book.
+      const characters=[hero,...ENEMIES];
+      function book(){
+        return {app:"Routine Quest",version:1,date:new Date().toISOString(),
+          data:{...state,fight:snapshot()},images:Object.fromEntries(sprites)};
+      }
+      async function validate(b){
+        const check=x=>{if(!x)throw Error("冒険の書の形式または内容が正しくありません")};
+        const obj=x=>x && typeof x==="object" && !Array.isArray(x);
+        const num=x=>Number.isSafeInteger(x)&&x>=0;
+        const date=x=>typeof x==="string" && /^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+        check(b?.app==="Routine Quest" && b.version===1 && typeof b.date==="string" && Number.isFinite(Date.parse(b.date)));
+        const s=b.data;
+        check(obj(s)&&typeof s.name==="string"&&s.name.trim()&&s.name.length<=12&&date(s.started)&&num(s.xp));
+        check(["holiday","short","normal"].includes(s.currentMode)&&typeof s.last==="string"&&(!s.last||Number.isFinite(Date.parse(s.last))));
+        check(Array.isArray(s.points)&&s.points.length===7&&s.points.every(num)&&level(s).free>=0);
+        check(obj(s.fight)&&Object.keys(s.fight).sort().join()==="enemyHp,heroHp,turn,wave");
+        const {wave,heroHp,enemyHp,turn}=s.fight;
+        check([wave,heroHp,enemyHp,turn].every(num)&&wave&&heroHp&&enemyHp&&enemyHp<=100+25*wave);
+        check(obj(s.dailyLogs)&&Array.isArray(s.habits)&&Array.isArray(s.mastered));
+        const ids=new Set();
+        for(const h of s.habits.concat(s.mastered)){
+          check(obj(h)&&typeof h.id==="string"&&h.id&&!ids.has(h.id)&&typeof h.title==="string"&&obj(h.modes));
+          check(num(h.trait)&&h.trait<7&&times.includes(h.time)&&typeof h.days==="string"&&/^[0-6]{0,7}$/.test(h.days));
+          check(typeof h.trigger==="string"&&obj(h.woop)&&[...Object.values(h.modes),...Object.values(h.woop)].every(x=>typeof x==="string"));
+          ids.add(h.id);
+        }
+        for(const [k,l] of Object.entries(s.dailyLogs)){
+          check(date(k)&&obj(l)&&Array.isArray(l.completedHabitIds)&&l.completedHabitIds.every(x=>typeof x==="string"));
+          check(new Set(l.completedHabitIds).size===l.completedHabitIds.length&&(l.sleep===null||SLEEP_STEPS.includes(l.sleep))&&[null,1,2,3,4,5].includes(l.mood));
+        }
+        check(s.mastered.every(h=>count(h,s)>=50)&&titles(s).includes(s.title)&&obj(b.images));
+        for(const [id,url] of Object.entries(b.images)){
+          check(characters.some(c=>c.id===id)&&typeof url==="string"&&/^data:image\/[a-z0-9.+-]+;base64,/i.test(url));
+          const img=new Image();img.src=url;await img.decode();
+        }
+      }
+      function recovery(value){
+        return new Promise((resolve,reject)=>{
+          const req=indexedDB.open("routine-quest-recovery",1);
+          req.onupgradeneeded=()=>req.result.createObjectStore("books");
+          req.onerror=()=>reject(req.error);
+          req.onsuccess=()=>{
+            const db=req.result,tx=db.transaction("books",value!==undefined?"readwrite":"readonly"),store=tx.objectStore("books");
+            const op=value===null?store.delete("previous"):value?store.put(value,"previous"):store.get("previous");
+            tx.oncomplete=()=>{db.close();resolve(op.result)};
+            tx.onabort=()=>{db.close();reject(tx.error)};
+          };
+        });
+      }
+      function writeBook(b){
+        for(const c of characters)localStorage.removeItem(c.key);
+        if(!b){localStorage.removeItem(STORAGE_KEY);return}
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(b.data));
+        for(const c of characters)if(b.images[c.id])localStorage.setItem(c.key,b.images[c.id]);
+      }
+      async function restore(b){
+        if(busy)return;
+        try{
+          await validate(b);
+          const s=b.data;
+          if(!confirm(["冒険の書　"+new Date(b.date).toLocaleString("ja-JP"),s.name+"　Lv."+level(s).lv,"冒険開始 "+s.started+"　完全習得 "+masters(s).length+" 個","累計 "+totalDone(s)+" 回　Wave "+s.fight.wave,"現在の記録を退避し、この内容で上書きしますか？"].join("\n")))return;
+        }catch{return alert("読み込めない冒険の書です。現在の記録は変更していません。")}
+        busy=true;
+        const old=book();
+        try{
+          await recovery(old);
+          try{writeBook(b)}catch(err){writeBook(old);throw err}
+          location.reload();
+        }catch{busy=false;alert("保存容量または退避先を確認してください。復元を中止しました。")}
+      }
+      function download(){
+        const b=book();
+        b.data.last=b.date;
+        const a=document.createElement("a");
+        a.href=URL.createObjectURL(new Blob([JSON.stringify(b)],{type:"application/json"}));
+        a.download="冒険の書_"+state.name.replace(/[^\p{L}\p{N}_-]/gu,"_")+"_Lv"+level().lv+"_"+getDateKey().replaceAll("-","")+".json";
+        document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+        state.last=b.date;saveState();settings();
+      }
+      $("exportBook").onclick=download;
+      $("readBook").onclick=()=>$("bookFile").click();
+      $("bookFile").onchange=async e=>{
+        const file=e.target.files[0];e.target.value="";
+        if(!file)return;
+        try{await restore(JSON.parse(await file.text()))}catch{alert("JSONファイルを確認してください")}
+      };
+      $("undoBook").onclick=async()=>restore(await recovery());
+      $("resetBook").onclick=async()=>{
+        if(!confirm("はじめから遊びますか？ 現在の記録・変更画像・退避データが消えます。"))return;
+        if(confirm("初期化の前に冒険の書を保存しますか？"))download();
+        if(!confirm("必要なファイルの保存を確認してください。すべての冒険記録を削除しますか？"))return;
+        busy=true;
+        try{await recovery(null);writeBook(null);localStorage.removeItem("rq_enemy_img_v1");location.reload()}
+        catch{busy=false;alert("初期化できませんでした")}
+      };
+      recovery().then(b=>$("undoBook").hidden=!b).catch(()=>{});
+      window.addEventListener("storage",e=>{
+        if(e.key===STORAGE_KEY && !busy){
+          busy=true;
+          location.reload();
+        }
+      });
+      window.addEventListener("pagehide",()=>{if(!busy && $("viewBattle").classList.contains("active"))saveState()});
+      document.addEventListener("visibilitychange",()=>{if(!busy){rollover();if(document.hidden && $("viewBattle").classList.contains("active"))saveState()}});
+      migrate();
+
       drawHero128();
       displaySprite("hero", hero);
       bindSpriteFileInput("hero");
@@ -1710,7 +2071,13 @@
       renderBattle();
       renderQuest();
       renderStatus();
-      battle.timer = setInterval(stepBattle, 1700);
+      battle.timer = setInterval(() => {
+        if (busy || document.hidden) return;
+        rollover();
+        if (!$("viewBattle").classList.contains("active")) return;
+        stepBattle();
+        if (battle.wave !== state.fight?.wave) saveState();
+      }, 1700);
     })();
   </script>
 </body>
