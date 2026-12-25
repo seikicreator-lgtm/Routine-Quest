@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Routine Quest</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --wood-dark: #1e130c;
+      --wood-mid: #2f1e13;
+      --wood-light: #442c1c;
+      --brass-dark: #6e5324;
+      --brass: #b8964e;
+      --brass-light: #e6c97a;
+      --parchment: #e8dcc4;
+      --parchment-dark: #d2c1a0;
+      --ink: #2b1d12;
+      --ink-muted: #5c432c;
+      --accent-teal: #3b8c86;
+      --accent-red: #8c2b2b;
+      --text-light: #f2e8d5;
+      --text-muted: #b8a68e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--wood-dark);
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 2px,
+          transparent 2px,
+          transparent 18px
+        ),
+        linear-gradient(180deg, #24170e 0%, #1a1009 100%);
+      color: var(--text-light);
+      font-family: "DotGothic16", "Courier New", monospace;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--wood-mid);
+      border-left: 2px solid var(--brass-dark);
+      border-right: 2px solid var(--brass-dark);
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+    }
+
+    /* スリムヘッダー */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      background: linear-gradient(180deg, #3a2618 0%, #26180f 100%);
+      border-bottom: 2px solid var(--brass);
+      flex-shrink: 0;
+    }
+
+    .app-title {
+      font-size: 16px;
+      color: var(--brass-light);
+      letter-spacing: 0.08em;
+      text-shadow: 0 2px 0 #000;
+      margin: 0;
+    }
+
+    .header-date {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* メイン表示エリア */
+    .app-main {
+      flex: 1;
+      position: relative;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .view {
+      display: none;
+      min-height: 100%;
+    }
+
+    .view.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== バトル画面（ゲームビュー） ===== */
+    #viewBattle.active {
+      height: 100%;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .battle-stage {
+      position: relative;
+      flex: 1;
+      min-height: 300px;
+      border: 2px solid var(--brass);
+      border-radius: 4px;
+      background:
+        radial-gradient(circle at 68% 36%, rgba(120, 62, 74, 0.35) 0%, rgba(28, 18, 22, 0.92) 65%),
+        linear-gradient(180deg, #1a1216 0%, #261a18 52%, #1d140e 53%, #140d09 100%);
+      overflow: hidden;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.9);
+    }
+
+    /* CRT走査線 */
+    .battle-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    /* 地面の遠近ライン */
+    .stage-floor-grid {
+      position: absolute;
+      left: -20%;
+      right: -20%;
+      bottom: 0;
+      height: 48%;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(184, 150, 78, 0.08) 0px,
+          rgba(184, 150, 78, 0.08) 1px,
+          transparent 1px,
+          transparent 36px
+        ),
+        repeating-linear-gradient(
+          180deg,
+          rgba(184, 150, 78, 0.1) 0px,
+          rgba(184, 150, 78, 0.1) 1px,
+          transparent 1px,
+          transparent 24px
+        );
+      transform: perspective(180px) rotateX(55deg);
+      transform-origin: bottom center;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* HPバーHUD */
+    .hud-box {
+      position: absolute;
+      background: rgba(20, 14, 10, 0.88);
+      border: 1px solid var(--brass);
+      border-radius: 3px;
+      padding: 4px 8px;
+      z-index: 5;
+      min-width: 140px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .hud-enemy {
+      top: 8px;
+      left: 8px;
+    }
+
+    .hud-hero {
+      bottom: 8px;
+      right: 8px;
+    }
+
+    .hud-name {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--brass-light);
+      margin-bottom: 2px;
+    }
+
+    .hp-bar {
+      height: 8px;
+      background: #0e0906;
+      border: 1px solid var(--brass-dark);
+      overflow: hidden;
+    }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .hp-fill.enemy {
+      background: linear-gradient(90deg, #6e1f2a, #c94747);
+    }
+
+    .hp-fill.hero {
+      background: linear-gradient(90deg, #286e68, #5ec4b6);
+    }
+
+    .hud-stats {
+      display: flex;
+      gap: 8px;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ファイター（斜め後ろ構図） */
+    .fighter {
+      position: absolute;
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+
+    #heroSprite {
+      left: 6%;
+      bottom: 12px;
+      z-index: 4;
+    }
+
+    #heroSprite canvas {
+      width: 128px;
+      height: 128px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.85));
+    }
+
+    #enemySprite {
+      right: 6%;
+      top: 42px;
+      z-index: 2;
+    }
+
+    #enemySprite canvas {
+      width: 164px;
+      height: 164px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.9));
+    }
+
+    .attack-hero {
+      transform: translate(24px, -22px) scale(0.95);
+    }
+
+    .attack-enemy {
+      transform: translate(-22px, 22px) scale(1.08);
+    }
+
+    .hit-flash {
+      filter: brightness(2.2) contrast(1.4);
+    }
+
+    /* バトルログ */
+    .battle-log {
+      background: #170f0a;
+      border: 2px solid var(--brass-dark);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-light);
+      min-height: 54px;
+      flex-shrink: 0;
+    }
+
+    .battle-log .sub {
+      font-size: 11px;
+      color: var(--brass-light);
+    }
+
+    /* ===== 装備（ルーティン）画面 ===== */
+    #viewQuest {
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: #170f0a;
+      padding: 4px;
+      border: 1px solid var(--brass-dark);
+      border-radius: 4px;
+    }
+
+    .mode-btn {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 8px 4px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--wood-light);
+      border-color: var(--brass);
+      color: var(--brass-light);
+    }
+
+    .progress-wrap {
+      background: #170f0a;
+      border: 1px solid var(--brass-dark);
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--brass-light);
+      margin-bottom: 4px;
+    }
+
+    .progress-bar {
+      height: 10px;
+      background: #0d0805;
+      border: 1px solid var(--brass-dark);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--brass-dark), var(--brass-light));
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .quest-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 70px;
+    }
+
+    .habit-card {
+      background: linear-gradient(180deg, var(--parchment) 0%, var(--parchment-dark) 100%);
+      color: var(--ink);
+      border: 2px solid var(--brass-dark);
+      border-radius: 4px;
+      padding: 10px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    .habit-card.dragging {
+      opacity: 0.85;
+      transform: scale(1.02);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+      border-color: var(--brass-light);
+    }
+
+    .habit-card.done {
+      opacity: 0.72;
+    }
+
+    .habit-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .check-btn {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      background: #f5ecda;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .check-btn.checked {
+      background: var(--accent-teal);
+      border-color: #1f4f4b;
+      color: #fff;
+    }
+
+    .habit-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .habit-trigger {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .habit-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .habit-action {
+      font-size: 12px;
+      color: #3d2a18;
+      margin-top: 2px;
+    }
+
+    .drag-handle {
+      width: 28px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      font-size: 16px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .habit-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .mini-btn {
+      font-family: inherit;
+      font-size: 11px;
+      padding: 5px 8px;
+      border: 1px solid var(--ink-muted);
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.4);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .woop-panel {
+      display: none;
+      margin-top: 8px;
+      padding: 8px;
+      background: rgba(43, 29, 18, 0.08);
+      border-left: 3px solid var(--accent-red);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .woop-panel.open {
+      display: block;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 28px 16px;
+      background: rgba(23, 15, 10, 0.7);
+      border: 1px dashed var(--brass-dark);
+      border-radius: 4px;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .primary-btn {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, var(--brass) 0%, var(--brass-dark) 100%);
+      color: #170f0a;
+      border: 1px solid var(--brass-light);
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    /* ===== ステータス（睡眠・気分）画面 ===== */
+    #viewStatus {
+      padding: 10px;
+      gap: 10px;
+      padding-bottom: 24px;
+    }
+
+    .panel {
+      background: #1c120c;
+      border: 2px solid var(--brass-dark);
+      border-radius: 4px;
+      padding: 12px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      color: var(--brass-light);
+      margin: 0 0 8px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sleep-ruler {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 2px;
+      margin-bottom: 6px;
+      align-items: end;
+    }
+
+    .sleep-tick-btn {
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      color: var(--text-muted);
+      padding: 4px 1px;
+      cursor: pointer;
+      font-size: 10px;
+    }
+
+    .sleep-tick-btn .bar {
+      width: 2px;
+      background: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .sleep-tick-btn.major .bar {
+      height: 18px;
+      background: var(--brass);
+    }
+
+    .sleep-tick-btn.minor .bar {
+      height: 9px;
+      background: var(--text-muted);
+    }
+
+    .sleep-tick-btn.active {
+      background: rgba(184, 150, 78, 0.2);
+      border-color: var(--brass-light);
+      color: var(--brass-light);
+    }
+
+    .sleep-tick-btn.active .bar {
+      background: var(--brass-light);
+    }
+
+    .mood-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .mood-btn {
+      font-family: inherit;
+      padding: 10px 4px;
+      background: #140d09;
+      border: 1px solid var(--brass-dark);
+      border-radius: 4px;
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .mood-btn.active {
+      background: var(--accent-teal);
+      border-color: #82e0d4;
+      color: #fff;
+    }
+
+    .range-switch {
+      display: flex;
+      gap: 4px;
+    }
+
+    .range-btn {
+      font-family: inherit;
+      font-size: 11px;
+      padding: 3px 8px;
+      background: #140d09;
+      border: 1px solid var(--brass-dark);
+      color: var(--text-muted);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .range-btn.active {
+      background: var(--brass-dark);
+      color: var(--brass-light);
+    }
+
+    .graph-box {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .avg-badge {
+      font-size: 12px;
+      color: var(--text-light);
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* ボトムナビバー */
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: linear-gradient(180deg, #2a1b11 0%, #170f0a 100%);
+      border-top: 2px solid var(--brass);
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      font-family: inherit;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 4px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .nav-btn.active {
+      color: var(--brass-light);
+      background: rgba(184, 150, 78, 0.12);
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--parchment);
+      color: var(--ink);
+      border: 3px solid var(--brass-dark);
+      border-radius: 6px;
+      padding: 14px;
+    }
+
+    .modal-card h3 {
+      margin: 0 0 10px 0;
+      font-size: 15px;
+      border-bottom: 1px solid var(--ink-muted);
+      padding-bottom: 6px;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 3px;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 8px;
+      border: 1px solid var(--ink-muted);
+      border-radius: 3px;
+      background: #faf4e8;
+      color: var(--ink);
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    .danger-btn {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 8px 12px;
+      background: var(--accent-red);
+      color: #fff;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      margin-right: auto;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 66px;
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(20, 14, 10, 0.94);
+      border: 1px solid var(--brass);
+      color: var(--brass-light);
+      padding: 7px 14px;
+      border-radius: 4px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <h1 class="app-title">⚔ Routine Quest</h1>
+      <span class="header-date" id="headerDate"></span>
+    </header>
+
+    <!-- メイン -->
+    <main class="app-main">
+      <!-- 1. バトル画面（ゲームビュー） -->
+      <section class="view active" id="viewBattle">
+        <div class="battle-stage">
+          <div class="stage-floor-grid"></div>
+
+          <!-- 敵HUD（左上） -->
+          <div class="hud-box hud-enemy">
+            <div class="hud-name">
+              <span id="enemyName">怠惰の魔物</span>
+              <span id="enemyHpText">120/120</span>
+            </div>
+            <div class="hp-bar"><div class="hp-fill enemy" id="enemyHpFill"></div></div>
+          </div>
+
+          <!-- 自分HUD（右下） -->
+          <div class="hud-box hud-hero">
+            <div class="hud-name">
+              <span>アバター</span>
+              <span id="heroHpText">100/100</span>
+            </div>
+            <div class="hp-bar"><div class="hp-fill hero" id="heroHpFill"></div></div>
+            <div class="hud-stats">
+              <span id="statAtk">ATK 10</span>
+              <span id="statDef">DEF 5</span>
+              <span id="statWave">W1</span>
+            </div>
+          </div>
+
+          <!-- 奥右上：敵（128x128 精密ドット絵） -->
+          <div class="fighter" id="enemySprite" aria-label="敵">
+            <canvas id="enemyCanvas" width="128" height="128"></canvas>
+          </div>
+
+          <!-- 手前左下：自分の分身（斜め後ろ姿 128x128 精密ドット絵） -->
+          <div class="fighter" id="heroSprite" aria-label="自分の分身">
+            <canvas id="heroCanvas" width="128" height="128"></canvas>
+          </div>
+        </div>
+
+        <div class="battle-log" id="battleLog">
+          <div>試練の刻が始まった……</div>
+          <div class="sub">「装備」タブで習慣をセットするとATK/DEFが上がる</div>
+        </div>
+      </section>
+
+      <!-- 2. 装備（ルーティン）画面 -->
+      <section class="view" id="viewQuest">
+        <div class="mode-switch">
+          <button type="button" class="mode-btn" data-mode="normal">通常</button>
+          <button type="button" class="mode-btn" data-mode="holiday">休日</button>
+          <button type="button" class="mode-btn" data-mode="short">時間がない時</button>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span>本日のスキル発動率</span>
+            <span id="progressText">0 / 0 (0%)</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+
+        <button type="button" class="primary-btn" id="openAddModalBtn">＋ 新しい装備（習慣）を追加</button>
+
+        <div class="quest-list" id="questList"></div>
+      </section>
+
+      <!-- 3. ステータス（睡眠・気分）画面 -->
+      <section class="view" id="viewStatus">
+        <div class="panel">
+          <h2 class="panel-title">
+            <span>本日の睡眠時間（目標 7h〜）</span>
+            <span id="sleepValueLabel">未入力</span>
+          </h2>
+          <div class="sleep-ruler" id="sleepRuler"></div>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">
+            <span>本日の気分（1〜5）</span>
+            <span id="moodValueLabel">未入力</span>
+          </h2>
+          <div class="mood-row" id="moodRow">
+            <button type="button" class="mood-btn" data-mood="1">1</button>
+            <button type="button" class="mood-btn" data-mood="2">2</button>
+            <button type="button" class="mood-btn" data-mood="3">3</button>
+            <button type="button" class="mood-btn" data-mood="4">4</button>
+            <button type="button" class="mood-btn" data-mood="5">5</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">
+            <span>睡眠・気分の曲線グラフ</span>
+            <div class="range-switch">
+              <button type="button" class="range-btn active" data-range="7">7日</button>
+              <button type="button" class="range-btn" data-range="14">14日</button>
+              <button type="button" class="range-btn" data-range="30">30日</button>
+            </div>
+          </h2>
+          <div class="graph-box" id="graphBox"></div>
+          <div class="avg-badge">
+            <span id="avgSleepText">平均睡眠: --</span>
+            <span style="color:#e6c97a;">目標ライン: 7.0h</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ボトムナビバー（3タブ） -->
+    <nav class="bottom-nav">
+      <button type="button" class="nav-btn active" data-tab="battle">
+        <span>⚔</span>
+        <span>バトル</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="quest">
+        <span>🛡</span>
+        <span>装備</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="status">
+        <span>📊</span>
+        <span>ステータス</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 習慣登録・編集モーダル -->
+  <div class="modal-backdrop" id="habitModal">
+    <div class="modal-card">
+      <h3 id="modalTitle">装備（習慣）を登録</h3>
+      <form id="habitForm">
+        <input type="hidden" id="habitId" />
+        <div class="field">
+          <label for="habitTitle">習慣名（必須）</label>
+          <input type="text" id="habitTitle" required placeholder="例：読書、ストレッチ" />
+        </div>
+        <div class="field">
+          <label for="habitTrigger">きっかけ（ハビットチェーン）</label>
+          <input type="text" id="habitTrigger" placeholder="例：朝、水を飲んだら" />
+        </div>
+        <div class="field">
+          <label for="modeNormal">通常モードの内容</label>
+          <input type="text" id="modeNormal" placeholder="例：30分行う" />
+        </div>
+        <div class="field">
+          <label for="modeHoliday">休日モードの内容（未入力時は通常）</label>
+          <input type="text" id="modeHoliday" placeholder="例：45分ゆっくり行う" />
+        </div>
+        <div class="field">
+          <label for="modeShort">時間がない時の内容（未入力時は通常）</label>
+          <input type="text" id="modeShort" placeholder="例：1ページだけ読む" />
+        </div>
+        <div class="field">
+          <label for="woopWish">W：Wish（目標）</label>
+          <input type="text" id="woopWish" placeholder="達成したいこと" />
+        </div>
+        <div class="field">
+          <label for="woopOutcome">O：Outcome（良い結果）</label>
+          <input type="text" id="woopOutcome" placeholder="達成したときの変化" />
+        </div>
+        <div class="field">
+          <label for="woopObstacle">O：Obstacle（障害・サボる原因）</label>
+          <input type="text" id="woopObstacle" placeholder="例：疲れてスマホを見てしまう" />
+        </div>
+        <div class="field">
+          <label for="woopIfThen">P：If-Then（対策）</label>
+          <textarea id="woopIfThen" rows="2" placeholder="例：もしスマホを見そうになったら、机の上に本を開く"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="danger-btn" id="deleteHabitBtn" style="display:none;">削除</button>
+          <button type="button" class="mini-btn" id="cancelModalBtn">閉じる</button>
+          <button type="submit" class="primary-btn">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "routine_quest_data_v1";
+      const SLEEP_STEPS = [4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0];
+      const ENEMY_NAMES = ["怠惰の魔物", "先延ばしの影", "誘惑のゴーレム", "夜更かしの亡霊"];
+
+      let state = loadState();
+      let graphRange = 7;
+      let deleteConfirmArmed = false;
+
+      const battle = {
+        wave: 1,
+        heroHp: 100,
+        heroMaxHp: 100,
+        enemyHp: 120,
+        enemyMaxHp: 120,
+        turn: 0,
+        timer: null
+      };
+
+      function getDateKey(date = new Date()) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              currentMode: parsed.currentMode || "normal",
+              habits: Array.isArray(parsed.habits) ? parsed.habits : [],
+              dailyLogs: parsed.dailyLogs || {}
+            };
+          }
+        } catch (e) {}
+        return { currentMode: "normal", habits: [], dailyLogs: {} };
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function getTodayLog() {
+        const key = getDateKey();
+        if (!state.dailyLogs[key]) {
+          state.dailyLogs[key] = { completedHabitIds: [], sleep: null, mood: null };
+        }
+        return state.dailyLogs[key];
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+      }
+
+      /* ---------- バトル計算＆演出 ---------- */
+      function calcParams() {
+        const log = getTodayLog();
+        const equipped = state.habits.length;
+        const done = log.completedHabitIds.filter(id => state.habits.some(h => h.id === id)).length;
+        const sleepBonus = log.sleep ? Math.max(0, Math.round((log.sleep - 4) * 3)) : 0;
+        const moodBonus = log.mood ? log.mood * 2 : 0;
+        return {
+          atk: 10 + equipped * 2 + done * 4 + moodBonus,
+          def: 5 + equipped + done * 2 + sleepBonus,
+          maxHp: 100 + equipped * 10 + sleepBonus * 5
+        };
+      }
+
+      function renderBattle() {
+        const p = calcParams();
+        battle.heroMaxHp = p.maxHp;
+        if (battle.heroHp > battle.heroMaxHp) battle.heroHp = battle.heroMaxHp;
+
+        document.getElementById("statAtk").textContent = `ATK ${p.atk}`;
+        document.getElementById("statDef").textContent = `DEF ${p.def}`;
+        document.getElementById("statWave").textContent = `W${battle.wave}`;
+        document.getElementById("heroHpText").textContent = `${battle.heroHp}/${battle.heroMaxHp}`;
+        document.getElementById("heroHpFill").style.width = `${Math.max(0, (battle.heroHp / battle.heroMaxHp) * 100)}%`;
+
+        document.getElementById("enemyName").textContent = ENEMY_NAMES[(battle.wave - 1) % ENEMY_NAMES.length];
+        document.getElementById("enemyHpText").textContent = `${battle.enemyHp}/${battle.enemyMaxHp}`;
+        document.getElementById("enemyHpFill").style.width = `${Math.max(0, (battle.enemyHp / battle.enemyMaxHp) * 100)}%`;
+      }
+
+      function setBattleLog(main, sub = "") {
+        const el = document.getElementById("battleLog");
+        el.innerHTML = `<div>${main}</div>${sub ? `<div class="sub">${sub}</div>` : ""}`;
+      }
+
+      function stepBattle() {
+        const p = calcParams();
+        const heroEl = document.getElementById("heroSprite");
+        const enemyEl = document.getElementById("enemySprite");
+
+        if (battle.turn % 2 === 0) {
+          const dmg = Math.max(5, Math.round(p.atk * (0.9 + Math.random() * 0.3)));
+          battle.enemyHp = Math.max(0, battle.enemyHp - dmg);
+          heroEl.classList.add("attack-hero");
+          enemyEl.classList.add("hit-flash");
+          setTimeout(() => {
+            heroEl.classList.remove("attack-hero");
+            enemyEl.classList.remove("hit-flash");
+          }, 220);
+
+          if (battle.enemyHp <= 0) {
+            battle.wave += 1;
+            battle.enemyMaxHp = 100 + battle.wave * 25;
+            battle.enemyHp = battle.enemyMaxHp;
+            battle.heroHp = Math.min(battle.heroMaxHp, battle.heroHp + 20);
+            setBattleLog(`敵を討伐した！ Wave ${battle.wave} へ進む`, `HPが20回復した`);
+          } else {
+            setBattleLog(`アバターの攻撃！ ${dmg} ダメージ`, `装備 ${state.habits.length}個 が力を貸している`);
+          }
+        } else {
+          const rawEnemyAtk = 14 + battle.wave * 4;
+          const dmg = Math.max(2, rawEnemyAtk - Math.floor(p.def * 0.6));
+          battle.heroHp = Math.max(0, battle.heroHp - dmg);
+          enemyEl.classList.add("attack-enemy");
+          heroEl.classList.add("hit-flash");
+          setTimeout(() => {
+            enemyEl.classList.remove("attack-enemy");
+            heroEl.classList.remove("hit-flash");
+          }, 220);
+
+          if (battle.heroHp <= 0) {
+            battle.heroHp = battle.heroMaxHp;
+            setBattleLog(`一時撤退……体勢を立て直した`, `睡眠・習慣を整えて再挑戦しよう`);
+          } else {
+            setBattleLog(`敵の反撃！ ${dmg} ダメージを受けた`, `DEF ${p.def} でダメージを軽減`);
+          }
+        }
+
+        battle.turn += 1;
+        renderBattle();
+      }
+
+      /* ---------- 128x128 精密ドット絵レンダラー ---------- */
+      function drawHero128() {
+        const canvas = document.getElementById("heroCanvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, 128, 128);
+
+        const px = (x, y, w, h, c) => {
+          ctx.fillStyle = c;
+          ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        };
+        const dither = (x, y, w, h, c1, c2) => {
+          for (let j = 0; j < h; j++) {
+            for (let i = 0; i < w; i++) {
+              ctx.fillStyle = (i + j) % 2 === 0 ? c1 : c2;
+              ctx.fillRect(x + i, y + j, 1, 1);
+            }
+          }
+        };
+
+        // 地面の影（6頭身に合わせて細長めに）
+        for (let y = 114; y <= 123; y++) {
+          const half = Math.floor(Math.sqrt(1 - Math.pow((y - 118.5) / 5, 2)) * 34);
+          dither(64 - half, y, half * 2, 1, "rgba(0,0,0,0.65)", "rgba(0,0,0,0.28)");
+        }
+
+        // 右奥へ構えた長剣（すらりとした長身ブレード）
+        px(88, 6, 3, 52, "#2b3036");
+        px(89, 6, 2, 50, "#8d99a3");
+        px(90, 4, 2, 52, "#c8d2db");
+        px(92, 8, 2, 48, "#6f7b85");
+        px(94, 12, 1, 44, "#3a424a");
+        px(90, 2, 2, 4, "#e8eff5");
+        for (let i = 0; i < 16; i++) {
+          px(90, 10 + i * 3, 1, 1, "#e2eaf0");
+          px(92, 12 + i * 3, 1, 1, "#9aa7b2");
+        }
+        // 鍔・柄
+        px(82, 56, 20, 3, "#3b2814");
+        px(83, 57, 18, 1, "#b8964e");
+        px(88, 54, 8, 5, "#8a6d33");
+        px(90, 55, 4, 3, "#d4b468");
+        px(91, 56, 2, 1, "#4aa8a1");
+        px(89, 59, 6, 13, "#2c1910");
+        for (let y = 60; y < 71; y += 3) {
+          px(90, y, 4, 1, "#5c3924");
+        }
+        px(88, 71, 8, 3, "#9c8048");
+
+        // 左肩・背中のタワーシールド（縦長・スタイリッシュ）
+        px(24, 34, 20, 44, "#1c130d");
+        px(26, 36, 16, 40, "#4d3828");
+        px(28, 38, 12, 36, "#6e523a");
+        dither(29, 40, 10, 30, "#7d5e43", "#59412d");
+        px(26, 36, 16, 2, "#b8964e");
+        px(26, 74, 16, 2, "#8a6d33");
+        px(26, 36, 2, 40, "#9c7e40");
+        px(40, 36, 2, 40, "#6e5628");
+        px(32, 44, 4, 22, "#d4b468");
+        px(29, 50, 10, 3, "#d4b468");
+        px(33, 45, 2, 20, "#f0d998");
+        px(32, 50, 4, 3, "#3b8c86");
+
+        // 兜・後頭部（約6頭身：全高約108pxに対し頭高約18px）
+        px(54, 10, 20, 4, "#170f0a");
+        px(51, 14, 26, 12, "#241811");
+        px(53, 13, 22, 11, "#38251a");
+        px(55, 13, 10, 3, "#5c4230");
+        px(51, 19, 26, 3, "#8a6d33");
+        px(52, 20, 24, 1, "#d4b468");
+        px(55, 24, 18, 5, "#2b1d14");
+        px(57, 25, 14, 3, "#422d20");
+
+        // 首・肩当て（引き締まった肩幅）
+        px(56, 28, 16, 4, "#241811");
+        px(40, 30, 14, 12, "#1c130d");
+        px(42, 32, 10, 8, "#594836");
+        px(43, 32, 8, 2, "#8a7254");
+        px(43, 36, 8, 2, "#b8964e");
+        px(74, 30, 14, 12, "#1c130d");
+        px(76, 32, 10, 8, "#4d3e2e");
+        px(77, 32, 8, 2, "#756046");
+        px(77, 36, 8, 2, "#9c7e40");
+
+        // 細身の胴体＆腰回り
+        px(48, 32, 32, 26, "#170f0b");
+        px(50, 34, 28, 22, "#2b1e16");
+        // 腰ベルト
+        px(48, 56, 32, 5, "#3b2418");
+        px(50, 57, 28, 3, "#8a6d33");
+        px(60, 56, 8, 5, "#d4b468");
+
+        // 脚・ブーツ（6頭身らしい長い脚）
+        px(49, 61, 12, 34, "#1f140e");
+        px(51, 61, 8, 32, "#38251a");
+        px(52, 65, 6, 4, "#7a5e42");
+        px(48, 95, 13, 21, "#170f0a");
+        px(50, 96, 9, 18, "#2c1c13");
+        px(51, 97, 7, 2, "#8a6d33");
+
+        px(67, 61, 12, 34, "#1a110c");
+        px(69, 61, 8, 32, "#2e1f16");
+        px(70, 65, 6, 4, "#634b34");
+        px(67, 95, 13, 21, "#170f0a");
+        px(69, 96, 9, 18, "#24160e");
+        px(70, 97, 7, 2, "#735a29");
+
+        // 背後の長マント（裾が広がるシルエット）
+        px(42, 32, 44, 24, "#170f0b");
+        px(44, 34, 40, 20, "#2b1e16");
+        px(44, 32, 40, 3, "#9c7e40");
+        px(46, 33, 36, 1, "#d4b468");
+        px(38, 54, 52, 34, "#1c130d");
+        px(40, 54, 48, 32, "#2e2017");
+        dither(42, 56, 14, 28, "#473224", "#2e2017");
+        dither(58, 56, 16, 28, "#3d2a1f", "#241811");
+        dither(74, 56, 12, 28, "#332319", "#1f140e");
+        // マントの裾
+        px(35, 86, 58, 10, "#170f0b");
+        px(37, 86, 54, 8, "#261a12");
+        px(38, 91, 52, 2, "#8a6d33");
+        px(36, 94, 12, 6, "#170f0b");
+        px(54, 95, 18, 7, "#170f0b");
+        px(78, 94, 12, 6, "#170f0b");
+      }
+
+      function drawEnemy128() {
+        const canvas = document.getElementById("enemyCanvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, 128, 128);
+
+        const px = (x, y, w, h, c) => {
+          ctx.fillStyle = c;
+          ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        };
+        const dither = (x, y, w, h, c1, c2) => {
+          for (let j = 0; j < h; j++) {
+            for (let i = 0; i < w; i++) {
+              ctx.fillStyle = (i + j) % 2 === 0 ? c1 : c2;
+              ctx.fillRect(x + i, y + j, 1, 1);
+            }
+          }
+        };
+
+        // 地面の影
+        for (let y = 113; y <= 123; y++) {
+          const half = Math.floor(Math.sqrt(1 - Math.pow((y - 118) / 5.5, 2)) * 38);
+          dither(64 - half, y, half * 2, 1, "rgba(0,0,0,0.7)", "rgba(0,0,0,0.3)");
+        }
+
+        // 瘴気オーラ（背後に控えめに）
+        for (let y = 18; y < 96; y += 2) {
+          const spread = Math.floor(Math.sin(((y - 18) / 78) * Math.PI) * 10);
+          dither(26 - spread, y, spread + 4, 2, "rgba(110,45,62,0.32)", "rgba(0,0,0,0)");
+          dither(98, y, spread + 4, 2, "rgba(110,45,62,0.32)", "rgba(0,0,0,0)");
+        }
+
+        // 湾曲したツノ
+        const drawHorn = (dir) => {
+          const baseX = dir === -1 ? 48 : 80;
+          for (let i = 0; i < 18; i++) {
+            const x = baseX + dir * Math.floor(Math.sin((i / 18) * Math.PI * 0.7) * 14);
+            const y = 20 - i;
+            const w = Math.max(2, 7 - Math.floor(i / 3));
+            px(x - w / 2, y, w, 2, "#241319");
+            px(x - w / 2 + 1, y, Math.max(1, w - 2), 1, i % 4 === 0 ? "#a3747e" : "#704a52");
+          }
+        };
+        drawHorn(-1);
+        drawHorn(1);
+
+        // 小さな頭蓋（約6頭身：全高約110pxに対し頭高約18px）
+        px(50, 12, 28, 18, "#170c12");
+        px(52, 14, 24, 14, "#381e2c");
+        px(54, 14, 20, 5, "#593146");
+        // 目
+        px(55, 20, 6, 4, "#0d060a");
+        px(67, 20, 6, 4, "#0d060a");
+        px(56, 21, 4, 2, "#d4a659");
+        px(68, 21, 4, 2, "#d4a659");
+        px(57, 21, 2, 2, "#fff2bd");
+        px(69, 21, 2, 2, "#fff2bd");
+        // 口・牙
+        px(56, 26, 16, 4, "#0d060a");
+        px(57, 26, 2, 2, "#d9cbb8");
+        px(63, 26, 2, 2, "#b8a691");
+        px(69, 26, 2, 2, "#d9cbb8");
+
+        // 広い肩＆胴体（逆三角形の威圧感）
+        px(34, 30, 60, 14, "#170c12");
+        px(36, 32, 56, 12, "#2c1722");
+        dither(38, 33, 52, 10, "#422434", "#26141e");
+
+        // 胸部（肋骨風アーマー）
+        px(42, 42, 44, 26, "#170c12");
+        px(44, 44, 40, 22, "#2c1722");
+        for (let i = 0; i < 3; i++) {
+          const y = 46 + i * 6;
+          px(46 + i * 3, y, 36 - i * 6, 3, "#1a0d14");
+          px(48 + i * 3, y, 12 - i * 2, 2, "#6e555e");
+          px(68 - i * 2, y, 12 - i * 2, 2, "#6e555e");
+        }
+
+        // 長い両腕・鉤爪
+        px(24, 34, 14, 34, "#170c12");
+        px(26, 36, 10, 30, "#2c1722");
+        dither(27, 38, 8, 26, "#422434", "#26141e");
+        px(24, 68, 12, 4, "#170c12");
+        px(24, 70, 3, 10, "#a38f7c");
+        px(28, 70, 3, 12, "#c9b69f");
+        px(32, 70, 3, 8, "#8f7a66");
+
+        px(90, 34, 14, 34, "#170c12");
+        px(92, 36, 10, 30, "#2c1722");
+        dither(93, 38, 8, 26, "#422434", "#26141e");
+        px(92, 68, 12, 4, "#170c12");
+        px(93, 70, 3, 8, "#8f7a66");
+        px(97, 70, 3, 12, "#c9b69f");
+        px(101, 70, 3, 10, "#a38f7c");
+
+        // 腰・長い脚
+        px(46, 66, 36, 10, "#1c0e15");
+        px(48, 68, 32, 6, "#381e2c");
+
+        px(46, 76, 14, 28, "#170c12");
+        px(48, 76, 10, 26, "#2c1722");
+        dither(49, 78, 8, 22, "#381e2c", "#26141e");
+        px(44, 104, 16, 12, "#170c12");
+        px(46, 106, 12, 8, "#2c1722");
+
+        px(68, 76, 14, 28, "#170c12");
+        px(70, 76, 10, 26, "#2c1722");
+        dither(71, 78, 8, 22, "#381e2c", "#26141e");
+        px(68, 104, 16, 12, "#170c12");
+        px(70, 106, 12, 8, "#2c1722");
+      }
+
+      /* ---------- 装備（ルーティン）描画 ---------- */
+      function renderQuest() {
+        document.querySelectorAll(".mode-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.mode === state.currentMode);
+        });
+
+        const log = getTodayLog();
+        const total = state.habits.length;
+        const done = log.completedHabitIds.filter(id => state.habits.some(h => h.id === id)).length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        document.getElementById("progressText").textContent = `${done} / ${total} (${pct}%)`;
+        document.getElementById("progressFill").style.width = `${pct}%`;
+
+        const list = document.getElementById("questList");
+        if (total === 0) {
+          list.innerHTML = `<div class="empty-box">まだ装備（習慣）が登録されていません。<br>上のボタンから最初の習慣を追加してください。</div>`;
+          return;
+        }
+
+        list.innerHTML = "";
+        state.habits.forEach((h, idx) => {
+          const isDone = log.completedHabitIds.includes(h.id);
+          const actionText = (h.modes && h.modes[state.currentMode]) || (h.modes && h.modes.normal) || "";
+
+          const card = document.createElement("div");
+          card.className = `habit-card${isDone ? " done" : ""}`;
+          card.dataset.id = h.id;
+          card.dataset.index = String(idx);
+          card.innerHTML = `
+            <div class="habit-top">
+              <button type="button" class="check-btn${isDone ? " checked" : ""}" aria-label="完了切替">${isDone ? "✓" : ""}</button>
+              <div class="habit-info">
+                ${h.trigger ? `<div class="habit-trigger">▶ ${escapeHtml(h.trigger)}</div>` : ""}
+                <div class="habit-title">${escapeHtml(h.title)}</div>
+                ${actionText ? `<div class="habit-action">${escapeHtml(actionText)}</div>` : ""}
+              </div>
+              <div class="drag-handle" aria-label="長押しで並べ替え">≡</div>
+            </div>
+            <div class="habit-actions">
+              <button type="button" class="mini-btn toggle-woop">鑑定 / 対策</button>
+              <button type="button" class="mini-btn edit-habit">編集</button>
+            </div>
+            <div class="woop-panel">
+              <div><strong>障害(O)：</strong>${escapeHtml((h.woop && h.woop.obstacle) || "未設定")}</div>
+              <div><strong>対策(If-Then)：</strong>${escapeHtml((h.woop && h.woop.ifThen) || "未設定")}</div>
+            </div>
+          `;
+
+          card.querySelector(".check-btn").addEventListener("click", () => {
+            const set = new Set(log.completedHabitIds);
+            if (set.has(h.id)) {
+              set.delete(h.id);
+            } else {
+              set.add(h.id);
+              showToast(`「${h.title}」発動！`);
+            }
+            log.completedHabitIds = Array.from(set);
+            saveState();
+            renderQuest();
+            renderBattle();
+          });
+
+          card.querySelector(".toggle-woop").addEventListener("click", () => {
+            card.querySelector(".woop-panel").classList.toggle("open");
+          });
+
+          card.querySelector(".edit-habit").addEventListener("click", () => openModal(h));
+
+          bindDragReorder(card, card.querySelector(".drag-handle"));
+          list.appendChild(card);
+        });
+      }
+
+      function bindDragReorder(card, handle) {
+        let timer = null;
+        let dragging = false;
+        let startY = 0;
+
+        handle.addEventListener("pointerdown", (e) => {
+          startY = e.clientY;
+          timer = setTimeout(() => {
+            dragging = true;
+            card.classList.add("dragging");
+            try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+          }, 300);
+        });
+
+        handle.addEventListener("pointermove", (e) => {
+          if (!dragging) {
+            if (Math.abs(e.clientY - startY) > 10) clearTimeout(timer);
+            return;
+          }
+          const list = document.getElementById("questList");
+          const siblings = Array.from(list.querySelectorAll(".habit-card:not(.dragging)"));
+          const next = siblings.find(sib => {
+            const rect = sib.getBoundingClientRect();
+            return e.clientY < rect.top + rect.height / 2;
+          });
+          if (next) list.insertBefore(card, next);
+          else list.appendChild(card);
+        });
+
+        const end = () => {
+          clearTimeout(timer);
+          if (!dragging) return;
+          dragging = false;
+          card.classList.remove("dragging");
+          const ids = Array.from(document.querySelectorAll("#questList .habit-card")).map(el => el.dataset.id);
+          state.habits = ids.map((id, i) => {
+            const h = state.habits.find(x => x.id === id);
+            return { ...h, order: i };
+          });
+          saveState();
+          showToast("順番を保存しました");
+        };
+
+        handle.addEventListener("pointerup", end);
+        handle.addEventListener("pointercancel", end);
+      }
+
+      /* ---------- ステータス（睡眠・気分・グラフ） ---------- */
+      function renderStatus() {
+        const log = getTodayLog();
+        const ruler = document.getElementById("sleepRuler");
+        ruler.innerHTML = "";
+        SLEEP_STEPS.forEach(val => {
+          const isMajor = Number.isInteger(val);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `sleep-tick-btn ${isMajor ? "major" : "minor"}${log.sleep === val ? " active" : ""}`;
+          let label = "";
+          if (val === 4) label = "4h下";
+          else if (val === 8) label = "8h上";
+          else if (isMajor) label = `${val}h`;
+          btn.innerHTML = `<span class="bar"></span><span>${label}</span>`;
+          btn.addEventListener("click", () => {
+            log.sleep = val;
+            saveState();
+            renderStatus();
+            renderBattle();
+          });
+          ruler.appendChild(btn);
+        });
+
+        document.getElementById("sleepValueLabel").textContent =
+          log.sleep == null ? "未入力" : log.sleep === 4 ? "4h以下" : log.sleep === 8 ? "8h以上" : `${log.sleep.toFixed(1)}h`;
+
+        document.querySelectorAll(".mood-btn").forEach(btn => {
+          btn.classList.toggle("active", Number(btn.dataset.mood) === log.mood);
+        });
+        document.getElementById("moodValueLabel").textContent = log.mood == null ? "未入力" : `${log.mood} / 5`;
+
+        renderGraph();
+      }
+
+      function renderGraph() {
+        const box = document.getElementById("graphBox");
+        const days = [];
+        for (let i = graphRange - 1; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const key = getDateKey(d);
+          const entry = state.dailyLogs[key] || { sleep: null, mood: null };
+          days.push({ label: `${d.getMonth() + 1}/${d.getDate()}`, sleep: entry.sleep, mood: entry.mood });
+        }
+
+        const sleepVals = days.filter(x => x.sleep != null).map(x => x.sleep);
+        document.getElementById("avgSleepText").textContent = sleepVals.length
+          ? `平均睡眠: ${(sleepVals.reduce((a, b) => a + b, 0) / sleepVals.length).toFixed(1)}h`
+          : "平均睡眠: --";
+
+        if (days.every(x => x.sleep == null && x.mood == null)) {
+          box.innerHTML = `<div class="empty-box" style="padding:18px;">今日の記録をつけると曲線グラフが表示されます</div>`;
+          return;
+        }
+
+        const w = 320, h = 150, padL = 30, padR = 12, padT = 14, padB = 22;
+        const innerW = w - padL - padR;
+        const innerH = h - padT - padB;
+        const xAt = (i) => padL + (days.length === 1 ? innerW / 2 : (i / (days.length - 1)) * innerW);
+        const ySleep = (v) => padT + ((8 - v) / 4) * innerH;
+        const yMood = (v) => padT + ((5 - v) / 4) * innerH;
+
+        const smoothPath = (pts) => {
+          if (pts.length === 0) return "";
+          if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+          let d = `M ${pts[0].x} ${pts[0].y}`;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const p0 = pts[i];
+            const p1 = pts[i + 1];
+            const cx = (p0.x + p1.x) / 2;
+            d += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
+          }
+          return d;
+        };
+
+        const sleepPts = days.map((d, i) => (d.sleep != null ? { x: xAt(i), y: ySleep(d.sleep) } : null)).filter(Boolean);
+        const moodPts = days.map((d, i) => (d.mood != null ? { x: xAt(i), y: yMood(d.mood) } : null)).filter(Boolean);
+        const targetY = ySleep(7);
+
+        box.innerHTML = `
+          <svg viewBox="0 0 ${w} ${h}" width="100%" height="150" style="display:block;">
+            <line x1="${padL}" y1="${targetY}" x2="${w - padR}" y2="${targetY}" stroke="#e6c97a" stroke-dasharray="4 3" stroke-width="1" />
+            <text x="4" y="${ySleep(8) + 4}" fill="#b8a68e" font-size="9">8h</text>
+            <text x="4" y="${targetY + 4}" fill="#e6c97a" font-size="9">7h</text>
+            <text x="4" y="${ySleep(4) + 4}" fill="#b8a68e" font-size="9">4h</text>
+            <path d="${smoothPath(sleepPts)}" fill="none" stroke="#e6c97a" stroke-width="2" />
+            <path d="${smoothPath(moodPts)}" fill="none" stroke="#5ec4b6" stroke-width="2" />
+            ${sleepPts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#e6c97a" />`).join("")}
+            ${moodPts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#5ec4b6" />`).join("")}
+            <text x="${padL}" y="${h - 4}" fill="#b8a68e" font-size="9">${days[0].label}</text>
+            <text x="${w - padR - 26}" y="${h - 4}" fill="#b8a68e" font-size="9">${days[days.length - 1].label}</text>
+          </svg>
+        `;
+      }
+
+      /* ---------- モーダル ---------- */
+      function openModal(habit = null) {
+        deleteConfirmArmed = false;
+        const delBtn = document.getElementById("deleteHabitBtn");
+        delBtn.textContent = "削除";
+        if (habit) {
+          document.getElementById("modalTitle").textContent = "装備（習慣）を編集";
+          document.getElementById("habitId").value = habit.id;
+          document.getElementById("habitTitle").value = habit.title || "";
+          document.getElementById("habitTrigger").value = habit.trigger || "";
+          document.getElementById("modeNormal").value = (habit.modes && habit.modes.normal) || "";
+          document.getElementById("modeHoliday").value = (habit.modes && habit.modes.holiday) || "";
+          document.getElementById("modeShort").value = (habit.modes && habit.modes.short) || "";
+          document.getElementById("woopWish").value = (habit.woop && habit.woop.wish) || "";
+          document.getElementById("woopOutcome").value = (habit.woop && habit.woop.outcome) || "";
+          document.getElementById("woopObstacle").value = (habit.woop && habit.woop.obstacle) || "";
+          document.getElementById("woopIfThen").value = (habit.woop && habit.woop.ifThen) || "";
+          delBtn.style.display = "inline-block";
+        } else {
+          document.getElementById("modalTitle").textContent = "装備（習慣）を登録";
+          document.getElementById("habitForm").reset();
+          document.getElementById("habitId").value = "";
+          delBtn.style.display = "none";
+        }
+        document.getElementById("habitModal").classList.add("open");
+      }
+
+      function closeModal() {
+        document.getElementById("habitModal").classList.remove("open");
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      }
+
+      /* ---------- イベント登録 ---------- */
+      function initEvents() {
+        document.getElementById("headerDate").textContent = getDateKey();
+
+        document.querySelectorAll(".nav-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const tab = btn.dataset.tab;
+            document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
+            document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+            if (tab === "battle") {
+              document.getElementById("viewBattle").classList.add("active");
+              renderBattle();
+            } else if (tab === "quest") {
+              document.getElementById("viewQuest").classList.add("active");
+              renderQuest();
+            } else {
+              document.getElementById("viewStatus").classList.add("active");
+              renderStatus();
+            }
+          });
+        });
+
+        document.querySelectorAll(".mode-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.currentMode = btn.dataset.mode;
+            saveState();
+            renderQuest();
+          });
+        });
+
+        document.querySelectorAll(".mood-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            getTodayLog().mood = Number(btn.dataset.mood);
+            saveState();
+            renderStatus();
+            renderBattle();
+          });
+        });
+
+        document.querySelectorAll(".range-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            graphRange = Number(btn.dataset.range);
+            document.querySelectorAll(".range-btn").forEach(b => b.classList.toggle("active", b === btn));
+            renderGraph();
+          });
+        });
+
+        document.getElementById("openAddModalBtn").addEventListener("click", () => openModal(null));
+        document.getElementById("cancelModalBtn").addEventListener("click", closeModal);
+
+        document.getElementById("habitForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const id = document.getElementById("habitId").value;
+          const data = {
+            id: id || `h_${Date.now()}`,
+            title: document.getElementById("habitTitle").value.trim(),
+            trigger: document.getElementById("habitTrigger").value.trim(),
+            modes: {
+              normal: document.getElementById("modeNormal").value.trim(),
+              holiday: document.getElementById("modeHoliday").value.trim(),
+              short: document.getElementById("modeShort").value.trim()
+            },
+            woop: {
+              wish: document.getElementById("woopWish").value.trim(),
+              outcome: document.getElementById("woopOutcome").value.trim(),
+              obstacle: document.getElementById("woopObstacle").value.trim(),
+              ifThen: document.getElementById("woopIfThen").value.trim()
+            }
+          };
+          if (id) {
+            const idx = state.habits.findIndex(h => h.id === id);
+            if (idx >= 0) state.habits[idx] = { ...state.habits[idx], ...data };
+          } else {
+            state.habits.push({ ...data, order: state.habits.length });
+          }
+          saveState();
+          closeModal();
+          renderQuest();
+          renderBattle();
+          showToast(id ? "装備を更新しました" : "装備を登録しました");
+        });
+
+        document.getElementById("deleteHabitBtn").addEventListener("click", () => {
+          const btn = document.getElementById("deleteHabitBtn");
+          if (!deleteConfirmArmed) {
+            deleteConfirmArmed = true;
+            btn.textContent = "もう一度押して削除";
+            return;
+          }
+          const id = document.getElementById("habitId").value;
+          state.habits = state.habits.filter(h => h.id !== id);
+          saveState();
+          closeModal();
+          renderQuest();
+          renderBattle();
+          showToast("装備を削除しました");
+        });
+      }
+
+      /* ---------- 初期化 ---------- */
+      drawHero128();
+      drawEnemy128();
+      initEvents();
+      renderBattle();
+      renderQuest();
+      renderStatus();
+      battle.timer = setInterval(stepBattle, 1700);
+    })();
+  </script>
+</body>
+</html>
