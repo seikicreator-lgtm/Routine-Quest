@@ -987,7 +987,14 @@
         <h2 class="panel-title">コンフィグ</h2>
         <section class="panel" id="soundPanel">
           <h3 class="panel-title">サウンド</h3>
-          <label for="musicVolume">BGM　霧の向こうへ</label><output id="musicValue"></output>
+          <div class="rq">
+            <label for="song">BGM 選択</label>
+            <select id="song">
+              <option value="journey">霧の向こうへ　／　冒険</option>
+              <option value="boss">竜騎の決戦　／　ボス戦</option>
+            </select>
+          </div>
+          <label for="musicVolume">BGM 音量</label><output id="musicValue"></output>
           <input type="range" min="0" max="100" id="musicVolume">
           <label for="fxVolume">効果音</label><output id="fxValue"></output>
           <input type="range" min="0" max="100" id="fxVolume">
@@ -1846,6 +1853,7 @@
       }
       function migrate(){
         state.audio??={enabled:false,music:35,fx:40};
+        state.audio.song=state.audio.song==="boss"?"boss":"journey";
         state.name??="アバター";
         state.started??=[today,...Object.keys(state.dailyLogs)].sort()[0];
         state.points??=traits.map(()=>0);
@@ -2136,16 +2144,20 @@
           }
           if(ctx.state!=="running")await ctx.resume();
           if(!sound.music || track || loading || !sound.enabled)return;
-          loading=true;
+          const request=new AbortController();
+          loading=request;
           try{
-            const response=await fetch("assets/journey.mp3");
+            const response=await fetch(sound.song==="boss"?"assets/boss.mp3":"assets/journey.mp3",{signal:request.signal});
             if(!response.ok)throw Error();
             const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
+            if(request.signal.aborted)return;
             const source=ctx.createBufferSource();
             source.buffer=buffer;source.loop=true;source.connect(musicGain);
             source.start();track=source;
             $("soundNote").textContent="音量を0にすると個別に消音できます。";
-          }finally{loading=false}
+          }catch(error){
+            if(!request.signal.aborted)throw error;
+          }finally{if(loading===request)loading=null}
         }catch{
           $("soundNote").textContent="音声を再生できません。もう一度タップしてください。";
         }
@@ -2155,6 +2167,17 @@
         if(on)unlock();
         else if(ctx)ctx.suspend().catch(()=>{});
       }
+      $("song").value=sound.song;
+      $("song").onchange=()=>{
+        sound.song=$("song").value;
+        loading?.abort();
+        loading=null;
+        if(track){track.stop();track.disconnect();track=null}
+        saveState();
+        $("soundNote").textContent=!sound.enabled?"「音を出す」で再生します。":
+          !sound.music?"BGM 音量を上げると再生します。":"曲を読み込んでいます…";
+        unlock();
+      };
       $("musicSwitch").onclick=$("soundToggle").onclick=()=>enable(!sound.enabled);
       $("listen").onclick=()=>{enable(true);cue("level")};
       for(const key of ["music","fx"]){
