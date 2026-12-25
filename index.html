@@ -306,12 +306,30 @@
     }
 
     .sprite-tools {
-      flex-wrap: wrap;
-      display: flex;
-      gap: 4px;
-      margin-top: 4px;
-      justify-content: flex-end;
+      display: grid;
+      grid-template-columns: 35% 1fr;
+      align-items: center;
+      gap: 12px;
     }
+    .sprite-tools img { width: 100%; height: 112px; object-fit: contain; }
+    .sprite-tools label, .sprite-tools select {
+      position: relative;
+      display: block;
+      width: 100%;
+      padding: 10px 4px;
+      min-height: 44px;
+      font: inherit;
+      font-size: 14px;
+      color: var(--brass-light);
+      background: #170f0a;
+      border: 1px solid var(--brass);
+      border-radius: 4px;
+      text-align: center;
+    }
+    .sprite-tools select { margin-bottom: 10px; }
+    .sprite-tools label { background: #392517; overflow: hidden; }
+    .sprite-tools label:focus-within { outline: 2px solid var(--brass-light); }
+    .sprite-tools input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
     .attack-hero {
       animation: none !important;
@@ -554,7 +572,7 @@
     }
 
     /* ===== ステータス（睡眠・気分）画面 ===== */
-    #viewStatus {
+    #viewStatus, #viewConfig {
       padding: 10px;
       gap: 10px;
       padding-bottom: 24px;
@@ -685,7 +703,7 @@
     /* ボトムナビバー */
     .bottom-nav {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       background: linear-gradient(180deg, #2a1b11 0%, #170f0a 100%);
       border-top: 2px solid var(--brass);
       flex-shrink: 0;
@@ -864,17 +882,6 @@
           <div>試練の刻が始まった……</div>
           <div class="sub">「装備」タブで習慣をセットするとATK/DEFが上がる</div>
         </div>
-        <div class="sprite-tools">
-          <label class="mini-btn" style="color:var(--brass-light); border-color:var(--brass-dark); background:#170f0a;">
-            アバター画像読込
-            <input type="file" id="heroImgInput" accept="image/*" style="display:none;" />
-          </label>
-          <select id="enemyTarget" class="mini-btn" aria-label="画像を変更する敵" style="color:var(--brass-light); background:#170f0a;"></select>
-          <label class="mini-btn" style="color:var(--brass-light); border-color:var(--brass-dark); background:#170f0a;">
-            敵画像読込
-            <input type="file" id="enemyImgInput" accept="image/*" style="display:none;" />
-          </label>
-        </div>
       </section>
 
       <!-- 2. 装備（ルーティン）画面 -->
@@ -938,6 +945,28 @@
           </div>
         </div>
       </section>
+      <section class="view" id="viewConfig">
+        <h2 class="panel-title">コンフィグ</h2>
+        <div class="panel">
+          <h3 class="panel-title">アバター</h3>
+          <div class="sprite-tools">
+            <img id="heroPreview" alt="" />
+            <div>
+              <label>アバター画像読込<input type="file" id="heroImgInput" accept="image/*" /></label>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">敵キャラ</h3>
+          <div class="sprite-tools">
+            <img id="enemyPreview" alt="" />
+            <div>
+              <select id="enemyTarget" aria-label="画像を変更する敵"></select>
+              <label>敵画像読込<input type="file" id="enemyImgInput" accept="image/*" /></label>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- ボトムナビバー（3タブ） -->
@@ -953,6 +982,10 @@
       <button type="button" class="nav-btn" data-tab="status">
         <span>📊</span>
         <span>ステータス</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="config">
+        <span aria-hidden="true">⚙️</span>
+        <span>コンフィグ</span>
       </button>
     </nav>
   </div>
@@ -1527,6 +1560,9 @@
             } else if (tab === "quest") {
               document.getElementById("viewQuest").classList.add("active");
               renderQuest();
+            } else if (tab === "config") {
+              document.getElementById("viewConfig").classList.add("active");
+              refreshPreviews();
             } else {
               document.getElementById("viewStatus").classList.add("active");
               renderStatus();
@@ -1625,6 +1661,13 @@
         } catch {}
       }
 
+      function refreshPreviews() {
+        const enemy = ENEMIES[target.selectedIndex];
+        document.getElementById("heroPreview").src = sprites.get(hero.id) || hero.image;
+        document.getElementById("enemyPreview").src = sprites.get(enemy.id) || enemy.image;
+      }
+      target.addEventListener("change", refreshPreviews);
+
       function displaySprite(side, character) {
         const img = document.getElementById(side + "Img");
         const src = sprites.get(character.id) || character.image;
@@ -1645,6 +1688,7 @@
           reader.onerror = () => showToast("画像を読み込めませんでした");
           reader.onload = () => {
             sprites.set(character.id, reader.result);
+            refreshPreviews();
             if (side === "hero") displaySprite(side, hero);
             else renderBattle();
             try {
