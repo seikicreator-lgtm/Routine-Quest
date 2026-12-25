@@ -1026,7 +1026,7 @@
         { id: "guardian", name: "怠惰の番人", image: "assets/guardian.webp" },
         { id: "shadow", name: "先延ばしの影", image: "assets/shadow.webp" },
         { id: "golem", name: "誘惑のゴーレム", image: "assets/golem.webp" },
-        { id: "ghost", name: "夜更かしの亡霊" }
+        { id: "ghost", name: "夜更かしの亡霊", image: "assets/ghost.webp" }
       ];
 
       let state = loadState();
@@ -1779,7 +1779,7 @@
         });
       }
 
-      const hero = { id: "hero", name: "主人公" };
+      const hero = { id: "hero", name: "主人公", image: "assets/hero.webp" };
       const target = document.getElementById("enemyTarget");
       const sprites = new Map();
       for (const character of [hero, ...ENEMIES]) {
