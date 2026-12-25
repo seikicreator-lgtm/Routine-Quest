@@ -270,13 +270,6 @@
       filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.85));
     }
 
-    #enemySprite canvas {
-      width: 164px;
-      height: 164px;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-      filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.9));
-    }
 
     .sprite-img {
       display: none;
@@ -858,7 +851,6 @@
           <!-- 奥右上：敵（差し替え画像 or 128x128ドット絵） -->
           <div class="fighter" id="enemySprite" aria-label="敵">
             <img id="enemyImg" class="sprite-img" alt="敵キャラ" />
-            <canvas id="enemyCanvas" width="128" height="128"></canvas>
           </div>
 
           <!-- 手前左下：自分の分身（差し替え画像 or 128x128ドット絵） -->
@@ -1268,164 +1260,6 @@
         px(50, 13, 16, 3, "#8f7a61");
       }
 
-      function drawEnemy128() {
-        const canvas = document.getElementById("enemyCanvas");
-        if (!canvas) return;
-        const ctx = canvas.getContext("2d");
-        ctx.imageSmoothingEnabled = false;
-        ctx.clearRect(0, 0, 128, 128);
-
-        const px = (x, y, w, h, c) => {
-          ctx.fillStyle = c;
-          ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-        };
-        const dither = (x, y, w, h, c1, c2) => {
-          for (let j = 0; j < h; j++) {
-            for (let i = 0; i < w; i++) {
-              ctx.fillStyle = (i + j) % 2 === 0 ? c1 : c2;
-              ctx.fillRect(x + i, y + j, 1, 1);
-            }
-          }
-        };
-        const line = (x0, y0, x1, y1, w, c) => {
-          const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-          for (let i = 0; i <= steps; i++) {
-            const t = steps === 0 ? 0 : i / steps;
-            px(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, w, w, c);
-          }
-        };
-
-        for (let y = 114; y <= 124; y++) {
-          const half = Math.floor(Math.sqrt(1 - Math.pow((y - 119) / 5.5, 2)) * 44);
-          dither(64 - half, y, half * 2, 1, "rgba(0,0,0,0.68)", "rgba(0,0,0,0.25)");
-        }
-        dither(18, 106, 26, 12, "rgba(95,95,105,0.28)", "rgba(0,0,0,0)");
-        dither(22, 98, 18, 10, "rgba(120,120,132,0.2)", "rgba(0,0,0,0)");
-
-        const drawWing = (dir, topY, spanX, spreadY) => {
-          const bx = dir === -1 ? 48 : 80;
-          for (let i = 0; i < 6; i++) {
-            const ex = bx + dir * (spanX - i * 4);
-            const ey = topY + (i - 1) * spreadY + 8;
-            line(bx + dir * 6, topY + 6 + i * 2, ex, ey, 4, "#1c1f24");
-            line(bx + dir * 8, topY + 6 + i * 2, ex - dir * 2, ey - 1, 2, i % 2 === 0 ? "#3c4c4f" : "#2f383b");
-          }
-          line(bx, topY + 12, bx + dir * (spanX * 0.45), topY - 4, 3, "#1f1812");
-          line(bx, topY + 12, bx + dir * (spanX * 0.45), topY - 4, 2, "#8f7f67");
-          line(bx + dir * (spanX * 0.45), topY - 4, bx + dir * spanX, topY + 2, 2, "#756550");
-          line(bx + dir * 10, topY + 16, bx + dir * 26, topY + 2, 1, "#2a1e16");
-        };
-        drawWing(-1, 22, 42, 4);
-        drawWing(1, 22, 42, 4);
-        drawWing(-1, 50, 38, 3);
-        drawWing(1, 50, 38, 3);
-
-        const drawCrystal = (cx, cy, s) => {
-          px(cx - s, cy - s, s * 2, s * 2, "rgba(74, 194, 194, 0.25)");
-          px(cx, cy - s - 1, 2, s * 2 + 2, "#8ef0eb");
-          px(cx - 1, cy - s + 1, 4, s * 2 - 2, "#3fb5b2");
-          px(cx, cy - s + 1, 1, 3, "#e0ffff");
-        };
-        drawCrystal(19, 44, 3);
-        drawCrystal(109, 42, 3);
-        drawCrystal(99, 32, 2);
-
-        px(44, 68, 40, 28, "#1c1218");
-        dither(46, 70, 36, 26, "#3b2330", "#26161f");
-        line(80, 76, 102, 86, 4, "#24151e");
-        line(82, 86, 108, 92, 3, "#2f1b26");
-        line(78, 94, 98, 104, 3, "#1c1218");
-        const drawGear = (gx, gy, r) => {
-          px(gx - r, gy - r, r * 2, r * 2, "#3b2d1b");
-          px(gx - r + 1, gy - r + 1, r * 2 - 2, r * 2 - 2, "#8a6d3b");
-          px(gx - 1, gy - 1, 3, 3, "#1f1512");
-        };
-        drawGear(54, 88, 5);
-        drawGear(74, 98, 6);
-        const roots = [
-          [50, 92, 38, 118],
-          [56, 94, 52, 120],
-          [64, 94, 64, 122],
-          [70, 94, 78, 120],
-          [76, 90, 90, 116]
-        ];
-        roots.forEach(([x0, y0, x1, y1]) => {
-          line(x0, y0, x1, y1, 3, "#1f1812");
-          line(x0 + 1, y0, x1 + 1, y1, 1, "#5c4a34");
-        });
-
-        px(30, 78, 4, 42, "#2a2d33");
-        px(31, 78, 2, 40, "#8f98a1");
-        px(32, 80, 1, 36, "#c2cbd4");
-        px(31, 96, 2, 6, "#7a2c2c");
-        px(22, 74, 20, 3, "#4d3820");
-        px(23, 75, 18, 1, "#b8964e");
-        px(30, 62, 4, 13, "#3b2618");
-        px(29, 60, 6, 3, "#b8964e");
-
-        line(80, 44, 94, 56, 5, "#2b2024");
-        line(81, 44, 94, 56, 3, "#6b5a5e");
-        px(92, 54, 8, 6, "#8c7a7c");
-        const orbs = [
-          [92, 74, 2],
-          [100, 82, 4],
-          [108, 72, 2],
-          [90, 64, 1]
-        ];
-        orbs.forEach(([ox, oy, r]) => {
-          line(96, 60, ox, oy - r, 1, "rgba(142, 240, 235, 0.55)");
-          px(ox - r, oy - r, r * 2, r * 2, "#0d0d12");
-          px(ox - r + 1, oy - r + 1, Math.max(1, r), Math.max(1, r), "#3b4c54");
-        });
-
-        line(46, 44, 34, 62, 5, "#1f1814");
-        line(47, 44, 35, 62, 3, "#473b32");
-        px(30, 58, 6, 5, "#9c7e40");
-        px(38, 34, 14, 12, "#241910");
-        dither(40, 36, 10, 8, "#b8964e", "#7a5e2c");
-        px(42, 28, 2, 8, "#b8964e");
-        px(76, 34, 14, 12, "#241910");
-        dither(78, 36, 10, 8, "#b8964e", "#7a5e2c");
-        px(84, 28, 2, 8, "#b8964e");
-        px(48, 38, 32, 20, "#241910");
-        dither(50, 40, 28, 16, "#a68a52", "#6e562c");
-        drawGear(52, 42, 3);
-        drawGear(76, 44, 3);
-        px(54, 58, 20, 10, "#1c1310");
-        drawGear(64, 62, 4);
-        px(46, 66, 36, 10, "#241910");
-        dither(48, 68, 32, 6, "#9c7e40", "#5c4520");
-        px(62, 66, 4, 12, "#c9aa63");
-        line(50, 48, 50, 74, 1, "#8a6d3b");
-        line(78, 48, 78, 74, 1, "#8a6d3b");
-
-        px(52, 16, 24, 22, "#1c1116");
-        dither(54, 18, 20, 18, "#38202c", "#24141c");
-        const drawCurvedHorn = (dir) => {
-          const base = dir === -1 ? 54 : 74;
-          for (let i = 0; i < 16; i++) {
-            const hx = base + dir * Math.floor(Math.sin((i / 15) * Math.PI * 0.75) * 14);
-            const hy = 20 - i;
-            const hw = Math.max(2, 6 - Math.floor(i / 4));
-            px(hx - hw / 2, hy, hw, 2, "#241910");
-            px(hx - hw / 2 + 1, hy, Math.max(1, hw - 2), 1, i % 3 === 0 ? "#c9aa63" : "#786036");
-          }
-          line(base + dir * 10, 12, base + dir * 16, 8, 2, "#5c4628");
-        };
-        drawCurvedHorn(-1);
-        drawCurvedHorn(1);
-        px(57, 22, 14, 14, "#b8b4b0");
-        px(58, 23, 12, 12, "#e0dcd8");
-        px(59, 34, 10, 2, "#b8b4b0");
-        px(63, 24, 2, 3, "#8c2b2b");
-        px(59, 28, 3, 2, "#1f0e0e");
-        px(66, 28, 3, 2, "#1f0e0e");
-        px(60, 28, 1, 1, "#e6a24c");
-        px(67, 28, 1, 1, "#e6a24c");
-        px(60, 30, 1, 4, "#8c2b2b");
-        px(67, 30, 1, 4, "#8c2b2b");
-        px(62, 33, 4, 1, "#6e2929");
-      }
 
       /* ---------- 装備（ルーティン）描画 ---------- */
       function renderQuest() {
@@ -1793,12 +1627,11 @@
 
       function displaySprite(side, character) {
         const img = document.getElementById(side + "Img");
-        const canvas = document.getElementById(side + "Canvas");
         const src = sprites.get(character.id) || character.image;
         img.alt = character.name;
         if (src && img.getAttribute("src") !== src) img.src = src;
         img.style.display = src ? "block" : "none";
-        canvas.style.display = src ? "none" : "block";
+        if (side === "hero") document.getElementById("heroCanvas").style.display = src ? "none" : "block";
       }
 
       function bindSpriteFileInput(side) {
@@ -1826,7 +1659,6 @@
       }
 
       drawHero128();
-      drawEnemy128();
       displaySprite("hero", hero);
       bindSpriteFileInput("hero");
       bindSpriteFileInput("enemy");
