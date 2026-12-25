@@ -1023,7 +1023,7 @@
       const STORAGE_KEY = "routine_quest_data_v1";
       const SLEEP_STEPS = [4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0];
       const ENEMIES = [
-        { id: "guardian", name: "怠惰の番人" },
+        { id: "guardian", name: "怠惰の番人", image: "assets/guardian.webp" },
         { id: "shadow", name: "先延ばしの影" },
         { id: "golem", name: "誘惑のゴーレム" },
         { id: "ghost", name: "夜更かしの亡霊" }
@@ -1794,7 +1794,7 @@
       function displaySprite(side, character) {
         const img = document.getElementById(side + "Img");
         const canvas = document.getElementById(side + "Canvas");
-        const src = sprites.get(character.id);
+        const src = sprites.get(character.id) || character.image;
         img.alt = character.name;
         if (src && img.getAttribute("src") !== src) img.src = src;
         img.style.display = src ? "block" : "none";
