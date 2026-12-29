@@ -66,31 +66,6 @@
       box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
     }
 
-    /* スリムヘッダー */
-    .app-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 12px;
-      background: linear-gradient(180deg, #3a2618 0%, #26180f 100%);
-      border-bottom: 2px solid var(--brass);
-      flex-shrink: 0;
-    }
-
-    .app-title {
-      font-size: 16px;
-      color: var(--brass-light);
-      letter-spacing: 0.08em;
-      text-shadow: 0 2px 0 #000;
-      margin: 0;
-    }
-
-    .header-date {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    /* メイン表示エリア */
     .app-main {
       flex: 1;
       position: relative;
@@ -820,22 +795,44 @@
     .attr {display:grid;grid-template-columns:1fr 45px 44px;align-items:center;border-top:1px solid #543a24;min-height:38px}
     #toast {white-space:pre-line;text-align:center;z-index:999}
     #toast.level {width:min(90vw,380px);overflow-wrap:anywhere;top:25%;bottom:auto;font-size:17px;line-height:1.8;color:#ffe7a1;border:2px solid var(--brass)}
-    #soundToggle {background:#1b100a;color:var(--text-muted);border:1px solid var(--brass-dark);border-radius:5px;min-height:34px;padding:0 8px;font:inherit;font-size:13px}
-    #soundToggle[aria-pressed=true] {color:var(--brass-light);border-color:var(--brass)}
     #soundPanel input[type=range] {width:100%;accent-color:var(--brass-light);height:30px;margin:0}
     #soundPanel output {float:right}
     @media(max-width:365px){.app-title{font-size:13px;letter-spacing:0}}
   </style>
+<style>
+#viewBattle.active{padding:3px;gap:3px}
+.battle-stage{min-height:255px;container-type:size}
+.hud-name{gap:10px}
+#heroSprite .sprite-img{height:min(178px,42cqh);width:min(156px,40cqw)}
+#enemySprite .sprite-img{height:min(196px,46cqh);width:min(196px,53cqw)}
+#battleLog{min-height:0;padding:4px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#battleLog>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#battleLog .sub{margin:0;font-size:11px}
+#commands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:4px;border:1px solid var(--brass);border-radius:4px;background:#170f0a;flex:none;max-height:150px;overflow:auto}
+#commands button,#resonance{font:inherit;font-size:14px;display:flex;align-items:center;gap:7px;padding:0 9px;height:44px;background:linear-gradient(#392719,#24170e);border:1px solid #826235;border-radius:3px;color:#fff0d2;min-width:0}
+#commands button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#commands button:active{background:#624628}
+#commands button:disabled{color:#ac9b80;border-color:#483725;background:#211810}
+#commands b{color:var(--tone);font-size:16px;text-shadow:0 0 7px var(--tone)}
+#commands button:disabled b{color:#9ccbb8;text-shadow:none}
+#resonance{justify-content:center;background:#170f0a;color:#eacf88;font-size:12px;border-color:#553e20}
+#resonance i{font-style:normal;color:#826743;letter-spacing:2px}
+#resonance .lit{color:#ffe197;text-shadow:0 0 8px #ff9122}
+#impact{position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;color:#ffe7a4;font-size:26px;font-weight:bold;text-shadow:0 2px 3px black,0 0 10px #8b4100}
+#impact strong{position:absolute;top:28%;right:16%;font:bold 34px Georgia;color:#fff6d8;-webkit-text-stroke:1px #593412;animation:lift .85s both}
+#impact::before{content:"";position:absolute;right:1%;top:30%;width:64%;height:5px;background:white;border-radius:100%;box-shadow:0 0 9px 4px var(--tone),0 0 30px 6px var(--tone);animation:cut .4s both}
+#impact.roar{background:radial-gradient(circle at 28% 80%,#ffbe5366,transparent 55%),#13070488;letter-spacing:5px;animation:fadeout 1.25s both}
+#impact.roar::before{width:100%;height:auto;aspect-ratio:1;right:20%;top:40%;border:6px solid #ffe390;background:transparent;animation:ring .85s both}
+#impact.roar strong{color:#ffdc64;font-size:43px;letter-spacing:0}
+@keyframes lift{to{transform:translateY(-42px)}}
+@keyframes cut{from{transform:rotate(-45deg) scaleX(0)}to{transform:rotate(-45deg) scaleX(1.3);opacity:0}}
+@keyframes ring{from{transform:scale(.05)}to{transform:scale(2.7);opacity:0}}
+@keyframes fadeout{80%{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#impact::before{display:none}#impact strong,.fighter{animation:none!important}}
+</style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- ヘッダー -->
-    <header class="app-header">
-      <h1 class="app-title">⚔ Routine Quest</h1>
-      <button id="soundToggle" aria-pressed="false" aria-label="サウンド切替">♪ OFF</button>
-      <span class="header-date" id="headerDate"></span>
-    </header>
-
     <!-- メイン -->
     <main class="app-main">
       <!-- 1. バトル画面（ゲームビュー） -->
@@ -878,9 +875,9 @@
         </div>
 
         <div class="battle-log" id="battleLog">
-          <div>試練の刻が始まった……</div>
-          <div class="sub">「スキル」タブで習慣をセットするとATK/DEFが上がる</div>
+          <div>今日の習慣を選んで攻撃</div><div class="sub">3回で竜の咆哮</div>
         </div>
+        <div id="commands" aria-label="今日のスキル"></div>
       </section>
 
       <section class="view" id="viewPlan">
@@ -1136,6 +1133,7 @@
       function saveState() {
         if(busy)return;
         state.fight = snapshot();
+        state.savedAt=Date.now();
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
         catch { showToast("保存できません。冒険の書を書き出してください"); }
       }
@@ -1197,14 +1195,98 @@
         el.innerHTML = `<div>${main}</div>${sub ? `<div class="sub">${sub}</div>` : ""}`;
       }
 
-      function stepBattle(power = 0) {
+      const tones=["#83ddb3","#ff906b","#8ecfff","#cca0ff","#71e6ef","#fff4d8","#ffce5d"];
+      const hpFor=wave=>1500+250*wave;
+      let holdUntil=0, roarUntil=0, rewardTimer;
+      function damage(amount){
+        let kills=0;
+        while(amount>=battle.enemyHp){
+          amount-=battle.enemyHp;
+          battle.enemyHp=battle.enemyMaxHp=hpFor(++battle.wave);
+          battle.heroHp=Math.min(battle.heroMaxHp,battle.heroHp+20);
+          kills++;
+        }
+        battle.enemyHp-=amount;
+        return kills;
+      }
+      function offline(){
+        // One ordinary hit per ten minutes, at most eight hours per absence.
+        const hits=Math.min(48,Math.floor((Date.now()-state.savedAt)/600000));
+        if(!(hits>0))return;
+        const p=calcParams();
+        battle.heroMaxHp=p.maxHp;
+        const amount=hits*p.atk,kills=damage(amount);
+        saveState();
+        setBattleLog("留守中に "+amount+" ダメージ",kills? kills+"体討伐":"自動攻撃 "+hits+"回");
+        holdUntil=Date.now()+4800;
+      }
+      function commands(){
+        const box=$("commands"),done=getTodayLog().completedHabitIds;
+        const list=due().sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+        const scroll=box.scrollTop;
+        box.replaceChildren();
+        for(const h of list){
+          const btn=document.createElement("button");
+          btn.disabled=done.includes(h.id);
+          btn.style.setProperty("--tone",tones[h.trait]);
+          btn.innerHTML="<b>"+(btn.disabled?"✓":"◆")+"</b><span>"+escapeHtml(h.title)+"</span>";
+          btn.title=h.title+(btn.disabled?"（達成済み）":" を達成して攻撃");
+          btn.onclick=()=>{rollover();complete(h)};
+          box.append(btn);
+        }
+        if(!list.length){
+          const btn=document.createElement("button");
+          btn.textContent=state.habits.length?"休息日・予定を見る":"＋ スキルを作成";
+          btn.onclick=()=>{
+            if(!state.habits.length)openModal();
+            else document.querySelector('[data-tab="plan"]').click();
+          };
+          box.append(btn);
+        }
+        const meter=document.createElement("div");
+        meter.id="resonance";
+        meter.innerHTML='共鳴 <span>'+[1,2,3].map(i=>'<i class="'+(state.charge>=i?'lit':'')+'">'+(state.charge>=i?'◆':'◇')+'</i>').join("")+'</span> '+state.charge+'/3';
+        if(list.length>3)box.insertBefore(meter,box.children[3]);
+        else box.append(meter);
+        box.scrollTop=scroll;
+      }
+      function presentSkill(h,hit,blast,kills){
+        const stage=document.querySelector(".battle-stage");
+        const visible=()=>$("viewBattle").classList.contains("active");
+        const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+        holdUntil=Date.now()+(blast?3600:2200);
+        function impact(amount,roar){
+          if(!visible())return;
+          $("impact")?.remove();
+          const fx=document.createElement("div");
+          fx.id="impact";
+          fx.style.setProperty("--tone",roar?"#ffbf32":tones[h.trait]);
+          if(roar){fx.className="roar";fx.textContent="竜の咆哮";cue("win")}
+          const label=document.createElement("strong");
+          label.textContent=amount;fx.append(label);stage.append(fx);
+          if(!reduced){
+            $("heroSprite").animate([{translate:"0 0"},{translate:"24px -22px"},{translate:"0 0"}],320);
+            $("enemySprite").animate([{filter:"brightness(3)"},{filter:"brightness(1)"}],450);
+            if(roar)stage.animate([{translate:"-3px"},{translate:"3px"},{translate:"0px"}],{duration:100,iterations:3});
+          }
+          setTimeout(()=>fx.remove(),roar?1250:820);
+        }
+        setBattleLog(escapeHtml(h.title)+"！ "+hit,kills&&!blast?kills+"体討伐":"共鳴 "+(blast?3:state.charge)+"/3");
+        impact(hit,false);
+        if(blast)setTimeout(()=>{
+          renderBattle();
+          impact(blast,true);
+          setBattleLog("竜の咆哮！ "+blast+" ダメージ",kills?kills+"体討伐":"共鳴解放");
+        },820);
+      }
+      function stepBattle() {
         const p = calcParams();
         const heroEl = document.getElementById("heroSprite");
         const enemyEl = document.getElementById("enemySprite");
 
-        if (power || battle.turn % 2 === 0) {
-          const dmg = Math.max(5, Math.round((power || (Math.random() < p.criticalChance ? 2 : 1)) * p.atk * (0.9 + Math.random() * 0.3)));
-          battle.enemyHp = Math.max(0, battle.enemyHp - dmg);
+        if (battle.turn % 2 === 0) {
+          const dmg = Math.max(5, Math.round((Math.random() < p.criticalChance ? 2 : 1) * p.atk * (0.9 + Math.random() * 0.3)));
+          const kills=damage(dmg);
           heroEl.classList.add("attack-hero");
           enemyEl.classList.add("hit-flash");
           setTimeout(() => {
@@ -1212,18 +1294,14 @@
             enemyEl.classList.remove("hit-flash");
           }, 220);
 
-          if (!power) cue(battle.enemyHp <= 0 ? "win" : "slash");
-          if (battle.enemyHp <= 0) {
-            battle.wave += 1;
-            battle.enemyMaxHp = 100 + battle.wave * 25;
-            battle.enemyHp = battle.enemyMaxHp;
-            battle.heroHp = Math.min(battle.heroMaxHp, battle.heroHp + 20);
+          cue(kills?"win":"slash");
+          if (kills) {
             setBattleLog(`敵を討伐した！ Wave ${battle.wave} へ進む`, `HPが20回復した`);
           } else {
-            setBattleLog(`${escapeHtml(state.name)}の攻撃！ ${dmg} ダメージ`, `スキル ${state.habits.length}個 が力を貸している`);
+            setBattleLog(`${escapeHtml(state.name)}の攻撃！ ${dmg} ダメージ`, `3回達成で竜の咆哮`);
           }
         } else {
-          const rawEnemyAtk = 14 + battle.wave * 4;
+          const rawEnemyAtk = 5 + Math.floor(Math.sqrt(battle.wave)*2);
           const dmg = Math.max(2, rawEnemyAtk - Math.floor(p.def * 0.6));
           battle.heroHp = Math.max(0, battle.heroHp - dmg);
           cue("hit");
@@ -1242,7 +1320,7 @@
           }
         }
 
-        if (!power) battle.turn += 1;
+        battle.turn += 1;
         renderBattle();
       }
 
@@ -1597,7 +1675,6 @@
 
       /* ---------- イベント登録 ---------- */
       function initEvents() {
-        document.getElementById("headerDate").textContent = getDateKey();
 
         document.querySelectorAll(".nav-btn").forEach(btn => {
           btn.addEventListener("click", () => {
@@ -1833,18 +1910,25 @@
         state.last??="";
         if(state.fight){
           Object.assign(battle,state.fight);
-          battle.enemyMaxHp=battle.wave===1?120:100+battle.wave*25;
         }
-        if(!state.fight)saveState();
+        battle.enemyMaxHp=hpFor(battle.wave);
+        if(state.combatVersion!==2){
+          const oldMax=battle.wave===1?120:100+battle.wave*25;
+          battle.enemyHp=Math.ceil(battle.enemyMaxHp*Math.min(1,battle.enemyHp/oldMax));
+          state.charge=getTodayLog().completedHabitIds.length%3;
+          state.combatVersion=2;
+          saveState();
+        }
       }
       function rollover(){
         if(today===getDateKey()) return;
         today=getDateKey(); offset=0;
-        $("headerDate").textContent=today;
         renderQuest();renderStatus();
       }
       function complete(h){
-        if(busy)return;
+        if(busy||Date.now()<roarUntil)return;
+        clearTimeout(rewardTimer);
+        $("toast").classList.remove("show");
         const log=getTodayLog();
         if(log.completedHabitIds.includes(h.id))return showToast("今日は達成済みです");
         if(!due().includes(h))return showToast("今日は休息日です");
@@ -1855,23 +1939,39 @@
         if(all) log.bonus=true;
         const gain=10+(up?50:0)+(n===50?300:0)+(all?30:0)+(first?(run===3?20:run===7?50:0):0);
         state.xp+=gain;
-        stepBattle((all?5:2)+Math.min(run,7)/10);
+        const ultimate=++state.charge===3;
+        if(ultimate)state.charge=0;
+        const p=calcParams();
+        battle.heroMaxHp=p.maxHp;
+        battle.heroHp=Math.min(p.maxHp,battle.heroHp+Math.ceil(p.maxHp*.15));
+        const hit=p.atk*[5,6,7,8,10,12,15][rank(n)];
+        const blast=ultimate?p.atk*50:0;
+        let kills=damage(hit);
+        // Save both hits together, but display the second HP change with the roar.
+        const staged=ultimate && $("viewBattle").classList.contains("active");
+        if(staged){renderBattle();roarUntil=Date.now()+1900}
+        if(ultimate)kills+=damage(blast);
         const after=level().lv,unlocked=titles().filter(t=>!old.includes(t));
         cue(after>before || n===50 ? "level" : "done");
         if(after>before)battle.heroHp=battle.heroMaxHp;
-        saveState();renderQuest();renderBattle();
+        saveState();renderQuest();
+        if(!staged)renderBattle();
+        presentSkill(h,hit,blast,kills);
         const lines=[h.title+" 発動！  +"+gain+" EXP"];
-        if(all)lines.push("本日全達成！ 必殺技・竜の咆哮");
+        if(all)lines.push("本日全達成！");
+        if(ultimate)lines.push("共鳴！ 竜の咆哮　"+blast+" ダメージ");
         if(up)lines.push(n===50?"完全習得！ 永続強化 +25":"Rank "+letters[rank(n)]+" に昇格");
         if(after>before)lines.push("LEVEL UP  Lv."+before+" → "+after+"　+"+3*(after-before)+" pt");
         if(unlocked.length)lines.push("称号獲得："+unlocked.join("・"));
-        showToast(lines.join("\n"));
+        if(!$("viewBattle").classList.contains("active"))showToast(lines.join("\n"));
+        else rewardTimer=setTimeout(()=>showToast(lines.join("\n")),ultimate?2050:850);
       }
       function skillInfo(h){
         const n=count(h);
         return (n>=50?"習得済み":"Rank "+letters[rank(n)]+"　"+n+"/50")+" ・ "+traits[h.trait].slice(0,3)+" +"+Math.floor(Math.min(n,50)/2);
       }
       function renderExtra(){
+        commands();
         const day=new Date();
         day.setDate(day.getDate()+offset);
         const key=getDateKey(day);
@@ -1973,7 +2073,8 @@
         check(Array.isArray(s.points)&&s.points.length===7&&s.points.every(num)&&level(s).free>=0);
         check(obj(s.fight)&&Object.keys(s.fight).sort().join()==="enemyHp,heroHp,turn,wave");
         const {wave,heroHp,enemyHp,turn}=s.fight;
-        check([wave,heroHp,enemyHp,turn].every(num)&&wave&&heroHp&&enemyHp&&enemyHp<=100+25*wave);
+        check([wave,heroHp,enemyHp,turn].every(num)&&wave&&heroHp&&enemyHp&&enemyHp<=(s.combatVersion===2?hpFor(wave):100+25*wave));
+        if(s.combatVersion!==undefined)check(s.combatVersion===2 && num(s.charge)&&s.charge<3&&num(s.savedAt));
         check(obj(s.dailyLogs)&&Array.isArray(s.habits)&&Array.isArray(s.mastered));
         const ids=new Set();
         for(const h of s.habits.concat(s.mastered)){
@@ -2058,8 +2159,18 @@
           location.reload();
         }
       });
-      window.addEventListener("pagehide",()=>{if(!busy && $("viewBattle").classList.contains("active"))saveState()});
-      document.addEventListener("visibilitychange",()=>{if(!busy){rollover();if(document.hidden && $("viewBattle").classList.contains("active"))saveState()}});
+      let away=false;
+      function pause(){
+        if(busy||away)return;
+        away=true;saveState();
+      }
+      function resume(){
+        if(busy||!away||document.hidden)return;
+        away=false;rollover();offline();renderBattle();
+      }
+      window.addEventListener("pagehide",pause);
+      window.addEventListener("pageshow",resume);
+      document.addEventListener("visibilitychange",()=>document.hidden?pause():resume());
       migrate();
 
       // Web Audio keeps both gain controls functional on mobile Safari.
@@ -2090,8 +2201,6 @@
         }catch{ /* Sound must never interrupt a battle turn. */ }
       }
       function audioUI(){
-        $("soundToggle").textContent=sound.enabled?"♪ ON":"♪ OFF";
-        $("soundToggle").setAttribute("aria-pressed",String(sound.enabled));
         $("musicSwitch").textContent=sound.enabled?"全て消音":"音を出す";
         for(const key of ["music","fx"]){
           $(key+"Volume").value=sound[key];
@@ -2147,7 +2256,7 @@
           !sound.music?"BGM 音量を上げると再生します。":"曲を読み込んでいます…";
         unlock();
       };
-      $("musicSwitch").onclick=$("soundToggle").onclick=()=>enable(!sound.enabled);
+      $("musicSwitch").onclick=()=>enable(!sound.enabled);
       $("listen").onclick=()=>{enable(true);cue("level")};
       for(const key of ["music","fx"]){
         const slider=$(key+"Volume");
@@ -2165,17 +2274,20 @@
       bindSpriteFileInput("hero");
       bindSpriteFileInput("enemy");
       initEvents();
+      offline();
       renderBattle();
       renderQuest();
       renderStatus();
       battle.timer = setInterval(() => {
-        if (busy || document.hidden) return;
+        if (busy || document.hidden || away) return;
         rollover();
         if (!$("viewBattle").classList.contains("active")) return;
+        if(Date.now()<holdUntil)return;
         stepBattle();
-        if (battle.wave !== state.fight?.wave) saveState();
+        if (battle.wave !== state.fight?.wave || battle.turn%10===0) saveState();
       }, 1700);
     })();
   </script>
 </body>
 </html>
+
