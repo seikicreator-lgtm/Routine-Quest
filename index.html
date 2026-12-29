@@ -830,6 +830,40 @@
 @keyframes fadeout{80%{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){#impact::before{display:none}#impact strong,.fighter{animation:none!important}}
 </style>
+<style>
+.jewel{width:27px;height:30px;flex:none;vertical-align:middle;filter:drop-shadow(0 2px 2px #0007)}
+#commands button{gap:4px;padding:0 6px}
+#commands button:disabled .jewel{filter:grayscale(.75);opacity:.65}
+#commands button:disabled:after{content:'✓';margin-left:auto;color:#96cab9}
+.growth{display:flex;gap:7px;align-items:center;margin:5px 0}
+.growth .jewel{width:36px;height:40px}
+.growth>div{flex:1}
+.track{background:#3a2b24;height:7px;border:1px solid #462917;margin:3px 0}
+.track>div{height:100%}
+#pages{gap:3px}
+#pages button{padding:5px 1px;white-space:nowrap;font-size:clamp(10px,3vw,13px)}
+.sky{margin-bottom:10px;border:1px solid #af844b;border-radius:5px;background:radial-gradient(ellipse at 50% 43%,#403150 0%,#141728 48%,#0b0c16 79%);color:#ffe6ab;padding:12px}
+.sky header{text-align:center;font-size:19px;letter-spacing:2px}
+.sky small{display:block;font-size:12px;letter-spacing:0;color:#dac8b1;margin-top:4px}
+.orbit{position:relative;width:100%;max-width:385px;margin:auto;aspect-ratio:1}
+.orbit>svg{width:100%}
+.orbit button,.core{position:absolute;transform:translate(-50%,-50%);color:var(--star,#ffe39f);background:#11101e;border:1px solid #6b5944;width:clamp(48px,14vw,62px);aspect-ratio:1;border-radius:50%;font:12px Georgia,serif;display:grid;place-content:center;justify-items:center;padding:0;cursor:pointer}
+.orbit button[aria-pressed=true]{border-color:var(--star);box-shadow:0 0 13px var(--star),inset 0 0 9px #eed7ac55;outline:1px solid var(--star);outline-offset:3px}
+.orbit span{font-size:24px;opacity:.7}
+.core{top:50%;left:50%;font-size:36px;background:radial-gradient(#805430,#251928 66%);border:3px double #edc282;box-shadow:0 0 16px #f8ca6544;cursor:default}
+.starDetail{padding:10px;border-top:1px solid #796140;color:#efe6db;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.starDetail b{color:#ffe19b}
+.bond{display:flex;justify-content:space-between;font-size:12px;color:#c2b19c;gap:4px;padding:10px 0;border-top:1px solid #5b442c;margin-top:4px}
+.bond.on{color:#ffda78}
+#impact.art::before{display:none}
+.art svg{position:absolute;top:5%;right:0;width:55%;overflow:visible;fill:none;stroke:white;filter:drop-shadow(0 0 3px var(--tone)) drop-shadow(0 0 9px var(--tone))}
+.art small{position:absolute;top:52%;letter-spacing:4px;background:linear-gradient(90deg,transparent,#110b09db 25% 75%,transparent);padding:4px 17%;color:var(--tone);white-space:nowrap}
+.art path{stroke-dasharray:1;animation:trace .68s both}
+@keyframes trace{from{stroke-dashoffset:1}55%{stroke-dashoffset:0;opacity:1}to{opacity:0}}
+#toast .jewel{width:56px;height:60px;display:block;margin:auto;animation:shine .68s both}
+@keyframes shine{from{transform:scale(.3) rotate(-35deg)}65%{transform:scale(1.25);filter:drop-shadow(0 0 14px #ffd567)}}
+@media(prefers-reduced-motion:reduce){.art path,#toast .jewel{animation:none}}
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -907,7 +941,7 @@
 
       <!-- 3. ステータス（睡眠・気分）画面 -->
       <section class="view" id="viewStatus">
-        <div class="row" id="pages"><button>キャラ</button><button>コンディション</button><button>冒険記録</button></div>
+        <div class="row" id="pages"><button>キャラ</button><button>コンディション</button><button>冒険記録</button><button>星座</button></div>
         <div id="profile"></div>
         <div id="condition" hidden>
         <div class="panel">
@@ -1146,10 +1180,11 @@
         return state.dailyLogs[key];
       }
 
-      function showToast(msg) {
+      function showToast(msg,stone=null) {
         const el = document.getElementById("toast");
         el.classList.toggle("level",msg.includes("\n"));
         el.textContent = msg;
+        if(stone!==null)el.insertAdjacentHTML("afterbegin",jewel(stone));
         el.classList.add("show");
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => el.classList.remove("show"), msg.includes("\n")?3500:1800);
@@ -1157,17 +1192,17 @@
 
       /* ---------- バトル計算＆演出 ---------- */
       function calcParams() {
-        const v=stats();
+        const v=stats(),buff=activeBonds();
         const log = getTodayLog();
         const equipped = state.habits.length;
         const done = due().filter(h=>log.completedHabitIds.includes(h.id)).length;
         const sleepBonus = log.sleep ? Math.max(0, Math.round((log.sleep - 4) * 3)) : 0;
         const moodBonus = log.mood ? log.mood * 2 : 0;
         return {
-          criticalChance: Math.min(0.35, v[6] / 100),
-          atk: v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus,
-          def: v[2] + v[5] + 5 + equipped + done * 2 + sleepBonus,
-          maxHp: v[0]*5 + 100 + equipped * 10 + sleepBonus * 5
+          criticalChance: Math.min(0.35, v[6] / 100+(buff[3] ? .05 : 0)),
+          atk: v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus+(buff[1]?5:0),
+          def: v[2] + v[5] + 5 + equipped + done * 2 + sleepBonus+(buff[2]?5:0),
+          maxHp: v[0]*5 + 100 + equipped * 10 + sleepBonus * 5+(buff[0]?30:0)
         };
       }
 
@@ -1229,7 +1264,7 @@
           const btn=document.createElement("button");
           btn.disabled=done.includes(h.id);
           btn.style.setProperty("--tone",tones[h.trait]);
-          btn.innerHTML="<b>"+(btn.disabled?"✓":"◆")+"</b><span>"+escapeHtml(h.title)+"</span>";
+          btn.innerHTML=jewel(rank(count(h)))+"<span>"+escapeHtml(h.title)+"</span>";
           btn.title=h.title+(btn.disabled?"（達成済み）":" を達成して攻撃");
           btn.onclick=()=>{rollover();complete(h)};
           box.append(btn);
@@ -1261,6 +1296,7 @@
           const fx=document.createElement("div");
           fx.id="impact";
           fx.style.setProperty("--tone",roar?"#ffbf32":tones[h.trait]);
+          if(!roar)art(fx,h);
           if(roar){fx.className="roar";fx.textContent="竜の咆哮";cue("win")}
           const label=document.createElement("strong");
           label.textContent=amount;fx.append(label);stage.append(fx);
@@ -1458,7 +1494,7 @@
               <button type="button" class="check-btn${isDone ? " checked" : ""}" aria-label="達成登録">${isDone ? "✓" : ""}</button>
               <div class="habit-info">
                 ${h.trigger ? `<div class="habit-trigger">▶ ${escapeHtml(h.trigger)}</div>` : ""}
-                <div class="habit-title">${escapeHtml(h.title)}</div><div class="habit-action">${skillInfo(h)}<br>${h.days?(h.time||"いつでも")+" ・ "+(h.days.length===7?"毎日":[...h.days].map(i=>week[i]).join("")):"休止中"}</div>
+                <div class="habit-title">${escapeHtml(h.title)}</div><div class="habit-action">${growth(h)}${h.days?(h.time||"いつでも")+" ・ "+(h.days.length===7?"毎日":[...h.days].map(i=>week[i]).join("")):"休止中"}</div>
                 ${actionText ? `<div class="habit-action">${escapeHtml(actionText)}</div>` : ""}
               </div>
               <div class="drag-handle" aria-label="長押しで並べ替え">≡</div>
@@ -1876,6 +1912,79 @@
       function count(h,s=state){
         return Object.values(s.dailyLogs).filter(l=>l.completedHabitIds.includes(h.id)).length;
       }
+      const gemColors=["#a09c94","#57d8d4","#51da77","#5096ff","#ba70ff","#ffc139","#ffafde"];
+      const gemNames=["原石","水晶","翠玉","蒼玉","紫水晶","黄金石","虹の結晶"];
+      const arts=["生命の波紋","紅蓮斬","鋼の盾","星の魔法陣","疾風連撃","光の柱","流星群"];
+      const powers=[5,6,7,8,10,12,15];
+      const bonds=[
+        [[0,1],"不屈の肉体","HP +30"],
+        [[1,4],"疾風の刃","ATK +5"],
+        [[2,5],"精神統一","DEF +5"],
+        [[3,6],"星読み","会心率 +5%"]
+      ];
+      const activeBonds=()=>{
+        const learned=new Set(masters().map(h=>Number(h.trait)));
+        return bonds.map(([pair])=>pair.every(i=>learned.has(i)));
+      };
+      function jewel(r){
+        const c=gemColors[r];
+        const rim=r===6?"#fff2b0":r>=4?"#ffd980":"#b9995a";
+        return `<svg class="jewel" aria-hidden="true" viewBox="0 0 40 44">
+          <path fill="#281b19" stroke="${rim}" stroke-width="2" d="M20 2 35 13 35 29 20 42 5 29 5 13Z"/>
+          <g fill="${c}" stroke="#28132c" stroke-width=".5">
+          <path d="M20 5 32 14 32 28 20 39 8 28 8 14Z"/>
+          <path fill="#fff" opacity=".65" d="M8 14 20 5 16 16 8 28Z"/>
+          <path fill="${r===6?'#83fcff':'#fff'}" opacity=".55" d="M20 5 32 14 24 16 16 16Z"/>
+          <path fill="#19042c" opacity=".55" d="M32 14 32 28 20 39 25 26Z"/>
+          <path fill="${r===6?'#854aff':'#28082a'}" opacity=".4" d="M8 28 16 25 25 26 20 39Z"/>
+          <path fill="${r===6?'#ffe77a':c}" d="M16 16 24 16 25 26 16 25Z"/></g>
+          <path fill="white" d="M14 9 15 14 20 15 15 16 14 21 13 16 8 15 13 14Z"/>
+          ${r>=4?'<path fill="#fffbd3" d="M31 0 33 7 39 9 33 10 31 17 29 10 23 9 29 7Z"/>':""}</svg>`;
+      }
+      function growth(h){
+        const n=count(h),r=rank(n),next=ranks[r+1];
+        return `<div class="growth">${jewel(r)}<div><b>${letters[r]}　${gemNames[r]}</b> ・ ${traits[h.trait].slice(0,3)} +${Math.floor(Math.min(n,50)/2)}
+          <div class="track"><div style="width:${next?100*(n-ranks[r])/(next-ranks[r]):100}%;background:${gemColors[r]}"></div></div>
+          ${next?n+"回 ・ "+letters[r+1]+"まであと"+(next-n)+"回":"完全習得 ・ "+n+"回"}</div></div>`;
+      }
+      let focusTrait=null;
+      function starChart(box){
+        const all=[...state.mastered,...state.habits].map(h=>({h,n:count(h)}));
+        const groups=traits.map((_,i)=>all.filter(x=>Number(x.h.trait)===i).sort((a,b)=>b.n-a.n));
+        const chosen=focusTrait??Math.max(0,groups.findIndex(g=>g.length));
+        const pos=traits.map((_,i)=>[50+37*Math.sin(i*2*Math.PI/7),50-37*Math.cos(i*2*Math.PI/7)]);
+        const lit=groups.map(g=>g.some(x=>x.n>=50)),links=activeBonds();
+        const rays=pos.map(([x,y],i)=>`<path d="M50 50 L${x} ${y}" stroke="${lit[i]?tones[i]:'#786044'}" stroke-dasharray="${lit[i]?'none':'1 1'}"/>`).join("");
+        const dust=Array.from({length:128},(_,i)=>`<circle cx="${(i*31.67)%100}" cy="${(i*i*13.37)%100}" r="${i%7===0 ? .32 : .13}" fill="#fff7cb"/>`).join("");
+        box.innerHTML=`<section class="sky"><header>✦　魂の星座　✦<small>完全習得　${masters().length} 個　／　点灯　${lit.filter(Boolean).length} 属性</small></header>
+          <div class="orbit"><svg viewBox="0 0 100 100" aria-hidden="true">${dust}
+          <g fill="none" stroke="#947041" stroke-width=".32"><circle cx="50" cy="50" r="37"/><circle cx="50" cy="50" r="35.5" stroke-dasharray=".25 1.25"/><circle cx="50" cy="50" r="20"/>
+          <polygon points="${[0,3,6,2,5,1,4].map(i=>pos[i].join(",")).join(" ")}" opacity=".52"/>${rays}</g></svg>
+          <div class="core">✦</div>
+          ${pos.map(([x,y],i)=>`<button style="left:${x}%;top:${y}%;--star:${tones[i]}" data-star="${i}" aria-pressed="${chosen===i}" aria-label="${traits[i]} ${lit[i]?'習得済み':'未習得'}">${groups[i].length?jewel(rank(groups[i][0].n)):'<span>✧</span>'}${traits[i].slice(0,3)}${lit[i]?' ★':''}</button>`).join("")}</div>
+          <div class="starDetail"><b>${traits[chosen]}　・　${arts[chosen]}</b>
+          ${groups[chosen].map(({h,n})=>`<div>${escapeHtml(h.title)}　${letters[rank(n)]}　${n>=50?'★ 永久習得':n+' / 50回'}</div>`).join("")||'<div>この属性のスキルは未登録です</div>'}</div></section>
+          <div class="panel rq"><strong>星座の加護</strong><small>同じスキルを50回達成すると、その属性の星が点灯。対になる2属性が揃うと自動で発動します。</small>
+          ${bonds.map(([pair,name,effect],i)=>`<div class="bond ${links[i]?'on':''}"><div>${links[i]?'★':'☆'} ${name}　${pair.map(j=>traits[j].slice(0,3)).join('＋')}</div>${effect}</div>`).join("")}</div>`;
+        box.querySelectorAll("[data-star]").forEach(b=>b.onclick=()=>{
+          focusTrait=Number(b.dataset.star);starChart(box);
+          box.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+        });
+      }
+      function art(fx,h){
+        const i=Number(h.trait),r=rank(count(h));
+        const paths=[
+          ["M50 7a43 43 0 1 0 .1 0","M50 20a30 30 0 1 0 .1 0","M50 33v34M33 50h34"],
+          ["M5 95Q32 47 96 5Q46 53 5 95","M20 98L88 26"],
+          ["M50 5L87 20Q85 73 50 95Q15 73 13 20Z","M50 17V80M28 39H72"],
+          ["M50 6a44 44 0 1 0 .1 0","M50 10L84 70H16ZM50 90L16 30H84Z"],
+          ["M2 65L70 2","M7 90L94 10","M30 98L99 34"],
+          ["M50 -60V95","M40 -50V86M60 -50V86","M8 82H92"],
+          ["M110 -5L35 65M106 22L51 79M64 1L17 46","M35 52L38 62 48 65 38 68 35 78 32 68 22 65 32 62Z"]
+        ][i];
+        fx.className="art";
+        fx.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true" stroke-width="${1.1+r*.32}">${paths.map((d,k)=>`<path pathLength="1" d="${d}" style="animation-delay:${k*65}ms"/>`).join("")}</svg><small>${arts[i]}</small>`;
+      }
       const rank=n=>ranks.filter(r=>r<=n).length-1;
       const masters=(s=state)=>s.mastered.concat(s.habits.filter(h=>count(h,s)>=50));
       const capacity=()=>3+[1,3,5].filter(n=>masters().length>=n).length;
@@ -1932,6 +2041,7 @@
         const log=getTodayLog();
         if(log.completedHabitIds.includes(h.id))return showToast("今日は達成済みです");
         if(!due().includes(h))return showToast("今日は休息日です");
+        const previous=activeBonds();
         const before=level().lv,old=titles(),first=!log.completedHabitIds.length;
         log.completedHabitIds.push(h.id);
         const n=count(h),run=streak(state).run,up=rank(n)>rank(n-1);
@@ -1944,7 +2054,7 @@
         const p=calcParams();
         battle.heroMaxHp=p.maxHp;
         battle.heroHp=Math.min(p.maxHp,battle.heroHp+Math.ceil(p.maxHp*.15));
-        const hit=p.atk*[5,6,7,8,10,12,15][rank(n)];
+        const hit=p.atk*powers[rank(n)];
         const blast=ultimate?p.atk*50:0;
         let kills=damage(hit);
         // Save both hits together, but display the second HP change with the roar.
@@ -1960,11 +2070,12 @@
         const lines=[h.title+" 発動！  +"+gain+" EXP"];
         if(all)lines.push("本日全達成！");
         if(ultimate)lines.push("共鳴！ 竜の咆哮　"+blast+" ダメージ");
-        if(up)lines.push(n===50?"完全習得！ 永続強化 +25":"Rank "+letters[rank(n)]+" に昇格");
+        if(up)lines.push(n===50?"虹の結晶　★ 完全習得！":gemNames[rank(n)]+" に進化　Rank "+letters[rank(n)]);
+        if(n===50)activeBonds().forEach((on,i)=>{if(on&&!previous[i])lines.push("加護発動　"+bonds[i][1]+"　"+bonds[i][2])});
         if(after>before)lines.push("LEVEL UP  Lv."+before+" → "+after+"　+"+3*(after-before)+" pt");
         if(unlocked.length)lines.push("称号獲得："+unlocked.join("・"));
-        if(!$("viewBattle").classList.contains("active"))showToast(lines.join("\n"));
-        else rewardTimer=setTimeout(()=>showToast(lines.join("\n")),ultimate?2050:850);
+        if(!$("viewBattle").classList.contains("active"))showToast(lines.join("\n"),up?rank(n):null);
+        else rewardTimer=setTimeout(()=>showToast(lines.join("\n"),up?rank(n):null),ultimate?2050:850);
       }
       function skillInfo(h){
         const n=count(h);
@@ -2018,6 +2129,7 @@
         box.hidden=page===1;
         const {lv,xp,next,free}=level(),p=calcParams();
         const days=Math.max(1,1+(Date.parse(today)-Date.parse(state.started))/86400000);
+        if(page===3)return starChart(box);
         if(page===2){
           box.innerHTML=`<div class="panel rq"><strong>冒険記録　${days} 日目</strong><p>冒険開始　${state.started}<br>累計達成　${totalDone(state)} 回<br>活動日数　${activeDays(state).length} 日<br>最長連続　${streak(state).best} 日<br>完全習得　${masters().length} 個<br>討伐数　${battle.wave-1} 体<br>最高到達　Wave ${battle.wave}</p><strong>獲得した称号</strong><p>${titles().join("<br>")}</p></div>`;
           return;
