@@ -845,14 +845,49 @@
 @keyframes shine{from{transform:scale(.3) rotate(-35deg)}65%{transform:scale(1.25);filter:drop-shadow(0 0 14px #ffd567)}}
 @media(prefers-reduced-motion:reduce){.art path,#toast .jewel{animation:none}}
 </style>
+<style>
+#atlasBtn,#atlas button{font:inherit;font-size:13px;color:#ffe5a1;border:1px solid #bb904a;background:#20150eee;border-radius:4px;cursor:pointer;padding:7px}
+#atlasBtn{position:absolute;right:6px;top:7px;min-height:36px;z-index:9;color:var(--land);font-size:12px}
+.boss .hud-enemy{border-color:#ff8362;box-shadow:0 0 10px #c13619}
+.boss #enemyName{color:#ffa381}
+.boss #enemyImg{filter:drop-shadow(0 0 8px #b42a14) drop-shadow(0 0 16px var(--land));scale:1.1;transform-origin:top right}
+.boss #enemySprite{top:55px}
+@container(max-width:370px){.boss .hud-name{font-size:10px;gap:4px}.boss #atlasBtn{font-size:10px;padding:4px}}
+#heroImg,.portrait{position:relative}
+#heroImg{filter:drop-shadow(0 0 4px var(--aura)) drop-shadow(0 7px 4px #130b09)}
+#heroSprite .halo{scale:1.15;filter:drop-shadow(0 0 2px #271808) drop-shadow(0 0 2px currentColor)}
+.battle-stage::before{background:linear-gradient(160deg,var(--land,#ffe7ba) 0%,transparent 65%),#2a1c1029;opacity:.6}
+.halo{position:absolute;width:100%;height:100%;inset:0;opacity:.8;filter:drop-shadow(0 0 4px currentColor);pointer-events:none}
+.evolved{position:relative;display:grid;place-items:center;margin:8px 0;background:radial-gradient(ellipse,#3f3028,transparent 70%)}
+.jobGrid{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+.jobGrid button[aria-pressed=true]{border-color:#ffdb82;box-shadow:inset 0 0 12px #ba773940}
+.jobGrid button:disabled{opacity:.75}
+.jobGrid small{font-size:11px}
+#atlas{background:#1d130e;color:#eadcc7;border:3px double #c69b51;border-radius:7px;width:min(94vw,406px);padding:12px;max-height:94dvh;overflow:auto;font:inherit}
+#atlas::backdrop{background:#0b0604ca}
+#atlas strong{color:#eac77d;font-size:15px}
+#atlas small{display:block;color:#cbb69a;margin:9px 0;line-height:1.6}
+#atlas .row button{flex:none}
+#atlas #atlasClose{width:38px;font-size:18px}
+.terrain{position:relative;background:radial-gradient(ellipse at 45% 38%,#f3deb0,#d7b37c 65%,#a57643);margin:10px 0;aspect-ratio:1;box-shadow:inset 0 0 22px #573411;border:3px double #ad8244;overflow:hidden}
+.terrain svg{width:100%}
+#atlas .terrain button{position:absolute;transform:translate(-50%,-40%);background:none;border:none;color:#331a0a;display:grid;place-items:center;font-weight:bold;font-size:12px;width:92px;white-space:nowrap;text-shadow:0 0 4px #fff3ba}
+.terrain b{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#49321d;color:#ffdb86;border:2px solid #dcb969;box-shadow:0 0 0 1px #634424}
+.terrain span{background:#edce93da;padding:1px 4px;border-radius:3px}
+.terrain [aria-pressed=true] b{background:#8b2820;color:white;box-shadow:0 0 0 2px #873914,0 0 10px #ffde61}
+.guardian{display:flex;gap:9px;font-size:13px;line-height:1.8;align-items:center}
+.guardian img{width:22%;height:74px;object-fit:contain}
+</style>
 </head>
 <body>
+  <dialog id="atlas" aria-label="冒険地図"></dialog>
   <div class="app-shell">
     <!-- メイン -->
     <main class="app-main">
       <!-- 1. バトル画面（ゲームビュー） -->
       <section class="view active" id="viewBattle">
         <div class="battle-stage">
+          <button id="atlasBtn" aria-label="冒険地図を開く">冒険地図</button>
 
           <!-- 敵HUD（左上） -->
           <div class="hud-box hud-enemy">
@@ -1185,7 +1220,7 @@
         const moodBonus = log.mood ? log.mood * 2 : 0;
         return {
           criticalChance: Math.min(0.35, v[6] / 100+buff[3]/100),
-          atk: v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus+buff[1]*bonds[1][3],
+          atk: v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus+state.seals.length*2+(state.job===0?2:0)+buff[1]*bonds[1][3],
           def: v[2] + v[5] + 5 + equipped + done * 2 + sleepBonus+buff[2]*bonds[2][3],
           maxHp: v[0]*5 + 100 + equipped * 10 + sleepBonus * 5+buff[0]*bonds[0][3]
         };
@@ -1203,9 +1238,7 @@
         document.getElementById("heroHpText").textContent = `${battle.heroHp}/${battle.heroMaxHp}`;
         document.getElementById("heroHpFill").style.width = `${Math.max(0, (battle.heroHp / battle.heroMaxHp) * 100)}%`;
 
-        const enemy = ENEMIES[(battle.wave - 1) % ENEMIES.length];
-        document.getElementById("enemyName").textContent = enemy.name;
-        displaySprite("enemy", enemy);
+        field();
         document.getElementById("enemyHpText").textContent = `${battle.enemyHp}/${battle.enemyMaxHp}`;
         document.getElementById("enemyHpFill").style.width = `${Math.max(0, (battle.enemyHp / battle.enemyMaxHp) * 100)}%`;
       }
@@ -1216,12 +1249,19 @@
       }
 
       const tones=["#83ddb3","#ff906b","#8ecfff","#cca0ff","#71e6ef","#fff4d8","#ffce5d"];
-      const hpFor=wave=>1500+250*wave;
+
       let holdUntil=0, roarUntil=0, rewardTimer;
       function damage(amount){
         let kills=0;
         while(amount>=battle.enemyHp){
           amount-=battle.enemyHp;
+          if(isBoss(battle.wave)){
+            const id=landAt(battle.wave),fresh=!state.seals.includes(id);
+            if(fresh)state.seals.push(id);
+            const message=fresh?lands[id][4]+"の印を獲得　ATK +2":"ボス撃破！ "+lands[id][1];
+            showToast(message);
+            holdUntil=Date.now()+3000;
+          }
           battle.enemyHp=battle.enemyMaxHp=hpFor(++battle.wave);
           battle.heroHp=Math.min(battle.heroMaxHp,battle.heroHp+20);
           kills++;
@@ -1235,7 +1275,7 @@
         if(!(hits>0))return;
         const p=calcParams();
         battle.heroMaxHp=p.maxHp;
-        const amount=hits*p.atk,kills=damage(amount);
+        const amount=hits*basicHit(p.atk),kills=damage(amount);
         saveState();
         setBattleLog("留守中に "+amount+" ダメージ",kills? kills+"体討伐":"自動攻撃 "+hits+"回");
         holdUntil=Date.now()+4800;
@@ -1306,7 +1346,7 @@
         const enemyEl = document.getElementById("enemySprite");
 
         if (battle.turn % 2 === 0) {
-          const dmg = Math.max(5, Math.round((Math.random() < p.criticalChance ? 2 : 1) * p.atk * (0.9 + Math.random() * 0.3)));
+          const dmg = Math.max(5, Math.round((Math.random() < p.criticalChance ? 2 : 1) * basicHit(p.atk) * (0.9 + Math.random() * 0.3)));
           const kills=damage(dmg);
           heroEl.classList.add("attack-hero");
           enemyEl.classList.add("hit-flash");
@@ -2003,6 +2043,92 @@
         const flags=[true,totalDone(s)>0,streak(s).best>=7,masters(s).length>0,totalDone(s)>=100,masters(s).length>=5,activeDays(s).length>=365];
         return ["駆け出しの冒険者","最初の一歩","継続する者","習慣を刻む者","百の試練を越えし者","アビリティマスター","時を超えし者"].filter((_,i)=>flags[i]);
       }
+      const lands=[
+        ["雲上の回廊","灰翼の守護者",0,"#f3d392","黎明"],
+        ["迷いの森","茨の影王",1,"#88dfac","深緑"],
+        ["忘却の古城","黒鉄の巨兵",2,"#ff926b","紅蓮"],
+        ["星降る雪原","凍星の亡霊",3,"#91ddff","氷晶"],
+        ["天空の塔","時を喰らう者",0,"#ccacff","永遠"]
+      ];
+      const jobs=[
+        ["旅人","ATK +2","#e9c176",[]],
+        ["剣士","通常攻撃 +30%","#ff9265",[0,1,2]],
+        ["魔導士","必殺技 +25%","#c69aff",[3,5]],
+        ["遊撃手","スキル攻撃 +20%","#74e1d4",[4,6]]
+      ];
+      const forms=["旅立ち","覚醒","昇華","超越"],thresholds=[1,5,10,20];
+      const form=()=>thresholds.filter(v=>level().lv>=v).length-1;
+      const landAt=w=>Math.floor((w-1)/10)%lands.length;
+      const isBoss=w=>w%10===0;
+      const normalHp=w=>1500+250*w;
+      const hpFor=w=>normalHp(w)*(isBoss(w)?3:1);
+      const basicHit=atk=>state.job===1?Math.round(atk*1.3):atk;
+      function learnJobs(){
+        const best=traitPeaks(),fresh=[];
+        jobs.forEach(([name,,,group],i)=>{
+          if(!state.jobs.includes(i)&&group.some(j=>best[j]>=3)){
+            state.jobs.push(i);fresh.push(name);
+          }
+        });
+        return fresh;
+      }
+      function halo(){
+        const f=form();
+        return `<svg class="halo" aria-hidden="true" viewBox="0 0 120 120" style="color:${jobs[state.job][2]}" stroke-width="1.6" fill="none" stroke="currentColor">
+          <circle cx="60" cy="60" r="49" stroke-dasharray="2 3"/>
+          ${f>=1?'<circle cx="60" cy="60" r="53"/><path d="M60 1L66 10 60 18 54 10Z" fill="currentColor"/>':''}
+          ${f>=2?'<path d="M60 7L106 86H14ZM60 113L106 34H14Z"/>':''}
+          ${f>=3?'<circle cx="60" cy="60" r="58" stroke-width="3" stroke-dasharray="1 5"/>':''}
+          </svg>`;
+      }
+      function field(){
+        const w=battle.wave,land=lands[landAt(w)],boss=isBoss(w);
+        const stage=document.querySelector(".battle-stage");
+        stage.classList.toggle("boss",boss);
+        stage.style.setProperty("--land",land[3]);
+        $("atlasBtn").textContent="✧ "+land[0]+"  ›";
+        const h=$("heroSprite"),key=state.job+"-"+form();
+        if(h.dataset.form!==key){
+          h.dataset.form=key;h.querySelector(".halo")?.remove();
+          h.insertAdjacentHTML("afterbegin",halo());
+          h.style.setProperty("--aura",jobs[state.job][2]);
+        }
+        const enemy=ENEMIES[boss?land[2]:(w-1)%ENEMIES.length];
+        $("enemyName").textContent=boss?"BOSS "+land[1]:enemy.name;
+        displaySprite("enemy",enemy);
+      }
+      function showAtlas(selected=landAt(battle.wave)){
+        const w=battle.wave,here=landAt(w),base=50*Math.floor((w-1)/50);
+        const spots=[[22,83],[65,69],[32,50],[72,32],[37,14]];
+        const [area,boss,id,tint,relic]=lands[selected],end=base+(selected+1)*10;
+        const map=$("atlas");
+        map.innerHTML=`<div class="row"><strong>冒険地図　${base/50+1}周目</strong><button id="atlasClose" aria-label="地図を閉じる">×</button></div>
+        <div class="terrain">
+        <svg viewBox="0 0 300 300" aria-hidden="true">
+        <defs><pattern id="ridge" width="31" height="25" patternUnits="userSpaceOnUse"><path d="M1 23L12 4 23 23M8 13L13 11 16 15M15 10L26 23" fill="none" stroke="#543516" stroke-width="1.3"/></pattern></defs>
+        <path fill="url(#ridge)" opacity=".46" d="M0 0H90L20 92H0ZM300 0H169L260 63H300ZM0 173L99 212 0 235ZM300 165L217 198 300 247ZM300 300H135L253 253Z"/>
+        <path stroke="#577378" stroke-width="7" opacity=".46" fill="none" d="M0 93Q156 80 147 142T300 242"/>
+        <path d="M66 249C126 236 176 270 195 207S50 210 96 150S244 158 216 96S110 117 111 42" fill="none" stroke="#613716" stroke-width="3" stroke-dasharray="4 4"/>
+        <g transform="translate(251 263)" fill="#66421d"><circle r="20" fill="none" stroke="#66421d"/><path d="M0 -28L4 -4 24 0 4 4 0 22 -4 4 -24 0 -4 -4Z"/></g></svg>
+        ${spots.map(([x,y],i)=>`<button data-land="${i}" aria-pressed="${i===selected}" style="left:${x}%;top:${y}%"><b>${i<here?"✓":i===here?"◆":i+1}</b><span>${lands[i][0]}</span></button>`).join("")}</div>
+        <div class="guardian"><img alt="" src="${ENEMIES[id].image}"><div><b>${area}　${selected===here?"現在地":selected<here?"踏破":"未到達"}</b><br>W${end-9}〜${end} ・ ボスHP ${hpFor(end)}<br>${boss}　<span style="color:${tint}">${relic}の印${state.seals.includes(selected)?" ✓":""}</span></div></div>
+        <small>10 Waveごとにボスが出現。初めて手にした印は1種類につきATK +2。50 Waveで次の周へ。</small>
+        <div class="row"><strong>刻印　${state.seals.length}/5　ATK +${state.seals.length*2}</strong><button id="jobsBtn">転職へ ›</button></div>`;
+        map.querySelectorAll("[data-land]").forEach(btn=>btn.onclick=()=>showAtlas(Number(btn.dataset.land)));
+        $("atlasClose").onclick=()=>map.close();
+        $("jobsBtn").onclick=()=>{map.close();page=0;document.querySelector('[data-tab="status"]').click()};
+        if(!map.open)map.showModal();
+      }
+      $("atlasBtn").onclick=()=>showAtlas();
+      function jobPanel(){
+        const f=form();
+        return `<div class="panel rq"><strong>職業　${jobs[state.job][0]} ・ ${forms[f]}</strong>
+        <small>${f===3?"最終形態":"Lv."+thresholds[f+1]+"で「"+forms[f+1]+"」の光輪に進化"}　／　転職は自由</small>
+        <div class="jobGrid">${jobs.map(([name,desc,c,group],i)=>{
+          const open=state.jobs.includes(i);
+          return `<button data-job="${i}" aria-pressed="${state.job===i}" ${open?"":"disabled"}><b style="color:${c}">${state.job===i?"◆ ":""}${name}</b><small>${desc}</small>${open?"":'<small>'+group.map(j=>traits[j].slice(0,3)).join("/")+' のどれかで3回</small>'}</button>`;
+        }).join("")}</div></div>`;
+      }
       function migrate(){
         state.audio??={enabled:false,music:35,fx:40};
         state.audio.song=state.audio.song==="boss"?"boss":"journey";
@@ -2014,10 +2140,17 @@
         state.xp??=totalDone(state)*10+state.habits.reduce((a,h)=>a+rank(count(h))*50+(count(h)>=50?300:0),0);
         state.title??=titles()[0];
         state.last??="";
+        state.jobs??=[0];state.job??=0;state.seals??=[];
+        learnJobs();
         if(state.fight){
           Object.assign(battle,state.fight);
         }
         battle.enemyMaxHp=hpFor(battle.wave);
+        if(state.combatVersion===2 && !state.atlasVersion){
+          battle.enemyHp=Math.ceil(battle.enemyHp*(isBoss(battle.wave)?3:1));
+          state.fight=snapshot();
+        }
+        state.atlasVersion=1;
         if(state.combatVersion!==2){
           const oldMax=battle.wave===1?120:100+battle.wave*25;
           battle.enemyHp=Math.ceil(battle.enemyMaxHp*Math.min(1,battle.enemyHp/oldMax));
@@ -2051,13 +2184,14 @@
         const p=calcParams();
         battle.heroMaxHp=p.maxHp;
         battle.heroHp=Math.min(p.maxHp,battle.heroHp+Math.ceil(p.maxHp*.15));
-        const hit=p.atk*powers[rank(n)];
-        const blast=ultimate?p.atk*50:0;
+        const hit=Math.round(p.atk*powers[rank(n)]*(state.job===3?1.2:1));
+        const blast=ultimate?Math.round(p.atk*(state.job===2?62.5:50)):0;
         let kills=damage(hit);
         // Save both hits together, but display the second HP change with the roar.
         const staged=ultimate && $("viewBattle").classList.contains("active");
         if(staged){renderBattle();roarUntil=Date.now()+1900}
         if(ultimate)kills+=damage(blast);
+        const freshJobs=learnJobs();
         const after=level().lv,unlocked=titles().filter(t=>!old.includes(t));
         cue(after>before || n===50 ? "level" : "done");
         if(after>before)battle.heroHp=battle.heroMaxHp;
@@ -2065,6 +2199,8 @@
         if(!staged)renderBattle();
         presentSkill(h,hit,blast,kills);
         const lines=[h.title+" 発動！  +"+gain+" EXP"];
+        if(freshJobs.length)lines.push("転職解放　"+freshJobs.join("・"));
+        if(thresholds.some(t=>before<t&&after>=t))lines.push("光輪進化　"+forms[form()]);
         if(all)lines.push("本日全達成！");
         if(ultimate)lines.push("共鳴！ 竜の咆哮　"+blast+" ダメージ");
         if(up)lines.push(n===50?"虹の結晶　★ 完全習得！":gemNames[rank(n)]+" に進化　Rank "+letters[rank(n)]);
@@ -2136,16 +2272,23 @@
         if(page===1)return;
         box.innerHTML=`<div class="panel rq">
           <div class="row"><strong>${escapeHtml(state.name)}</strong>Lv.${lv}</div>
-          <small>${state.title}　冒険 ${days} 日目</small><img class="portrait" alt="主人公">
+          <small>${state.title}　冒険 ${days} 日目</small><div class="evolved">${halo()}<img class="portrait" alt="主人公"></div>
           HP　${battle.heroHp} / ${p.maxHp}<progress max="${p.maxHp}" value="${battle.heroHp}"></progress>
           EXP　${lv===99?"MAX":xp+" / "+next}<progress max="${next}" value="${lv===99?next:xp}"></progress>
           ATK ${p.atk}　DEF ${p.def}</div>
+          ${jobPanel()}
           <div class="panel rq"><strong>能力値　残り ${free} pt</strong><small>レベルごとに3 pt。配分は確定後に変更できません。</small>
           ${stats().map((n,i)=>`<div class="attr">${traits[i]}<b>${n}</b><button data-plus="${i}" ${free?"":"disabled"} aria-label="${traits[i]}を上げる">＋</button></div>`).join("")}</div>
           <div class="panel rq"><strong>育成中　${training()} / ${capacity()} 枠</strong><p>${state.habits.filter(h=>count(h)<50).map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"なし"}</p>
           <strong>習得アビリティ</strong><p>${masters().map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"未習得"}</p></div>`;
         box.querySelector("img").src=sprites.get("hero")||hero.image;
         box.onclick=e=>{
+          const job=e.target.closest("[data-job]");
+          if(job&&state.jobs.includes(Number(job.dataset.job))){
+            state.job=Number(job.dataset.job);
+            saveState();renderBattle();renderProfile();showToast(jobs[state.job][0]+" に転職しました");
+            return;
+          }
           const i=e.target.dataset.plus;
           if(i!=null && level().free>0 && confirm(traits[i]+" に1ポイント配分しますか？")){
             state.points[i]++;saveState();renderBattle();renderProfile();
@@ -2203,8 +2346,12 @@
         check(Array.isArray(s.points)&&s.points.length===7&&s.points.every(num)&&level(s).free>=0);
         check(obj(s.fight)&&Object.keys(s.fight).sort().join()==="enemyHp,heroHp,turn,wave");
         const {wave,heroHp,enemyHp,turn}=s.fight;
-        check([wave,heroHp,enemyHp,turn].every(num)&&wave&&heroHp&&enemyHp&&enemyHp<=(s.combatVersion===2?hpFor(wave):100+25*wave));
+        check([wave,heroHp,enemyHp,turn].every(num)&&wave&&heroHp&&enemyHp&&enemyHp<=(s.combatVersion===2?(s.atlasVersion?hpFor(wave):normalHp(wave)):100+25*wave));
         if(s.combatVersion!==undefined)check(s.combatVersion===2 && num(s.charge)&&s.charge<3&&num(s.savedAt));
+        if(s.atlasVersion!==undefined){
+          const valid=(list,n)=>Array.isArray(list)&&new Set(list).size===list.length&&list.every(i=>num(i)&&i<n);
+          check(s.atlasVersion===1&&valid(s.jobs,jobs.length)&&s.jobs.includes(0)&&s.jobs.includes(s.job)&&valid(s.seals,lands.length));
+        }else check(s.jobs===undefined&&s.job===undefined&&s.seals===undefined);
         check(obj(s.dailyLogs)&&Array.isArray(s.habits)&&Array.isArray(s.mastered));
         const ids=new Set();
         for(const h of s.habits.concat(s.mastered)){
@@ -2296,7 +2443,7 @@
       }
       function resume(){
         if(busy||!away||document.hidden)return;
-        away=false;rollover();offline();renderBattle();
+        away=false;rollover();offline();renderBattle();if($("atlas").open)showAtlas();
       }
       window.addEventListener("pagehide",pause);
       window.addEventListener("pageshow",resume);
@@ -2412,7 +2559,7 @@
         if (busy || document.hidden || away) return;
         rollover();
         if (!$("viewBattle").classList.contains("active")) return;
-        if(Date.now()<holdUntil)return;
+        if($("atlas").open||Date.now()<holdUntil)return;
         stepBattle();
         if (battle.wave !== state.fight?.wave || battle.turn%10===0) saveState();
       }, 1700);
