@@ -1011,8 +1011,53 @@
 @keyframes arrive{from{opacity:0;transform:translateY(10px)}20%,78%{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){#light i,.arrival,.floatDamage{animation:none}}
 </style>
+<style>
+#openJournal,#journal button,#journal select,#memo{font:inherit;color:#f6dfaf;border:1px solid #856535;background:#332217;border-radius:4px;padding:6px;cursor:pointer}
+#openJournal{width:100%;min-height:44px;margin:0 0 8px;font-size:14px;background:linear-gradient(110deg,#51351d,#311e14);border-color:#bc985c}
+#journal{width:min(96vw,450px);max-height:95dvh;overflow:auto;padding:13px;border:3px double #c69b54;background:linear-gradient(#2d1d13,#180f0b);color:#f8e6c9;font:inherit;font-size:14px;border-radius:7px;line-height:1.6}
+#journal::backdrop{background:#080503cf}
+#journal header,.period,.journalTabs,.totals,.skillStat{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#journal header strong{margin-right:auto;font-size:18px}
+#journal strong{color:#edcb81}
+#journal header button,#journal .period button{min-width:38px;height:36px;padding:0 7px}
+#journal .period button{font-size:22px}
+#journal button:disabled{opacity:.36;cursor:default}
+.journalTabs,.period{margin:8px 0}
+.journalTabs button{flex:1}
+#journal .journalTabs [aria-pressed=true]{background:#e6c77f;color:#321d10}
+#journal select,#memo{width:100%;font-size:16px;background:#130e0b;cursor:auto}
+#memo{display:block;padding:9px;margin:5px 0;resize:vertical}
+#journal small,.legend{font-size:12px;color:#cbb898;display:block}
+.squares{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:4px;margin:9px 0}
+.squares span{color:#cda971;font-size:12px}
+#journal .heat{border:1px solid #594124;position:relative;height:clamp(32px,4.6dvh,44px);padding:0}
+#journal .h0{background:#241912}
+#journal .h1{background:#295552;color:#f1f6d6}
+#journal .h2{background:#338778;color:white}
+#journal .h3{background:#90d6ad;color:#162b1a}
+#journal .heat[aria-pressed=true]{outline:2px solid #ffda78;outline-offset:0}
+.written::after{content:"✦";position:absolute;right:1px;top:-2px;font-size:10px;color:#ffe089;text-shadow:0 0 2px #2e1000}
+.legend{text-align:center;font-size:11px}
+.legend i{display:inline-block;height:10px;width:10px;border:1px solid #aa9167;margin-right:3px}
+#journal section{background:#120d0a;padding:11px;margin:10px 0;border:1px solid #533c28;border-radius:4px;overflow-wrap:anywhere}
+.doneList{color:#a5dcbf;margin:4px 0}
+.totals{margin:12px 0;text-align:center;color:#dac09a;font-size:12px}
+.totals div{flex:1;border-right:1px solid #79583a}
+.totals div:last-child{border:none}
+.totals b{display:block;color:#fbd98c;font-size:20px}
+.columns{display:flex;align-items:stretch;gap:1px;margin:4px 0;height:112px}
+#journal .columns button{flex:1;min-width:0;background:none;border:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:end}
+.columns i{position:relative;background:linear-gradient(#a3d9ad,#367966);width:86%;max-width:23px;border-radius:2px 2px 0 0}
+.columns b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:13px monospace}
+.columns span{white-space:nowrap;height:21px;font-size:11px;color:#d2b182}
+.skillStat{margin-top:7px}
+.skillStat b{white-space:nowrap}
+#journal progress{width:100%;height:8px;display:block;accent-color:#59aa96}
+#journal .noteLine{display:block;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;width:100%;margin-top:6px}
+</style>
 </head>
 <body>
+  <dialog id="journal" aria-label="冒険日誌"></dialog>
   <dialog id="guide" aria-label="魔物図鑑"></dialog>
   <dialog id="awayBook" aria-label="留守中の冒険"></dialog>
   <dialog id="town" aria-label="拠点"></dialog>
@@ -1068,6 +1113,7 @@
       </section>
 
       <section class="view" id="viewPlan">
+        <button id="openJournal">✦　冒険日誌 ・ 週間／月間レポート　›</button>
         <div id="agenda"></div>
       </section>
       <!-- 2. スキル（ルーティン）画面 -->
@@ -2666,6 +2712,102 @@
         const n=count(h);
         return (n>=50?"習得済み":"Rank "+letters[rank(n)]+"　"+n+"/50")+" ・ "+traits[h.trait].slice(0,3)+" +"+Math.floor(Math.min(n,50)/2);
       }
+      // Calendar arithmetic uses local noon, including on daylight-saving transitions.
+      const localDay=k=>new Date(k+"T12:00:00");
+      function shiftDay(k,delta){
+        const d=localDay(k);
+        d.setDate(d.getDate()+delta);
+        return getDateKey(d);
+      }
+      function monthDay(k,step,day){
+        const d=localDay(k);
+        d.setMonth(d.getMonth()+step,day);
+        return getDateKey(d);
+      }
+      const shortDate=k=>k.slice(5).replace("-","/");
+      let diaryDate,diaryMode,diaryFilter;
+      function openJournal(){
+        diaryDate=getDateKey();diaryMode=0;diaryFilter=null;
+        drawJournal();
+        $("journal").showModal();
+      }
+      function drawJournal(){
+        const d=$("journal"),now=getDateKey(),key=diaryDate,day=localDay(key);
+        const weekly=diaryMode===1,month=monthDay(key,0,1);
+        const start=weekly?shiftDay(key,-day.getDay()):month;
+        const end=weekly?shiftDay(start,6):monthDay(month,1,0);
+        const skills=state.habits.concat(state.mastered);
+        const names=new Map(skills.map(h=>[h.id,h.title]));
+        const log=k=>state.dailyLogs[k]||{};
+        const done=k=>(log(k).completedHabitIds||[]).filter(id=>diaryFilter===null||id===diaryFilter);
+        const dates=[];
+        for(let k=start;k<=end;k=shiftDay(k,1))dates.push(k);
+        const period=weekly?start.slice(0,4)+"　"+shortDate(start)+" 〜 "+shortDate(end):day.getFullYear()+"年 "+(day.getMonth()+1)+"月";
+        const heat=k=>Math.min(3,done(k).length);
+        const modes=["日誌","週間","月間"];
+        const label=id=>escapeHtml(names.get(id)??"削除済みの習慣");
+        const grid=()=>dates.map(k=>`<button data-date="${k}" class="heat h${heat(k)}${log(k).note?" written":""}" aria-label="${k} 達成${done(k).length}回${log(k).note?" 日誌あり":""}" aria-pressed="${diaryMode===0&&k===key}" ${k>now?"disabled":""}>${localDay(k).getDate()}</button>`).join("");
+        function calendar(){
+          const l=log(key);
+          return `<div class="squares">${[...week].map(w=>"<span>"+w+"</span>").join("")}${"<i></i>".repeat(localDay(month).getDay())}${grid()}</div>
+            <div class="legend">達成　<i class="h0"></i>0　<i class="h1"></i>1　<i class="h2"></i>2　<i class="h3"></i>3回以上　✦ 日誌</div>
+            <section><strong>${shortDate(key)}（${week[day.getDay()]}）　${done(key).length}回達成</strong>
+            <div class="doneList">${done(key).map(id=>"✓ "+label(id)).join("<br>")||"達成記録なし"}</div>
+            <small>睡眠 ${l.sleep?l.sleep+"時間":"－"}　 気分 ${l.mood?l.mood+"/5":"－"}</small></section>
+            <label for="memo">この日の冒険日誌</label>
+            <textarea id="memo" maxlength="500" rows="3" placeholder="できたこと、明日の自分に残したい一言"></textarea>
+            <small id="noteStatus" role="status">日付ごとに自動保存 ・ 500文字まで</small>`;
+        }
+        function report(){
+          const valid=dates.filter(k=>k<=now),counts=new Map();
+          for(const k of valid)for(const id of done(k))counts.set(id,(counts.get(id)||0)+1);
+          const total=valid.reduce((a,k)=>a+done(k).length,0);
+          const active=valid.filter(k=>done(k).length).length;
+          const peak=Math.max(1,...valid.map(k=>done(k).length));
+          const sorted=[...counts].sort((a,b)=>b[1]-a[1]);
+          const avg=(field,suffix)=>{
+            const vals=valid.map(k=>log(k)[field]).filter(Number.isFinite);
+            return vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1)+suffix+"（"+vals.length+"日）":"未記録";
+          };
+          const notes=valid.filter(k=>log(k).note).reverse();
+          return `<div class="totals"><div>達成回数<b>${total}回</b></div><div>活動日数<b>${active}日</b></div><div>習慣の種類<b>${counts.size}種</b></div></div>
+            <section><strong>日別の達成回数</strong>
+            <div class="columns ${weekly?"weekly":""}">${dates.map(k=>`<button data-date="${k}" aria-label="${k} 達成${done(k).length}回" ${k>now?"disabled":""}><i style="height:${Math.max(2,done(k).length/peak*65)}px">${weekly&&k<=now?"<b>"+done(k).length+"</b>":""}</i><span>${weekly?week[localDay(k).getDay()]:[1,7,14,21,28].includes(localDay(k).getDate())?localDay(k).getDate():""}</span></button>`).join("")}</div><small>棒をタップして日誌を開く</small></section>
+            <section><strong>習慣別の記録</strong>${sorted.map(([id,n])=>`<div class="skillStat"><span>${label(id)}</span><b>${n}回</b></div><progress max="${sorted[0][1]}" value="${n}"></progress>`).join("")||"<p>この期間の達成記録はありません。</p>"}</section>
+            <section><strong>コンディション</strong><div>平均睡眠　${avg("sleep","時間")}<br>平均気分　${avg("mood"," / 5")}</div><small>期間内に記録した全日が対象です。</small></section>
+            <strong>期間中の冒険日誌</strong>${notes.map(k=>`<button class="noteLine" data-date="${k}">${shortDate(k)}　${escapeHtml(log(k).note)}</button>`).join("")||"<small>日誌に一言残すとここに表示されます。</small>"}`;
+        }
+        d.innerHTML=`<header><strong>冒険日誌</strong><button id="journalToday">今日</button><button id="journalClose" aria-label="閉じる">×</button></header>
+          <div class="journalTabs">${modes.map((m,i)=>`<button data-mode-j="${i}" aria-pressed="${diaryMode===i}">${m}</button>`).join("")}</div>
+          <div class="period"><button id="prevPeriod" aria-label="前の期間" ${start<="1900-01-01"?"disabled":""}>‹</button><b>${period}</b><button id="nextPeriod" aria-label="次の期間" ${end>=now?"disabled":""}>›</button></div>
+          <select id="journalSkill" aria-label="達成記録を絞り込む"><option>すべての習慣</option></select>
+          ${diaryMode?report():calendar()}`;
+        const select=$("journalSkill");
+        skills.forEach(h=>select.add(new Option(h.title,h.id,false,h.id===diaryFilter)));
+        select.onchange=()=>{diaryFilter=select.selectedIndex?skills[select.selectedIndex-1].id:null;drawJournal()};
+        function move(step){
+          const next=weekly?shiftDay(key,7*step):monthDay(month,step,Math.min(day.getDate(),localDay(monthDay(month,step+1,0)).getDate()));
+          diaryDate=next>now?now:next;drawJournal();
+        }
+        $("prevPeriod").onclick=()=>move(-1);
+        $("nextPeriod").onclick=()=>move(1);
+        $("journalToday").onclick=()=>{diaryDate=getDateKey();diaryMode=0;drawJournal()};
+        $("journalClose").onclick=()=>d.close();
+        d.querySelectorAll("[data-mode-j]").forEach(b=>b.onclick=()=>{diaryMode=Number(b.dataset.modeJ);drawJournal()});
+        d.querySelectorAll("[data-date]").forEach(b=>b.onclick=()=>{diaryDate=b.dataset.date;diaryMode=0;drawJournal()});
+        if(!diaryMode){
+          const memo=$("memo");
+          memo.value=log(key).note||"";
+          memo.oninput=()=>{
+            const l=state.dailyLogs[key]??={completedHabitIds:[],sleep:null,mood:null};
+            if(memo.value.trim())l.note=memo.value;else delete l.note;
+            d.querySelector('[aria-pressed="true"][data-date]').classList.toggle("written",!!l.note);
+            $("noteStatus").textContent=saveState()?("保存済み　"+memo.value.length+" / 500"):"保存できません。空き容量を確認してください。";
+          };
+        }
+        d.scrollTop=0;
+      }
+      $("openJournal").onclick=openJournal;
       function renderExtra(){
         commands();
         const day=new Date();
@@ -2716,7 +2858,8 @@
         const days=Math.max(1,1+(Date.parse(today)-Date.parse(state.started))/86400000);
         if(page===3)return starChart(box);
         if(page===2){
-          box.innerHTML=`<div class="panel rq"><strong>冒険記録　${days} 日目</strong><p>冒険開始　${state.started}<br>累計達成　${totalDone(state)} 回<br>活動日数　${activeDays(state).length} 日<br>最長連続　${streak(state).best} 日<br>完全習得　${masters().length} 個<br>討伐数　${state.trail.kills} 体<br>最高到達　Wave ${state.trail.peak}</p><button id="recordGuide">魔物図鑑　${state.hunts.seen.length} / 9</button><strong>獲得した称号</strong><p>${titles().join("<br>")}</p></div>`;
+          box.innerHTML=`<div class="panel rq"><strong>冒険記録　${days} 日目</strong><p>冒険開始　${state.started}<br>累計達成　${totalDone(state)} 回<br>活動日数　${activeDays(state).length} 日<br>最長連続　${streak(state).best} 日<br>完全習得　${masters().length} 個<br>討伐数　${state.trail.kills} 体<br>最高到達　Wave ${state.trail.peak}</p><button id="recordJournal">冒険日誌 ・ レポート</button><button id="recordGuide">魔物図鑑　${state.hunts.seen.length} / 9</button><strong>獲得した称号</strong><p>${titles().join("<br>")}</p></div>`;
+          $("recordJournal").onclick=openJournal;
           $("recordGuide").onclick=()=>openGuide();
           return;
         }
@@ -2827,6 +2970,7 @@
         }
         for(const [k,l] of Object.entries(s.dailyLogs)){
           check(date(k)&&obj(l)&&Array.isArray(l.completedHabitIds)&&l.completedHabitIds.every(x=>typeof x==="string"));
+          check(l.note===undefined||(typeof l.note==="string"&&l.note.length<=500));
           check(new Set(l.completedHabitIds).size===l.completedHabitIds.length&&(l.sleep===null||SLEEP_STEPS.includes(l.sleep))&&[null,1,2,3,4,5].includes(l.mood));
         }
         if(s.retired!==undefined)check(Array.isArray(s.retired)&&s.retired.length===7&&s.retired.every(num));
