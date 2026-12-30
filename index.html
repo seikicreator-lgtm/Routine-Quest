@@ -1145,11 +1145,38 @@
 #guide #entries button.done:after{content:"✓";position:absolute;right:4px;top:2px;color:#93e3c9}
 #guide .weakLore{margin:5px 0;font-size:12px}
 #impact.roar:has(.divided) span{position:absolute;top:65%;font-size:clamp(16px,6cqw,26px);white-space:nowrap}
+</style><style>#guild,#board button,#reinforce,#expedition{font:inherit;font-size:14px;color:#fce2a3;background:linear-gradient(#402e20,#26170f);border:1px solid #966d3f;border-radius:4px;padding:7px;min-height:40px}
+#guild,#reinforce,#expedition,#depart{width:100%;margin:5px 0 10px}
+#board{width:min(94vw,425px);box-sizing:border-box;max-height:90dvh;padding:15px;border:3px double #c59a57;border-radius:8px;color:#f6deaf;background:linear-gradient(155deg,#352518,#160e0c 55%);font:inherit;overflow:auto}
+#board::backdrop{background:#090706c9}
+#board header,#board .pair{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#board .pair b{min-width:0;overflow-wrap:anywhere}
+#board .pair span{flex:none;font-size:13px}
+#board #exitBoard{width:40px;font-size:20px}
+#board h3{font-size:16px;letter-spacing:1px;color:#f9d988;margin:16px 0 5px}
+#board small,#guild small{display:block;font-size:12px;color:#d8c5aa;line-height:1.65}
+#board section{border:1px solid #684b32;background:#271a13;padding:10px;margin:7px 0;border-radius:5px;font-size:14px}
+#board em{font-size:12px;color:#80d9bb;font-style:normal}
+#board progress{width:100%;height:8px;margin:7px 0;accent-color:#72bea4}
+#board .boardTabs,#board .isles,#board .footprint{display:grid;gap:5px;grid-template-columns:repeat(3,1fr);margin:10px 0}
+#board .isles{grid-template-columns:1fr 1fr}
+#board button{font-size:13px;cursor:pointer;padding:5px}
+#board button[aria-pressed=true],#board #depart:enabled,#reinforce:enabled{background:#eac77e;color:#2c190a}
+#board button[aria-pressed=true] small{color:#53331e}
+#board .waypoints{display:flex;margin:18px 0 12px;background:linear-gradient(#876740,#876740) center 13px/67% 1px no-repeat}
+#board .waypoints div{flex:1;font-size:12px;text-align:center;color:#bca489}
+#board .waypoints b{display:block;margin:0 auto 5px;background:#271a13;width:26px;line-height:26px;font-size:21px}
+#board .waypoints .lit{color:var(--land)}
+#board .footprint{grid-template-columns:repeat(7,1fr);gap:4px}
+#board .footprint button{background:linear-gradient(rgb(45 136 117 / var(--heat)),rgb(45 136 117 / var(--heat))),#241710;color:#fff1d6;min-height:34px}
+#board .bars{margin-top:7px;height:12px;background:linear-gradient(#a58460,#a58460) left top/var(--old) 4px no-repeat,linear-gradient(#73cbb4,#73cbb4) left bottom/var(--new) 5px no-repeat}
+#town [data-place].built span{color:#fff1ad;border:1px solid #f5bd5d}
+#town #reinforce{font-size:13px;margin-bottom:0}
 </style></head>
 <body>
   <dialog id="supply" aria-label="旅の道具袋"></dialog>
   <dialog id="journal" aria-label="冒険日誌"></dialog>
-  <dialog id="guide" aria-label="魔物図鑑"></dialog>
+  <dialog id="board" aria-label="冒険者ギルド"></dialog><dialog id="guide" aria-label="魔物図鑑"></dialog>
   <dialog id="awayBook" aria-label="留守中の冒険"></dialog>
   <dialog id="town" aria-label="拠点"></dialog>
   <dialog id="gearBook" aria-label="装備図鑑"></dialog>
@@ -1204,7 +1231,7 @@
       </section>
 
       <section class="view" id="viewPlan">
-        <button id="openJournal">✦　冒険日誌 ・ 週間／月間レポート　›</button>
+        <button id="guild"></button><button id="openJournal">✦　冒険日誌 ・ 週間／月間レポート　›</button>
         <div id="agenda"></div>
       </section>
       <!-- 2. スキル（ルーティン）画面 -->
@@ -1522,9 +1549,9 @@
         const moodBonus = log.mood ? log.mood * 2 : 0;
         return {
           criticalChance: Math.min(0.35, v[6] / 100+buff[3]/100),
-          atk: v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus+gearBonus(0)+state.seals.length*2+(state.job===0?2:talent()===1?5:0)+buff[1]*bonds[1][3],
-          def: (talent()===2?5:0)+v[2] + v[5] + 5 + equipped + done * 2 + sleepBonus+gearBonus(3)+buff[2]*bonds[2][3],
-          maxHp: v[0]*5 + 100 + equipped * 10 + sleepBonus * 5+buff[0]*bonds[0][3]
+          atk: boost(1)+v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus+gearBonus(0)+state.seals.length*2+(state.job===0?2:talent()===1?5:0)+buff[1]*bonds[1][3],
+          def: boost(2)+(talent()===2?5:0)+v[2] + v[5] + 5 + equipped + done * 2 + sleepBonus+gearBonus(3)+buff[2]*bonds[2][3],
+          maxHp: boost(0)+v[0]*5 + 100 + equipped * 10 + sleepBonus * 5+buff[0]*bonds[0][3]
         };
       }
 
@@ -2549,7 +2576,7 @@
       const isBoss=w=>w%10===0;
       const normalHp=w=>1500+250*w;
       const hpFor=w=>normalHp(w)*(isBoss(w)?3:1);
-      const basicHit=atk=>Math.round(atk*jobFactor(1)*(1+gearBonus(1)/100));
+      const basicHit=atk=>Math.round(atk*jobFactor(1)*(1+(gearBonus(1)+boost(4))/100));
       function auraStyle(){
         const color=jobs[state.job][2],f=form();
         return "--aura:"+color+";--rim:"+[1,2,2.6,3][f]+"px;--bloom:"+
@@ -2852,10 +2879,12 @@
         <g transform="translate(251 263)" fill="#66421d"><circle r="20" fill="none" stroke="#66421d"/><path d="M0 -28L4 -4 24 0 4 4 0 22 -4 4 -24 0 -4 -4Z"/></g></svg>
         ${spots.map(([x,y],i)=>`<button class="${lap*5+i>top?'locked':''}" data-land="${i}" aria-pressed="${i===selected}" style="left:${x}%;top:${y}%"><b>${lap*5+i===here?"◆":lap*5+i<=top?"✓":i+1}</b><span>${lands[i][0]}</span></button>`).join("")}</div>
         <div class="guardian"><img alt="" src="${bosses[selected].image}"><div><b>${area}　${current?"現在地":locked?"未到達":"到達済み"}</b><br>通常　5種から2〜4体<br>W${end-9}〜${end} ・ ボスHP ${hpFor(end)}<br>${boss}　<span style="color:${tint}">${relic}の印${state.seals.includes(selected)?" ✓":""}</span></div></div>
+        <button id="expedition">秘境探索　${routes[selected][0]}　${state.frontier.steps[selected]}/5　›</button>
         <button id="travel" ${locked?"disabled":""}>${current?"戦闘に戻る ・ W"+battle.wave:locked?"W"+(end-10)+"のボス討伐で解放":area+"に移動 ・ W"+dest}</button>
         <small>◆ 現在地　✓ 移動可能　／　最高 W${state.trail.peak}<br>移動前の敵HPは保存されます。主人公のHPと共鳴は共通です。</small>
         <div class="row"><strong>刻印　${state.seals.length}/5　ATK +${state.seals.length*2}</strong><button id="mapTown">拠点</button><button id="jobsBtn">転職へ ›</button></div><button id="mapGuide" style="width:100%;margin-top:8px">${lands.some((_,a)=>unclaimed(a))?"◆ 報酬あり　":""}魔物図鑑　${state.hunts.seen.length} / ${fauna.length}</button>`;
         map.querySelectorAll("[data-land]").forEach(btn=>btn.onclick=()=>showAtlas(Number(btn.dataset.land),lap));
+        $("expedition").onclick=()=>{map.close();board(1,selected)};
         $("travel").onclick=()=>travel(target);
         $("backLap").onclick=()=>showAtlas(selected,lap-1);
         $("nextLap").onclick=()=>showAtlas(Math.min(selected,top-(lap+1)*5),lap+1);
@@ -2931,12 +2960,12 @@
           ${tier===5?'<path d="M120 12L124 23 135 26 124 29 120 41 116 29 105 26 116 23Z" fill="#fff0a0"/>':""}
         </svg>`;
       }
-      function visitTown(){
+      function visitTown(selected){
         const box=$("town"),total=totalDone(state),tier=stageOf(total,townAt)-1;
         const counts=places.map((_,i)=>districtCount(i)),levels=counts.map(n=>stageOf(n,buildAt));
         box.innerHTML=`<div class="row"><strong>拠点　${townNames[tier]}</strong><button id="leaveTown" aria-label="閉じる">×</button></div>
           <small>累計 ${total} 回　${tier===5?"最大発展":"「"+townNames[tier+1]+"」まであと"+(townAt[tier+1]-total)+"回"}</small>
-          <div id="valley">${valley(levels,tier)}${places.map(([name,x,y],i)=>`<button data-place="${i}" style="left:${x/3.6}%;top:${y/3.6}%" aria-label="${traits[i]} ${name}"><span>${name}</span></button>`).join("")}</div>
+          <div id="valley">${valley(levels,tier)}${places.map(([name,x,y],i)=>`<button class="${state.frontier.levels[i]?"built":""}" data-place="${i}" style="left:${x/3.6}%;top:${y/3.6}%" aria-label="${traits[i]} ${name}"><span>${name}${"✦".repeat(state.frontier.levels[i])}</span></button>`).join("")}</div>
           <div id="placeInfo" aria-live="polite"></div><button class="trade" id="townBag">道具袋 ・ 市場 ・ 鍛冶場</button>
           <small>建物をタップして成長を確認。属性ごとの習慣を合計1・7・21・50回達成すると発展します。</small>`;
         function pick(i){
@@ -2945,6 +2974,17 @@
           $("placeInfo").innerHTML=`<strong style="color:${tones[i]}">${traits[i]}　${places[i][0]}　${lv?"Lv."+lv:"建設予定地"}</strong>
           <div>${lv?places[i][3]:traits[i].slice(0,3)+" の習慣を1回達成して建設"}</div>
           <progress max="${next||50}" value="${Math.min(n,50)}"></progress><small>累計 ${n} 回　${next?"あと"+(next-n)+"回で"+(lv?"増築":"建設"):"最大発展"}</small>`;
+          const f=state.frontier,k=f.levels[i],price=30*(k+1),ore=3*(k+1),bag=state.bag;
+          const unit=i===4||i===5?"%":"",gain=[10,2,2,2,3,3,3][i];
+          const allowed=k<3&&lv>k&&bag.gold>=price&&bag.ore>=ore;
+          $("placeInfo").insertAdjacentHTML("beforeend",`<small>強化 ${k}/3 ・ ${upgrades[i]} +${boost(i)}${unit}${k===3?"":" → +"+(boost(i)+gain)+unit}<br>所持　${bag.gold}G ・ 鉄鉱石 ${bag.ore}</small>
+          <button id="reinforce" ${allowed?"":"disabled"}>${k===3?"強化完了":lv<=k?"施設Lv."+(k+1)+"で強化解放":(allowed?"強化する":"素材不足")+"　"+price+"G ・ 鉄鉱石 "+ore}</button>`);
+          $("reinforce").onclick=()=>{
+            if(busy||bag!==state.bag||!allowed||k!==f.levels[i]||bag.gold<price||bag.ore<ore)return;
+            bag.gold-=price;bag.ore-=ore;f.levels[i]++;
+            if(!saveState()){bag.gold+=price;bag.ore+=ore;f.levels[i]--;return}
+            cue("level");renderBattle();renderProfile();visitTown(i);
+          };
           if(i===1||i===6){
             const btn=document.createElement("button");
             btn.className="trade";btn.textContent=places[i][0]+"を利用する";
@@ -2954,9 +2994,9 @@
         }
         $("townBag").onclick=()=>workshop();
         box.querySelectorAll("[data-place]").forEach(b=>b.onclick=()=>pick(Number(b.dataset.place)));
-        pick(counts.indexOf(Math.max(...counts)));
+        pick(Number.isInteger(selected)?selected:counts.indexOf(Math.max(...counts)));
         $("leaveTown").onclick=()=>box.close();
-        box.showModal();
+        if(!box.open)box.showModal();
       }
       const gear=[
         ["旅立ちの羅針盤","#e6c676","ATK",2,"M19 35L37 14 32 38 14 53Z"],
@@ -3133,6 +3173,7 @@
             state.bag=b;battle.heroHp=hp;
             $("bagMessage").textContent="保存できないため取り消しました";return;
           }
+          if($("town").open)visitTown(Number($("town").querySelector('[data-place][aria-pressed=true]').dataset.place));
           cue(text.startsWith("宝箱")?"done":"select");renderBattle();renderProfile();workshop(tab,selected,text,opened);
         });
         if(!d.open)d.showModal();
@@ -3212,6 +3253,7 @@
         </div>`;
       }
       function migrate(){
+        state.frontier??={active:null,steps:Array(5).fill(0),levels:Array(7).fill(0),stamps:Array(4).fill("")};
         state.audio??={enabled:false,music:35,fx:40};
         if(!Array.from($("song").options).some(o=>o.value===state.audio.song))state.audio.song="journey";
         state.name??="アバター";
@@ -3267,6 +3309,7 @@
       function rollover(){
         if(today===getDateKey()) return;
         today=getDateKey(); offset=0;
+        if($("board").open)board(Number($("board").querySelector('[data-panel][aria-pressed=true]').dataset.panel),state.frontier.active??landAt(battle.wave));
         renderQuest();renderStatus();
       }
       function complete(h){
@@ -3284,10 +3327,11 @@
         const n=count(h),run=streak(state).run,up=rank(n)>rank(n-1);
         const all=!log.bonus && due().every(x=>log.completedHabitIds.includes(x.id));
         const beforeLoot={...state.bag};
-        state.bag.gold+=10;
+        const clearedMissions=settleMissions(),routeNote=explore();
+        state.bag.gold+=10+boost(6);
         state.bag.ore++;
         if(all){log.bonus=true;state.bag.chest++}
-        const gain=10+(up?50:0)+(n===50?300:0)+(all?30:0)+(first?(run===3?20:run===7?50:0):0);
+        const gain=10+boost(3)+(up?50:0)+(n===50?300:0)+(all?30:0)+(first?(run===3?20:run===7?50:0):0);
         state.xp+=gain;
         const ultimate=++state.charge===3;
         if(ultimate)state.charge=0;
@@ -3300,7 +3344,7 @@
         }
         const p=calcParams();
         battle.heroMaxHp=p.maxHp;
-        battle.heroHp=Math.min(p.maxHp,battle.heroHp+Math.ceil(p.maxHp*(15+gearBonus(2))/100));
+        battle.heroHp=Math.min(p.maxHp,battle.heroHp+Math.ceil(p.maxHp*(15+gearBonus(2)+boost(5))/100));
         const weak=Number(h.trait)===affinities[targetId()];
         const hit=Math.round((weak?1.2:1)*p.atk*powers[rank(n)]*jobFactor(3)*(1+gearBonus(4)/100));
         const blast=ultimate?Math.round(p.atk*50*jobFactor(2)*(1+gearBonus(5)/100)):0;
@@ -3323,6 +3367,8 @@
         if(!staged)renderBattle();
         presentSkill(h,hit,blast,kills,aim,sweep.marks,weak);
         const lines=[h.title+(weak?" 弱点攻撃 +20%！  +":" 発動！  +")+gain+" EXP",lootSummary(beforeLoot)];
+        if(clearedMissions.length)lines.push("依頼達成　"+clearedMissions.join("・"));
+        if(routeNote)lines.push(routeNote);
         const city=townAt.indexOf(totalDone(state)),building=buildAt.indexOf(districtCount(Number(h.trait)));
         if(city>0)lines.push("拠点発展　"+townNames[city]);
         if(building>=0)lines.push(places[h.trait][0]+(building?" 増築　Lv."+(building+1):" が完成！"));
@@ -3443,7 +3489,103 @@
         d.scrollTop=0;
       }
       $("openJournal").onclick=openJournal;
+      const routes=[
+        ["風待ちの浮島","漂う桟橋","翼の灯台","空の船着場","雲を割って帆船が現れた。島々をつなぐ定期船が再び走り出す。"],
+        ["月露の泉","蛍の小径","根の迷路","鏡の水面","水底に沈んでいた月が浮かび、森に帰り道が灯った。"],
+        ["地下の王墓","開かずの扉","誓いの石室","騎士の墓標","石板に刻まれた最後の命令は「家へ帰れ」。兵たちは剣を置いた。"],
+        ["極光の氷窟","氷の裂け目","青い回廊","流星のゆりかご","千年の氷が解け、星の欠片が夜空へと戻っていった。"],
+        ["時の庭園","逆回りの針","眠る日時計","朝の鐘楼","止まっていた鐘が一度だけ鳴った。庭に新しい朝が訪れる。"]
+      ];
+      const upgrades=["最大HP","ATK","DEF","達成時のEXP","通常攻撃の威力","達成時のHP回復量","達成時のゴールド"];
+      const boost=i=>state.frontier.levels[i]*[10,2,2,2,3,3,3][i];
+      const dayIds=k=>state.dailyLogs[k]?.completedHabitIds||[];
+      function missions(){
+        const now=getDateKey(),start=shiftDay(now,-localDay(now).getDay());
+        const days=Array.from({length:localDay(now).getDay()+1},(_,i)=>dayIds(shiftDay(start,i)));
+        return [
+          ["今日の一歩",now,dayIds(now).length,1,"gold",5,"5G"],
+          ["今日の共鳴",now,dayIds(now).length,3,"ore",3,"鉄鉱石 ×3"],
+          ["週に3日活動",start,days.filter(x=>x.length).length,3,"chest",1,"宝箱 ×1"],
+          ["週に7回達成",start,days.flat().length,7,"star",2,"星晶石 ×2"]
+        ];
+      }
+      function settleMissions(){
+        const wins=[];
+        missions().forEach(([name,key,n,goal,item,qty],i)=>{
+          const stamps=state.frontier.stamps;
+          if(n<goal||stamps[i]>=key)return;
+          stamps[i]=key;state.bag[item]+=qty;wins.push(name);
+        });
+        return wins;
+      }
+      function explore(){
+        const f=state.frontier,a=f.active;
+        if(a===null)return "";
+        const n=++f.steps[a],point=[1,3,5].indexOf(n);
+        if(n===5){f.active=null;state.bag.chest++;state.bag.star+=2}
+        return routes[a][0]+"　"+n+"/5"+(point<0?"":"　"+routes[a][1+point]+"に到着");
+      }
+      function progressReport(){
+        const now=getDateKey(),dates=Array.from({length:56},(_,i)=>shiftDay(now,i-55));
+        const compare=(label,fn,unit)=>{
+          const a=dates.slice(0,28).filter(fn).length,b=dates.slice(28).filter(fn).length;
+          return [label,a,b,unit];
+        };
+        const skills=state.habits.concat(state.mastered).map(h=>compare(escapeHtml(h.title),k=>dayIds(k).includes(h.id),"回")).filter(row=>row[1]+row[2]).sort((a,b)=>b[2]-a[2]);
+        const sum=keys=>keys.reduce((n,k)=>n+dayIds(k).length,0);
+        const a=sum(dates.slice(0,28)),b=sum(dates.slice(28));
+        const rows=[["達成回数",a,b,"回"],compare("活動日数",k=>dayIds(k).length,"日"),...skills];
+        const max=Math.max(1,...dates.slice(28).map(k=>dayIds(k).length));
+        return `<h3>直近28日の足あと</h3><small>${dates[28]} 〜 ${now}　濃い色ほど達成が多い日</small>
+        <div class="footprint">${dates.slice(28).map(k=>`<button data-log="${k}" aria-label="${k}　${dayIds(k).length}回" style="--heat:${dayIds(k).length/max}">${Number(k.slice(-2))}</button>`).join("")}</div>
+        <small>日付をタップすると日誌を開きます。</small>
+        <h3>前の28日間との比較</h3><small>前期　${dates[0]} 〜 ${dates[27]}</small>
+        ${rows.map(([name,x,y,u])=>`<section><div class="pair"><b>${name}</b><span>${x} → ${y}${u}　${x===y?"±0":(y>x?"+":"")+(y-x)}</span></div><div class="bars" style="--old:${100*x/Math.max(x,y,1)}%;--new:${100*y/Math.max(x,y,1)}%"></div></section>`).join("")}
+        <small>記録のない日は0回です。総数には削除済みの習慣も含みます。棒の長さは項目ごとの最大値を基準にしています。</small>`;
+      }
+      function board(tab=0,index=landAt(battle.wave)){
+        const d=$("board"),f=state.frontier;
+        const menu=["ミッション","探索","成長記録"];
+        let html="";
+        if(tab===0){
+          html=missions().map(([name,key,n,goal,,,reward],i)=>`
+            ${i===0?"<h3>今日の依頼</h3>":i===2?"<h3>今週の依頼</h3><small>"+key+" 〜 "+shiftDay(key,6)+"</small>":""}
+            <section><div class="pair"><b>${name}</b><span>${Math.min(goal,n)} / ${goal}${i===2?"日":"回"}</span></div>
+            <progress max="${goal}" value="${n}"></progress><div class="pair"><small>${reward}</small><em>${f.stamps[i]===key?"✓ 受取済み":"進行中"}</em></div></section>`).join("")+
+            "<small>報酬は達成時に自動で道具袋へ。毎日0時、週間は日曜0時に更新します。</small>";
+        }else if(tab===1){
+          const a=index,n=f.steps[a],open=region(state.trail.peak)>=a,r=routes[a];
+          html=`<h3>秘境の探索　${f.steps.filter(x=>x===5).length} / 5</h3>
+            <div class="isles">${routes.map((row,j)=>`<button data-isle="${j}" aria-pressed="${a===j}">${row[0]}<small>${j>region(state.trail.peak)?"未到達":f.steps[j]===5?"踏破済み":(f.active===j?"探索中 ":"")+f.steps[j]+"/5"}</small></button>`).join("")}</div>
+            <section><small>${lands[a][0]}</small><h3>${r[0]}</h3>
+            <div class="waypoints" style="--land:${lands[a][3]}">${[1,3,5].map((x,i)=>`<div class="${n>=x?"lit":""}"><b>${n>=x?"◆":"◇"}</b>${r[1+i]}<small>${x}回</small></div>`).join("")}</div>
+            ${n===5?`<p>${r[4]}</p>`:""}<small>踏破報酬　宝箱 ×1 ・ 星晶石 ×2</small>
+            <button id="depart" ${!open||n===5||f.active===a?"disabled":""}>${!open?"W"+(10*a+1)+" 到達で解放":n===5?"踏破済み ・ 受取済み":f.active===a?"探索中　あと"+(5-n)+"回":f.active===null?"探索を開始":"この秘境に切り替える"}</button></section>
+            <small>探索中に習慣を1回達成すると1歩進みます。切り替えても進捗は残ります。戦闘の移動先は変わりません。</small>`;
+        }else html=progressReport();
+        d.innerHTML=`<header><strong>冒険者ギルド</strong><button id="exitBoard" aria-label="閉じる">×</button></header>
+          <div class="boardTabs">${menu.map((name,i)=>`<button data-panel="${i}" aria-pressed="${i===tab}">${name}</button>`).join("")}</div>${html}`;
+        d.onclick=e=>{
+          const b=e.target.closest("button");if(!b||busy)return;
+          const {panel,isle,log}=b.dataset;
+          if(b.id==="exitBoard")return d.close();
+          if(panel!=null)return board(Number(panel),f.active??index);
+          if(isle!=null)return board(1,Number(isle));
+          if(log){diaryDate=log;diaryMode=0;diaryFilter=null;drawJournal();$("journal").showModal()}
+          if(b.id==="depart"&&!b.disabled){
+            const old=f.active;f.active=index;
+            if(!saveState()){f.active=old;return}
+            cue("select");renderExtra();board(1,index);
+          }
+        };
+        if(!d.open)d.showModal();
+        d.scrollTop=0;
+      }
+      $("guild").onclick=()=>board();
+
       function renderExtra(){
+        const f=state.frontier;
+        $("guild").innerHTML="✧　冒険者ギルド　›<small>依頼 "+missions().filter((m,i)=>f.stamps[i]===m[1]).length+"/4 ・ "+(f.active===null?"秘境探索":routes[f.active][0]+" "+f.steps[f.active]+"/5")+" ・ 成長記録</small>";
         commands();
         const day=new Date();
         day.setDate(day.getDate()+offset);
@@ -3469,7 +3611,7 @@
           const {edit,go,day}=e.target.dataset;
           if(day!=null){offset=Number(day);renderExtra();return}
           if(edit!=null)openModal(list[edit]);
-          if(go!=null)complete(list[go]);
+          if(go!=null){rollover();complete(list[go])}
           if(e.target.id==="addPlan"){
             openModal();
             if(offset){
@@ -3600,6 +3742,13 @@
         check([wave,heroHp,enemyHp,turn].every(num)&&wave&&heroHp&&enemyHp&&enemyHp<=(s.combatVersion===2?(s.atlasVersion?hpFor(wave):normalHp(wave)):100+25*wave));
         if(s.combatVersion!==undefined)check(s.combatVersion===2 && num(s.charge)&&s.charge<3&&num(s.savedAt));
         if(s.bag!==undefined)check(validBag(s.bag));
+        if(s.frontier!==undefined){
+          const f=s.frontier;
+          const vector=(arr,n,max)=>Array.isArray(arr)&&arr.length===n&&arr.every(x=>num(x)&&x<=max);
+          check(obj(f)&&vector(f.steps,5,5)&&vector(f.levels,7,3));
+          check(f.active===null||num(f.active)&&f.active<5&&f.steps[f.active]<5&&f.active<=region(s.trail.peak));
+          check(Array.isArray(f.stamps)&&f.stamps.length===4&&f.stamps.every(k=>k===""||date(k)));
+        }
         if(s.hunts!==undefined){
           const {seen,tally,rewards}=s.hunts;
           if(rewards!==undefined)check(Array.isArray(rewards)&&new Set(rewards).size===rewards.length&&rewards.every(a=>num(a)&&a<5&&localIds(a).every(i=>tally[i]>0)));
@@ -3996,6 +4145,7 @@
       bindSpriteFileInput("enemy");
       initEvents();
       offline();
+      if(settleMissions().length)saveState();
       renderBattle();
       renderQuest();
       renderStatus();
