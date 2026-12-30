@@ -937,8 +937,49 @@
 #profile #townBtn{font-size:14px;color:#ffe2ae;border-color:#997444}
 #atlas #mapTown{color:#ffe4a8;background:#563a20}
 </style>
+<style>
+#guide,#awayBook{width:min(94vw,392px);max-height:92dvh;overflow:auto;box-sizing:border-box;color:#f5db9e;background:linear-gradient(#2a1b14,#160f0d);border:3px double #c99d56;border-radius:7px;padding:14px;font:inherit}
+#guide::backdrop,#awayBook::backdrop{background:#0d0907cb}
+#guide button,#awayBook button{font:inherit;border-radius:4px;cursor:pointer}
+#guide #closeGuide{flex:none;width:38px}
+#guide small,#awayBook small{display:block;font-size:12px;color:#c9b698;line-height:1.6}
+#specimen{display:grid;grid-template-columns:38% 1fr;align-items:center;gap:10px;background:radial-gradient(ellipse at 20% 50%,#493033,#150f0d 65%);padding:8px;border:1px solid #614626;margin:10px 0}
+#specimen img{object-fit:contain;width:100%;height:132px}
+#specimen p{font-size:12px;color:#eee0c8;margin:7px 0 0}
+#entries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0}
+#entries button{background:radial-gradient(#4b3021,#201510);border:1px solid #735736;color:#f8dfad;padding:5px 0;position:relative;font-size:clamp(10px,2.9vw,12px)}
+#entries img{display:block;width:100%;height:min(17vw,75px);object-fit:contain;margin-bottom:4px}
+#entries button[aria-pressed=true]{border-color:#ffdb8b;box-shadow:inset 0 0 13px #ddaf5c63}
+#entries b{position:absolute;left:2px;top:2px;font:9px Georgia;color:#ffac8f;background:#2a0b06;padding:2px}
+#guide .unknown{filter:brightness(0) opacity(.65)}
+#awayBook{text-align:center;padding:20px;background:radial-gradient(ellipse at top,#413044,#17151f 58%,#1b1111)}
+#awayBook h2{font-size:21px;margin:12px 0}
+#awayBook p,.awayLedger{font-size:13px;color:#e8dac2}
+.awayScore{padding:12px 0;border-block:1px solid #876737}
+.awayScore strong{font:32px Georgia;color:#ffe49b}
+.awayLedger{background:#0b091079;padding:12px;line-height:1.9;text-align:left;margin-bottom:12px}
+.awayLedger progress{width:100%;display:block;accent-color:#cb6253;height:10px}
+#awayBook button{width:100%;min-height:45px;background:#ebc779;color:#261509;border:1px solid #ffdb92;margin-top:14px}
+#light,.arrival,.departed{position:absolute;pointer-events:none}
+#light{inset:0;z-index:1}
+[data-time="朝"] #light{background:linear-gradient(145deg,#ffdfa85e,transparent 55%,#f7d8c12b)}
+[data-time="夕"] #light{background:linear-gradient(160deg,#983b4266,#ff943c30 48%,#45185362)}
+[data-time="夜"] #light{background:linear-gradient(#0b133cac,#26376975 60%,#110e2b9c)}
+#light i{position:absolute;width:2px;height:2px;background:#fff8d4;box-shadow:0 0 4px 1px #faedba;border-radius:50%;animation:gleam 3.5s infinite alternate}
+.departed{right:2%;top:42px;z-index:4;object-fit:contain;animation:vanish .6s both}
+.arrival{z-index:7;left:0;right:0;top:44%;background:linear-gradient(90deg,transparent,#200b08e8 18% 82%,transparent);text-align:center;padding:12px 0;font-size:18px;color:#ffdf9f;border-block:1px solid #dfa855;animation:arrive 1.7s both}
+.floatDamage{position:absolute;right:19%;top:27%;z-index:7;font:bold 26px Georgia;text-shadow:0 2px 2px black,0 0 6px black;pointer-events:none;animation:riseHit .85s both;color:white}
+.floatDamage.critical{color:#ffdd72;font-size:30px}
+@keyframes gleam{from{opacity:.2}to{opacity:1}}
+@keyframes riseHit{to{transform:translateY(-30px);opacity:0}}
+@keyframes vanish{30%{filter:brightness(2)}to{opacity:0;transform:translateY(-14px);filter:brightness(3) blur(6px)}}
+@keyframes arrive{from{opacity:0;transform:translateY(10px)}20%,78%{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#light i,.arrival,.floatDamage{animation:none}}
+</style>
 </head>
 <body>
+  <dialog id="guide" aria-label="魔物図鑑"></dialog>
+  <dialog id="awayBook" aria-label="留守中の冒険"></dialog>
   <dialog id="town" aria-label="拠点"></dialog>
   <dialog id="gearBook" aria-label="装備図鑑"></dialog>
   <dialog id="atlas" aria-label="冒険地図"></dialog>
@@ -947,7 +988,7 @@
     <main class="app-main">
       <!-- 1. バトル画面（ゲームビュー） -->
       <section class="view active" id="viewBattle">
-        <div class="battle-stage">
+        <div class="battle-stage"><div id="light" aria-hidden="true"></div>
           <button id="atlasBtn" aria-label="冒険地図を開く">冒険地図</button>
 
           <!-- 敵HUD（左上） -->
@@ -1312,19 +1353,21 @@
       const tones=["#83ddb3","#ff906b","#8ecfff","#cca0ff","#71e6ef","#fff4d8","#ffce5d"];
 
       let holdUntil=0, roarUntil=0, rewardTimer;
-      function damage(amount){
+      function damage(amount,silent=false){
         let kills=0;
         while(amount>=battle.enemyHp){
+          state.hunts.tally[foeIndex(battle.wave)]++;
           amount-=battle.enemyHp;
           if(isBoss(battle.wave)){
             const id=landAt(battle.wave),fresh=!state.seals.includes(id);
             if(fresh)state.seals.push(id);
             const message=fresh?lands[id][4]+"の印を獲得　ATK +2\n装備入手　"+gear[id+1][0]:"ボス撃破！ "+lands[id][1];
-            showToast(message);
+            if(!silent)showToast(message);
             holdUntil=Date.now()+3000;
           }
           if(isBoss(battle.wave))enterRegion(region(battle.wave)+1);
           else battle.enemyHp=battle.enemyMaxHp=hpFor(++battle.wave);
+          encounter(battle.wave);
           state.trail.kills++;
           state.trail.peak=Math.max(state.trail.peak,battle.wave);
           battle.heroHp=Math.min(battle.heroMaxHp,battle.heroHp+20);
@@ -1335,14 +1378,17 @@
       }
       function offline(){
         // One ordinary hit per ten minutes, at most eight hours per absence.
-        const hits=Math.min(48,Math.floor((Date.now()-state.savedAt)/600000));
+        const minutes=Math.floor((Date.now()-state.savedAt)/60000);
+        const hits=Math.min(48,Math.floor(minutes/10));
         if(!(hits>0))return;
         const p=calcParams();
         battle.heroMaxHp=p.maxHp;
-        const amount=hits*basicHit(p.atk),kills=damage(amount);
+        const before=battle.wave,oldHp=battle.enemyHp,previous=state.hunts.tally.slice(),priorSeals=state.seals.length;
+        const amount=hits*basicHit(p.atk),kills=damage(amount,true);
         saveState();
         setBattleLog("留守中に "+amount+" ダメージ",kills? kills+"体討伐":"自動攻撃 "+hits+"回");
         holdUntil=Date.now()+4800;
+        showAway(minutes,hits,amount,before,oldHp,previous,priorSeals);
       }
       function commands(){
         const box=$("commands"),done=getTodayLog().completedHabitIds;
@@ -1410,8 +1456,16 @@
         const enemyEl = document.getElementById("enemySprite");
 
         if (battle.turn % 2 === 0) {
-          const dmg = Math.max(5, Math.round((Math.random() < p.criticalChance ? 2 : 1) * basicHit(p.atk) * (0.9 + Math.random() * 0.3)));
+          const critical=Math.random()<p.criticalChance;
+          const dmg = Math.max(5, Math.round((critical ? 2 : 1) * basicHit(p.atk) * (0.9 + Math.random() * 0.3)));
           const kills=damage(dmg);
+          if(!kills){
+            const label=document.createElement("div");
+            label.className="floatDamage"+(critical?" critical":"");
+            label.textContent=(critical?"会心！ ":"")+dmg;
+            document.querySelector(".battle-stage").append(label);
+            setTimeout(()=>label.remove(),850);
+          }
           heroEl.classList.add("attack-hero");
           enemyEl.classList.add("hit-flash");
           setTimeout(() => {
@@ -2166,10 +2220,103 @@
         }
         $("atlas").close();
       }
+      const fauna=[
+        "最初の一歩を重くする、石の門番。",
+        "「明日でいい」と旅人の耳元で囁く。",
+        "目移りするほど硬くなる、古代の巨兵。",
+        "夜が更けるほど、灯りのそばに集まる。",
+        "雲海に翼を広げ、回廊の出口を塞ぐ。",
+        "迷いの森に茨を張り、同じ道へ旅人を誘う。",
+        "忘れられた誓いを鎧に刻み、城門を守る。",
+        "雪原に落ちた流星を凍らせ、星明かりを奪う。",
+        "塔の頂で、失われた時間を砂に変える。"
+      ];
+      const foeIndex=w=>isBoss(w)?4+landAt(w):(w-1)%4;
+      const foeName=i=>i<4?ENEMIES[i].name:lands[i-4][1];
+      const foeSprite=i=>ENEMIES[i<4?i:lands[i-4][2]];
+      function encounter(w){
+        const i=foeIndex(w);
+        if(!state.hunts.seen.includes(i))state.hunts.seen.push(i);
+      }
+      function openGuide(i=foeIndex(battle.wave)){
+        const d=$("guide"),{seen,tally}=state.hunts;
+        const known=seen.includes(i),boss=i>=4;
+        const origin=boss?lands[i-4][0]+" ・ 各周 W"+((i-3)*10):"各地の通常戦";
+        d.innerHTML=`<div class="row"><strong>魔物図鑑　${seen.length} / 9</strong><button id="closeGuide" aria-label="閉じる">×</button></div>
+          <div id="specimen"><img alt=""><div><small>${boss?"BOSS":"魔物"}　No.0${i+1}</small><strong>${known?foeName(i):"未遭遇"}</strong><small>${origin}</small><p>${known?fauna[i]:"冒険を進めて遭遇すると記録されます。"}</p></div></div>
+          <div class="row"><b>討伐　${tally[i]} 体</b><small>${boss?lands[i-4][4]+"の印"+(state.seals.includes(i-4)?"　取得済み":""):""}</small></div>
+          <div id="entries">${fauna.map((_,j)=>`<button data-foe="${j}" aria-pressed="${j===i}" aria-label="No.${j+1} ${seen.includes(j)?foeName(j):'未遭遇'}"><img alt=""><span>${seen.includes(j)?foeName(j):"？？？"}</span>${j>=4?"<b>BOSS</b>":""}</button>`).join("")}</div>
+          <small>過去の到達記録と刻印も反映。種類別の討伐数は図鑑導入後から集計します。</small>`;
+        function portrait(el,j){
+          const enemy=foeSprite(j);
+          el.src=sprites.get(enemy.id)||enemy.image;
+          if(!seen.includes(j))el.className="unknown";
+          else if(j>=4)el.style.filter="drop-shadow(0 0 5px "+lands[j-4][3]+")";
+        }
+        portrait(d.querySelector("#specimen img"),i);
+        d.querySelectorAll("[data-foe]").forEach((b,j)=>{
+          portrait(b.querySelector("img"),j);
+          b.onclick=()=>openGuide(j);
+        });
+        $("closeGuide").onclick=()=>d.close();
+        if(!d.open)d.showModal();
+        d.scrollTop=0;
+      }
+      function daylight(){
+        const hour=new Date().getHours();
+        const key=hour<5||hour>=19?"夜":hour<9?"朝":hour<16?"昼":"夕";
+        const stage=document.querySelector(".battle-stage");
+        if(stage.dataset.time===key)return;
+        stage.dataset.time=key;
+        $("light").innerHTML=key==="夜"?Array.from({length:24},(_,i)=>`<i style="left:${(17+i*73)%99}%;top:${(11+i*i*7)%53}%;animation-delay:-${i*.43}s"></i>`).join(""):"";
+      }
+      function announceWave(stage,w){
+        const old=Number(stage.dataset.wave);
+        if(old===w)return;
+        stage.dataset.wave=w;
+        stage.querySelectorAll(".arrival,.departed").forEach(e=>e.remove());
+        if(document.hidden||!$("viewBattle").classList.contains("active")||$("awayBook").open)return;
+        const quiet=matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const win=old && w>old && stage.dataset.kills!==String(state.trail.kills);
+        if(win&&!quiet){
+          const prev=$("enemyImg"),fade=new Image();
+          fade.src=prev.src;fade.alt="";fade.className="departed";
+          fade.style.width=prev.offsetWidth+"px";fade.style.height=prev.offsetHeight+"px";
+          stage.append(fade);
+          setTimeout(()=>fade.remove(),620);
+        }
+        if(!quiet&&old)$("enemySprite").animate([{opacity:0,translate:"14px -12px"},{opacity:1,translate:"0 0"}],{duration:360,delay:win?340:0,fill:"backwards"});
+        if(isBoss(w)||win&&isBoss(old)){
+          const title=document.createElement("div");
+          title.className="arrival";
+          title.textContent=isBoss(w)?"BOSS　"+foeName(foeIndex(w)):"討伐成功　"+foeName(foeIndex(old));
+          stage.append(title);setTimeout(()=>title.remove(),1750);
+        }
+      }
+      function showAway(minutes,hits,amount,before,oldHp,previous,priorSeals){
+        const d=$("awayBook"),won=state.hunts.tally.map((v,i)=>v-previous[i]);
+        const kills=won.reduce((a,b)=>a+b,0);
+        const rewards=state.seals.slice(priorSeals).map(i=>lands[i][4]+"の印 ・ "+gear[i+1][0]);
+        d.innerHTML=`<small>✦　留守中の冒険　✦</small><h2>おかえり、冒険者</h2>
+          <p>${Math.floor(minutes/60)?Math.floor(minutes/60)+"時間":""}${minutes%60}分の留守　／　自動攻撃 ${hits}回</p>
+          <div class="awayScore"><strong>${amount.toLocaleString("ja-JP")}</strong> ダメージ</div>
+          <p>${lands[landAt(before)][0]} W${before} → ${lands[landAt(battle.wave)][0]} W${battle.wave}</p>
+          <div class="awayLedger">討伐　${kills} 体<br>${won.map((v,i)=>v?foeName(i)+" × "+v+"<br>":"").join("")}
+          ${rewards.map(x=>"★ "+x+"<br>").join("")}
+          ${foeName(foeIndex(battle.wave))}　HP ${kills?"":oldHp+" → "}${battle.enemyHp} / ${battle.enemyMaxHp}
+          <progress max="${battle.enemyMaxHp}" value="${battle.enemyHp}"></progress></div>
+          <small>10分につき1回、最大8時間分。戦闘に反映済みです。</small>
+          <button id="returnGame">冒険を続ける</button>`;
+        $("returnGame").onclick=()=>d.close();
+        if(!d.open)d.showModal();
+      }
       function field(){
+        daylight();
         const w=battle.wave,land=lands[landAt(w)],boss=isBoss(w);
         const stage=document.querySelector(".battle-stage");
         if(stage.dataset.field!==String(landAt(w)))stage.dataset.field=landAt(w);
+        announceWave(stage,w);
+        stage.dataset.kills=state.trail.kills;
         stage.classList.toggle("boss",boss);
         stage.style.setProperty("--land",land[3]);
         $("atlasBtn").textContent="✧ "+land[0]+"  ›";
@@ -2178,7 +2325,7 @@
           h.dataset.form=key;
           h.style.cssText=auraStyle();
         }
-        const enemy=ENEMIES[boss?land[2]:(w-1)%ENEMIES.length];
+        const enemy=foeSprite(foeIndex(w));
         $("enemyName").textContent=boss?"BOSS "+land[1]:enemy.name;
         displaySprite("enemy",enemy);
       }
@@ -2201,12 +2348,13 @@
         <div class="guardian"><img alt="" src="${ENEMIES[id].image}"><div><b>${area}　${current?"現在地":locked?"未到達":"到達済み"}</b><br>W${end-9}〜${end} ・ ボスHP ${hpFor(end)}<br>${boss}　<span style="color:${tint}">${relic}の印${state.seals.includes(selected)?" ✓":""}</span></div></div>
         <button id="travel" ${locked?"disabled":""}>${current?"戦闘に戻る ・ W"+battle.wave:locked?"W"+(end-10)+"のボス討伐で解放":area+"に移動 ・ W"+dest}</button>
         <small>◆ 現在地　✓ 移動可能　／　最高 W${state.trail.peak}<br>移動前の敵HPは保存されます。主人公のHPと共鳴は共通です。</small>
-        <div class="row"><strong>刻印　${state.seals.length}/5　ATK +${state.seals.length*2}</strong><button id="mapTown">拠点</button><button id="jobsBtn">転職へ ›</button></div>`;
+        <div class="row"><strong>刻印　${state.seals.length}/5　ATK +${state.seals.length*2}</strong><button id="mapTown">拠点</button><button id="jobsBtn">転職へ ›</button></div><button id="mapGuide" style="width:100%;margin-top:8px">魔物図鑑　${state.hunts.seen.length} / 9</button>`;
         map.querySelectorAll("[data-land]").forEach(btn=>btn.onclick=()=>showAtlas(Number(btn.dataset.land),lap));
         $("travel").onclick=()=>travel(target);
         $("backLap").onclick=()=>showAtlas(selected,lap-1);
         $("nextLap").onclick=()=>showAtlas(Math.min(selected,top-(lap+1)*5),lap+1);
         $("atlasClose").onclick=()=>map.close();
+        $("mapGuide").onclick=()=>{map.close();openGuide()};
         $("mapTown").onclick=()=>{map.close();visitTown()};
         $("jobsBtn").onclick=()=>{map.close();page=0;document.querySelector('[data-tab="status"]').click()};
         if(!map.open)map.showModal();
@@ -2386,6 +2534,12 @@
         }
         state.atlasVersion=1;
         state.trail??={peak:battle.wave,kills:battle.wave-1,stops:{}};
+        if(!state.hunts){
+          state.hunts={seen:[],tally:fauna.map(()=>0)};
+          for(let w=1;w<=Math.min(50,state.trail.peak);w++)encounter(w);
+          state.seals.forEach(i=>encounter((i+1)*10));
+        }
+        encounter(battle.wave);
         if(state.combatVersion!==2){
           const oldMax=battle.wave===1?120:100+battle.wave*25;
           battle.enemyHp=Math.ceil(battle.enemyMaxHp*Math.min(1,battle.enemyHp/oldMax));
@@ -2514,7 +2668,8 @@
         const days=Math.max(1,1+(Date.parse(today)-Date.parse(state.started))/86400000);
         if(page===3)return starChart(box);
         if(page===2){
-          box.innerHTML=`<div class="panel rq"><strong>冒険記録　${days} 日目</strong><p>冒険開始　${state.started}<br>累計達成　${totalDone(state)} 回<br>活動日数　${activeDays(state).length} 日<br>最長連続　${streak(state).best} 日<br>完全習得　${masters().length} 個<br>討伐数　${state.trail.kills} 体<br>最高到達　Wave ${state.trail.peak}</p><strong>獲得した称号</strong><p>${titles().join("<br>")}</p></div>`;
+          box.innerHTML=`<div class="panel rq"><strong>冒険記録　${days} 日目</strong><p>冒険開始　${state.started}<br>累計達成　${totalDone(state)} 回<br>活動日数　${activeDays(state).length} 日<br>最長連続　${streak(state).best} 日<br>完全習得　${masters().length} 個<br>討伐数　${state.trail.kills} 体<br>最高到達　Wave ${state.trail.peak}</p><button id="recordGuide">魔物図鑑　${state.hunts.seen.length} / 9</button><strong>獲得した称号</strong><p>${titles().join("<br>")}</p></div>`;
+          $("recordGuide").onclick=()=>openGuide();
           return;
         }
         if(page===1)return;
@@ -2598,6 +2753,11 @@
         const {wave,heroHp,enemyHp,turn}=s.fight;
         check([wave,heroHp,enemyHp,turn].every(num)&&wave&&heroHp&&enemyHp&&enemyHp<=(s.combatVersion===2?(s.atlasVersion?hpFor(wave):normalHp(wave)):100+25*wave));
         if(s.combatVersion!==undefined)check(s.combatVersion===2 && num(s.charge)&&s.charge<3&&num(s.savedAt));
+        if(s.hunts!==undefined){
+          const {seen,tally}=s.hunts;
+          check(Array.isArray(seen)&&seen.every(i=>num(i)&&i<fauna.length)&&new Set(seen).size===seen.length);
+          check(Array.isArray(tally)&&tally.length===fauna.length&&tally.every(num));
+        }
         if(s.trail!==undefined){
           const {peak,kills,stops}=s.trail;
           check(num(peak)&&peak>=wave&&num(kills)&&kills>=peak-1&&obj(stops)&&!Array.isArray(stops));
@@ -2821,7 +2981,8 @@
         if (busy || document.hidden || away) return;
         rollover();
         if (!$("viewBattle").classList.contains("active")) return;
-        if($("town").open||$("atlas").open||Date.now()<holdUntil)return;
+        daylight();
+        if(document.querySelector("dialog[open]")||Date.now()<holdUntil)return;
         stepBattle();
         if (battle.wave !== state.fight?.wave || battle.turn%10===0) saveState();
       }, 1700);
