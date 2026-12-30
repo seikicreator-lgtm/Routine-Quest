@@ -854,11 +854,18 @@
 .boss #enemySprite{top:55px}
 @container(max-width:370px){.boss .hud-name{font-size:10px;gap:4px}.boss #atlasBtn{font-size:10px;padding:4px}}
 #heroImg,.portrait{position:relative}
-#heroImg{filter:drop-shadow(0 0 4px var(--aura)) drop-shadow(0 7px 4px #130b09)}
-#heroSprite .halo{scale:1.15;filter:drop-shadow(0 0 2px #271808) drop-shadow(0 0 2px currentColor)}
+#heroImg,#heroSprite #heroCanvas,.evolved .portrait{
+  filter:drop-shadow(0 0 1px var(--aura)) drop-shadow(0 0 var(--rim) var(--aura))
+         drop-shadow(0 0 var(--bloom) var(--mist)) drop-shadow(0 5px 4px #100916aa)
+}
+#atlas #travel{width:100%;min-height:42px;margin:8px 0 0;background:linear-gradient(#f8da8b,#c79848);color:#301b09;font-weight:bold}
+#atlas button:disabled{opacity:.65;cursor:default}
+#atlas #travel:disabled{background:#322416;color:#ffda90}
+#atlas .pager{display:flex;align-items:center;gap:6px}
+#atlas .pager button{min-width:34px}
+#atlas .terrain .locked b{background:#655947;color:#d3c1a1;border-color:#9f8a62}
 .battle-stage::before{background:linear-gradient(160deg,var(--land,#ffe7ba) 0%,transparent 65%),#2a1c1029;opacity:.6}
-.halo{position:absolute;width:100%;height:100%;inset:0;opacity:.8;filter:drop-shadow(0 0 4px currentColor);pointer-events:none}
-.evolved{position:relative;display:grid;place-items:center;margin:8px 0;background:radial-gradient(ellipse,#3f3028,transparent 70%)}
+.evolved{position:relative;display:grid;place-items:center;margin:12px 0}
 .jobGrid{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
 .jobGrid button[aria-pressed=true]{border-color:#ffdb82;box-shadow:inset 0 0 12px #ba773940}
 .jobGrid button:disabled{opacity:.75}
@@ -1262,7 +1269,10 @@
             showToast(message);
             holdUntil=Date.now()+3000;
           }
-          battle.enemyHp=battle.enemyMaxHp=hpFor(++battle.wave);
+          if(isBoss(battle.wave))enterRegion(region(battle.wave)+1);
+          else battle.enemyHp=battle.enemyMaxHp=hpFor(++battle.wave);
+          state.trail.kills++;
+          state.trail.peak=Math.max(state.trail.peak,battle.wave);
           battle.heroHp=Math.min(battle.heroMaxHp,battle.heroHp+20);
           kills++;
         }
@@ -2072,14 +2082,34 @@
         });
         return fresh;
       }
-      function halo(){
-        const f=form();
-        return `<svg class="halo" aria-hidden="true" viewBox="0 0 120 120" style="color:${jobs[state.job][2]}" stroke-width="1.6" fill="none" stroke="currentColor">
-          <circle cx="60" cy="60" r="49" stroke-dasharray="2 3"/>
-          ${f>=1?'<circle cx="60" cy="60" r="53"/><path d="M60 1L66 10 60 18 54 10Z" fill="currentColor"/>':''}
-          ${f>=2?'<path d="M60 7L106 86H14ZM60 113L106 34H14Z"/>':''}
-          ${f>=3?'<circle cx="60" cy="60" r="58" stroke-width="3" stroke-dasharray="1 5"/>':''}
-          </svg>`;
+      function auraStyle(){
+        const color=jobs[state.job][2],f=form();
+        return "--aura:"+color+";--rim:"+[1,2,2.6,3][f]+"px;--bloom:"+
+          [3,5,7,9][f]+"px;--mist:"+color+["66","99","bb","dd"][f];
+      }
+      const region=w=>Math.floor((w-1)/10);
+      // Only the active enemy lives in battle. Park the others by absolute region.
+      function enterRegion(index){
+        const saved=state.trail.stops[index];
+        battle.wave=saved?.wave??index*10+1;
+        battle.enemyMaxHp=hpFor(battle.wave);
+        battle.enemyHp=saved?.enemyHp??battle.enemyMaxHp;
+        delete state.trail.stops[index];
+      }
+      function travel(index){
+        if(busy||!Number.isSafeInteger(index)||index<0||index>region(state.trail.peak))return;
+        const from=region(battle.wave);
+        if(index!==from){
+          const {wave,enemyHp}=battle;
+          state.trail.stops[from]={wave,enemyHp};
+          enterRegion(index);
+          saveState();
+          renderBattle();
+          setBattleLog(lands[landAt(battle.wave)][0]+" に到着","Wave "+battle.wave);
+          holdUntil=Date.now()+2200;
+          cue("select");
+        }
+        $("atlas").close();
       }
       function field(){
         const w=battle.wave,land=lands[landAt(w)],boss=isBoss(w);
@@ -2089,20 +2119,21 @@
         $("atlasBtn").textContent="✧ "+land[0]+"  ›";
         const h=$("heroSprite"),key=state.job+"-"+form();
         if(h.dataset.form!==key){
-          h.dataset.form=key;h.querySelector(".halo")?.remove();
-          h.insertAdjacentHTML("afterbegin",halo());
-          h.style.setProperty("--aura",jobs[state.job][2]);
+          h.dataset.form=key;
+          h.style.cssText=auraStyle();
         }
         const enemy=ENEMIES[boss?land[2]:(w-1)%ENEMIES.length];
         $("enemyName").textContent=boss?"BOSS "+land[1]:enemy.name;
         displaySprite("enemy",enemy);
       }
-      function showAtlas(selected=landAt(battle.wave)){
-        const w=battle.wave,here=landAt(w),base=50*Math.floor((w-1)/50);
+      function showAtlas(selected=landAt(battle.wave),lap=Math.floor((battle.wave-1)/50)){
+        const base=lap*50,here=region(battle.wave),top=region(state.trail.peak);
+        const target=lap*5+selected,locked=target>top,current=target===here;
+        const dest=state.trail.stops[target]?.wave??target*10+1;
         const spots=[[22,83],[65,69],[32,50],[72,32],[37,14]];
         const [area,boss,id,tint,relic]=lands[selected],end=base+(selected+1)*10;
         const map=$("atlas");
-        map.innerHTML=`<div class="row"><strong>冒険地図　${base/50+1}周目</strong><button id="atlasClose" aria-label="地図を閉じる">×</button></div>
+        map.innerHTML=`<div class="row"><strong>冒険地図</strong><div class="pager"><button id="backLap" aria-label="前の周" ${lap===0?"disabled":""}>‹</button>${lap+1}周目<button id="nextLap" aria-label="次の周" ${(lap+1)*5>top?"disabled":""}>›</button></div><button id="atlasClose" aria-label="地図を閉じる">×</button></div>
         <div class="terrain">
         <svg viewBox="0 0 300 300" aria-hidden="true">
         <defs><pattern id="ridge" width="31" height="25" patternUnits="userSpaceOnUse"><path d="M1 23L12 4 23 23M8 13L13 11 16 15M15 10L26 23" fill="none" stroke="#543516" stroke-width="1.3"/></pattern></defs>
@@ -2110,20 +2141,24 @@
         <path stroke="#577378" stroke-width="7" opacity=".46" fill="none" d="M0 93Q156 80 147 142T300 242"/>
         <path d="M66 249C126 236 176 270 195 207S50 210 96 150S244 158 216 96S110 117 111 42" fill="none" stroke="#613716" stroke-width="3" stroke-dasharray="4 4"/>
         <g transform="translate(251 263)" fill="#66421d"><circle r="20" fill="none" stroke="#66421d"/><path d="M0 -28L4 -4 24 0 4 4 0 22 -4 4 -24 0 -4 -4Z"/></g></svg>
-        ${spots.map(([x,y],i)=>`<button data-land="${i}" aria-pressed="${i===selected}" style="left:${x}%;top:${y}%"><b>${i<here?"✓":i===here?"◆":i+1}</b><span>${lands[i][0]}</span></button>`).join("")}</div>
-        <div class="guardian"><img alt="" src="${ENEMIES[id].image}"><div><b>${area}　${selected===here?"現在地":selected<here?"踏破":"未到達"}</b><br>W${end-9}〜${end} ・ ボスHP ${hpFor(end)}<br>${boss}　<span style="color:${tint}">${relic}の印${state.seals.includes(selected)?" ✓":""}</span></div></div>
-        <small>10 Waveごとにボスが出現。初めて手にした印は1種類につきATK +2。50 Waveで次の周へ。</small>
+        ${spots.map(([x,y],i)=>`<button class="${lap*5+i>top?'locked':''}" data-land="${i}" aria-pressed="${i===selected}" style="left:${x}%;top:${y}%"><b>${lap*5+i===here?"◆":lap*5+i<=top?"✓":i+1}</b><span>${lands[i][0]}</span></button>`).join("")}</div>
+        <div class="guardian"><img alt="" src="${ENEMIES[id].image}"><div><b>${area}　${current?"現在地":locked?"未到達":"到達済み"}</b><br>W${end-9}〜${end} ・ ボスHP ${hpFor(end)}<br>${boss}　<span style="color:${tint}">${relic}の印${state.seals.includes(selected)?" ✓":""}</span></div></div>
+        <button id="travel" ${locked?"disabled":""}>${current?"戦闘に戻る ・ W"+battle.wave:locked?"W"+(end-10)+"のボス討伐で解放":area+"に移動 ・ W"+dest}</button>
+        <small>◆ 現在地　✓ 移動可能　／　最高 W${state.trail.peak}<br>移動前の敵HPは保存されます。主人公のHPと共鳴は共通です。</small>
         <div class="row"><strong>刻印　${state.seals.length}/5　ATK +${state.seals.length*2}</strong><button id="jobsBtn">転職へ ›</button></div>`;
-        map.querySelectorAll("[data-land]").forEach(btn=>btn.onclick=()=>showAtlas(Number(btn.dataset.land)));
+        map.querySelectorAll("[data-land]").forEach(btn=>btn.onclick=()=>showAtlas(Number(btn.dataset.land),lap));
+        $("travel").onclick=()=>travel(target);
+        $("backLap").onclick=()=>showAtlas(selected,lap-1);
+        $("nextLap").onclick=()=>showAtlas(Math.min(selected,top-(lap+1)*5),lap+1);
         $("atlasClose").onclick=()=>map.close();
         $("jobsBtn").onclick=()=>{map.close();page=0;document.querySelector('[data-tab="status"]').click()};
         if(!map.open)map.showModal();
       }
-      $("atlasBtn").onclick=()=>showAtlas();
+      $("atlasBtn").onclick=()=>{if(Date.now()>=roarUntil)showAtlas()};
       function jobPanel(){
         const f=form();
         return `<div class="panel rq"><strong>職業　${jobs[state.job][0]} ・ ${forms[f]}</strong>
-        <small>${f===3?"最終形態":"Lv."+thresholds[f+1]+"で「"+forms[f+1]+"」の光輪に進化"}　／　転職は自由</small>
+        <small>${f===3?"最終形態":"Lv."+thresholds[f+1]+"で「"+forms[f+1]+"」のオーラに進化"}　／　転職は自由</small>
         <div class="jobGrid">${jobs.map(([name,desc,c,group],i)=>{
           const open=state.jobs.includes(i);
           return `<button data-job="${i}" aria-pressed="${state.job===i}" ${open?"":"disabled"}><b style="color:${c}">${state.job===i?"◆ ":""}${name}</b><small>${desc}</small>${open?"":'<small>'+group.map(j=>traits[j].slice(0,3)).join("/")+' のどれかで3回</small>'}</button>`;
@@ -2151,6 +2186,7 @@
           state.fight=snapshot();
         }
         state.atlasVersion=1;
+        state.trail??={peak:battle.wave,kills:battle.wave-1,stops:{}};
         if(state.combatVersion!==2){
           const oldMax=battle.wave===1?120:100+battle.wave*25;
           battle.enemyHp=Math.ceil(battle.enemyMaxHp*Math.min(1,battle.enemyHp/oldMax));
@@ -2200,7 +2236,7 @@
         presentSkill(h,hit,blast,kills);
         const lines=[h.title+" 発動！  +"+gain+" EXP"];
         if(freshJobs.length)lines.push("転職解放　"+freshJobs.join("・"));
-        if(thresholds.some(t=>before<t&&after>=t))lines.push("光輪進化　"+forms[form()]);
+        if(thresholds.some(t=>before<t&&after>=t))lines.push("オーラ進化　"+forms[form()]);
         if(all)lines.push("本日全達成！");
         if(ultimate)lines.push("共鳴！ 竜の咆哮　"+blast+" ダメージ");
         if(up)lines.push(n===50?"虹の結晶　★ 完全習得！":gemNames[rank(n)]+" に進化　Rank "+letters[rank(n)]);
@@ -2266,13 +2302,13 @@
         const days=Math.max(1,1+(Date.parse(today)-Date.parse(state.started))/86400000);
         if(page===3)return starChart(box);
         if(page===2){
-          box.innerHTML=`<div class="panel rq"><strong>冒険記録　${days} 日目</strong><p>冒険開始　${state.started}<br>累計達成　${totalDone(state)} 回<br>活動日数　${activeDays(state).length} 日<br>最長連続　${streak(state).best} 日<br>完全習得　${masters().length} 個<br>討伐数　${battle.wave-1} 体<br>最高到達　Wave ${battle.wave}</p><strong>獲得した称号</strong><p>${titles().join("<br>")}</p></div>`;
+          box.innerHTML=`<div class="panel rq"><strong>冒険記録　${days} 日目</strong><p>冒険開始　${state.started}<br>累計達成　${totalDone(state)} 回<br>活動日数　${activeDays(state).length} 日<br>最長連続　${streak(state).best} 日<br>完全習得　${masters().length} 個<br>討伐数　${state.trail.kills} 体<br>最高到達　Wave ${state.trail.peak}</p><strong>獲得した称号</strong><p>${titles().join("<br>")}</p></div>`;
           return;
         }
         if(page===1)return;
         box.innerHTML=`<div class="panel rq">
           <div class="row"><strong>${escapeHtml(state.name)}</strong>Lv.${lv}</div>
-          <small>${state.title}　冒険 ${days} 日目</small><div class="evolved">${halo()}<img class="portrait" alt="主人公"></div>
+          <small>${state.title}　冒険 ${days} 日目</small><div class="evolved" style="${auraStyle()}"><img class="portrait" alt="主人公"></div>
           HP　${battle.heroHp} / ${p.maxHp}<progress max="${p.maxHp}" value="${battle.heroHp}"></progress>
           EXP　${lv===99?"MAX":xp+" / "+next}<progress max="${next}" value="${lv===99?next:xp}"></progress>
           ATK ${p.atk}　DEF ${p.def}</div>
@@ -2348,6 +2384,13 @@
         const {wave,heroHp,enemyHp,turn}=s.fight;
         check([wave,heroHp,enemyHp,turn].every(num)&&wave&&heroHp&&enemyHp&&enemyHp<=(s.combatVersion===2?(s.atlasVersion?hpFor(wave):normalHp(wave)):100+25*wave));
         if(s.combatVersion!==undefined)check(s.combatVersion===2 && num(s.charge)&&s.charge<3&&num(s.savedAt));
+        if(s.trail!==undefined){
+          const {peak,kills,stops}=s.trail;
+          check(num(peak)&&peak>=wave&&num(kills)&&kills>=peak-1&&obj(stops)&&!Array.isArray(stops));
+          for(const [key,x] of Object.entries(stops)){
+            check(obj(x)&&num(x.wave)&&x.wave>0&&x.wave<=peak&&String(region(x.wave))===key&&region(x.wave)!==region(wave)&&num(x.enemyHp)&&x.enemyHp>0&&x.enemyHp<=hpFor(x.wave));
+          }
+        }
         if(s.atlasVersion!==undefined){
           const valid=(list,n)=>Array.isArray(list)&&new Set(list).size===list.length&&list.every(i=>num(i)&&i<n);
           check(s.atlasVersion===1&&valid(s.jobs,jobs.length)&&s.jobs.includes(0)&&s.jobs.includes(s.job)&&valid(s.seals,lands.length));
