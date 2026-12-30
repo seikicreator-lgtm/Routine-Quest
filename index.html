@@ -805,15 +805,12 @@
 #battleLog>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #battleLog .sub{margin:0;font-size:11px}
 #commands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:4px;border:1px solid var(--brass);border-radius:4px;background:#170f0a;flex:none;max-height:150px;overflow:auto}
-#commands button,#resonance{font:inherit;font-size:14px;display:flex;align-items:center;gap:7px;padding:0 9px;height:44px;background:linear-gradient(#392719,#24170e);border:1px solid #826235;border-radius:3px;color:#fff0d2;min-width:0}
+#commands button{font:inherit;font-size:14px;display:flex;align-items:center;gap:7px;padding:0 9px;height:44px;background:linear-gradient(#392719,#24170e);border:1px solid #826235;border-radius:3px;color:#fff0d2;min-width:0}
 #commands button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #commands button:active{background:#624628}
 #commands button:disabled{color:#ac9b80;border-color:#483725;background:#211810}
 #commands b{color:var(--tone);font-size:16px;text-shadow:0 0 7px var(--tone)}
 #commands button:disabled b{color:#9ccbb8;text-shadow:none}
-#resonance{justify-content:center;background:#170f0a;color:#eacf88;font-size:12px;border-color:#553e20}
-#resonance i{font-style:normal;color:#826743;letter-spacing:2px}
-#resonance .lit{color:#ffe197;text-shadow:0 0 8px #ff9122}
 #impact{position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;color:#ffe7a4;font-size:26px;font-weight:bold;text-shadow:0 2px 3px black,0 0 10px #8b4100}
 #impact strong{position:absolute;top:28%;right:16%;font:bold 34px Georgia;color:#fff6d8;-webkit-text-stroke:1px #593412;animation:lift .85s both}
 #impact::before{content:"";position:absolute;right:1%;top:30%;width:64%;height:5px;background:white;border-radius:100%;box-shadow:0 0 9px 4px var(--tone),0 0 30px 6px var(--tone);animation:cut .4s both}
@@ -1172,11 +1169,49 @@
 #board .bars{margin-top:7px;height:12px;background:linear-gradient(#a58460,#a58460) left top/var(--old) 4px no-repeat,linear-gradient(#73cbb4,#73cbb4) left bottom/var(--new) 5px no-repeat}
 #town [data-place].built span{color:#fff1ad;border:1px solid #f5bd5d}
 #town #reinforce{font-size:13px;margin-bottom:0}
+</style><style>#battleLog{height:42px;display:grid;grid-template-rows:17px 15px;grid-template-columns:minmax(0,1fr);gap:0;padding:3px 8px;align-items:stretch;font-size:13px}
+#battleLog>div{line-height:16px;text-overflow:clip;overflow-x:auto;scrollbar-width:none}
+#commands{overflow:hidden;padding:3px}
+#commands button{height:40px;padding:0 6px;gap:4px;line-height:1.14}
+#commands button>span{min-width:0;max-height:33px;white-space:normal;overflow-wrap:anywhere;overflow:auto;text-overflow:clip;text-align:left;scrollbar-width:none}
+#commands .jewel{width:17px;height:19px}
+#commands button.advantage:after{content:'✦';font-size:12px;color:#ffda72}
+#commands button.emptySlot{font-size:12px;justify-content:center;background:#21150f;border:1px dashed #765737;color:#c4a779}
+#chargeBar{display:flex;align-items:center;gap:4px;color:#f9d284;font:10px sans-serif;margin:3px 0 0}
+#chargeBar i{height:6px;background:#503621;flex:1;position:relative}
+#chargeFill{display:block;height:100%;background:linear-gradient(#fff2a6,#ef9c27);width:0;transition:width .3s}
+#chargeBar i:after{content:"";position:absolute;inset:0 33.33%;border-inline:1px solid #351d08}
+#chargeBar.ready i{box-shadow:0 0 8px #ffd561}
+#chargeBar.ready #chargeFill{background:#fff2a1}
+#editKit,#todayKit,#kitEditor button,#kitEditor select{font:inherit;font-size:13px;color:#f8dda4;background:linear-gradient(#402e20,#251710);border:1px solid #936f42;border-radius:4px;min-height:40px;cursor:pointer;padding:5px}
+#kitEditor{width:min(96vw,425px);max-height:92dvh;color:#f8dda4;background:linear-gradient(145deg,#332116,#170f0b);border:3px double #b78a53;border-radius:8px;padding:13px;overflow:auto}
+#kitEditor::backdrop{background:#0a0605cd}
+#kitEditor header{display:flex;align-items:center;justify-content:space-between}
+#kitEditor #exitKit{width:40px;font-size:19px}
+#kitEditor small{display:block;line-height:1.6;font-size:11px;color:#d7bea3}
+.kitTabs,.kitActions,.kitList,.kitGrid{display:flex;gap:4px;margin:9px 0}
+.kitActions>*,.kitTabs button{flex:1;min-width:0}
+#kitEditor .kitTabs button{padding:1px;font-size:12px}
+#kitEditor .kitTabs button:first-child{flex:1.5}
+#kitEditor button[aria-pressed=true],#editKit{color:#2a180d;background:#e8c779}
+#kitEditor button:disabled{opacity:.46}
+#kitEditor option{background:#26170e}
+.kitGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.kitList{flex-direction:column}
+.kitGrid button,.kitList button{display:flex;align-items:center;gap:4px;text-align:left;overflow-wrap:anywhere}
+#kitEditor .kitGrid button{min-height:52px}
+.kitList small{margin-left:auto;flex:none}
+#kitEditor .jewel{width:19px;height:21px}
+#kitEditor i{font:italic 12px Georgia;opacity:.75}
+#commands button>span{text-wrap:balance}
+#battleLog .sub{line-height:15px}
+#kitEditor .kitTabs button:first-child{border-color:#ebcb88}
+#agenda .panel{overflow-wrap:anywhere}
 </style></head>
 <body>
   <dialog id="supply" aria-label="旅の道具袋"></dialog>
   <dialog id="journal" aria-label="冒険日誌"></dialog>
-  <dialog id="board" aria-label="冒険者ギルド"></dialog><dialog id="guide" aria-label="魔物図鑑"></dialog>
+  <dialog id="kitEditor" aria-label="スキル装備編成"></dialog><dialog id="board" aria-label="冒険者ギルド"></dialog><dialog id="guide" aria-label="魔物図鑑"></dialog>
   <dialog id="awayBook" aria-label="留守中の冒険"></dialog>
   <dialog id="town" aria-label="拠点"></dialog>
   <dialog id="gearBook" aria-label="装備図鑑"></dialog>
@@ -1205,6 +1240,7 @@
               <span id="heroHpText">100/100</span>
             </div>
             <div class="hp-bar"><div class="hp-fill hero" id="heroHpFill"></div></div>
+            <div id="chargeBar" role="progressbar" aria-label="共鳴" aria-valuemin="0" aria-valuemax="3">共鳴<i><b id="chargeFill"></b></i><span id="chargeText">0/3</span></div>
             <div class="hud-stats">
               <span id="statAtk">ATK 10</span>
               <span id="statDef">DEF 5</span>
@@ -1236,7 +1272,7 @@
       </section>
       <!-- 2. スキル（ルーティン）画面 -->
       <section class="view" id="viewQuest">
-        <div class="panel" id="slots"></div>
+        <div class="panel"><div id="slots"></div><div class="kitActions"><button id="editKit">曜日別の装備編成</button><button id="todayKit">今日だけ変更</button></div></div>
         <div class="mode-switch">
           <button type="button" class="mode-btn" data-mode="normal">通常</button>
           <button type="button" class="mode-btn" data-mode="holiday">休日</button>
@@ -1447,6 +1483,7 @@
 
   <script>
     (() => {
+      const $ = id=>document.getElementById(id);
       const STORAGE_KEY = "routine_quest_data_v1";
       const SLEEP_STEPS = [4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0];
       const ENEMIES = [
@@ -1543,8 +1580,8 @@
       function calcParams() {
         const v=stats(),buff=activeBonds();
         const log = getTodayLog();
-        const equipped = state.habits.length;
-        const done = due().filter(h=>log.completedHabitIds.includes(h.id)).length;
+        const equipped = due().length;
+        const done = Math.min(4,log.completedHabitIds.length);
         const sleepBonus = log.sleep ? Math.max(0, Math.round((log.sleep - 4) * 3)) : 0;
         const moodBonus = log.mood ? log.mood * 2 : 0;
         return {
@@ -1572,12 +1609,12 @@
 
       function setBattleLog(main, sub = "") {
         const el = document.getElementById("battleLog");
-        el.innerHTML = `<div>${main}</div>${sub ? `<div class="sub">${sub}</div>` : ""}`;
+        el.innerHTML = `<div>${main}</div>${sub ? `<div class="sub">${sub}</div>` : ""}`;fitBattle();
       }
 
       const tones=["#83ddb3","#ff906b","#8ecfff","#cca0ff","#71e6ef","#fff4d8","#ffce5d"];
 
-      let holdUntil=0, roarUntil=0, rewardTimer;
+      let holdUntil=0, roarUntil=0, rewardTimer, gaugeFull=false;
       // Split a fixed damage budget across living targets. Reassign overkill
       // before moving to another wave, keeping the selected target when alive.
       function sweepPack(amount){
@@ -1610,11 +1647,14 @@
       const affinities=[1,5,3,0,4,1,3,0,5,2,4,5,2,6,0,4,5,3,1,2,5,6,4,1,3,6,2,0,6,4];
       const weakTag=id=>traits[affinities[id]].slice(0,3);
       function markSkills(){
+        let changed=false;
         document.querySelectorAll("#commands [data-trait]").forEach(b=>{
           const weak=!b.disabled&&Number(b.dataset.trait)===affinities[targetId()];
+          changed ||= b.classList.contains("advantage")!==weak;
           b.classList.toggle("advantage",weak);
-          b.title=b.dataset.tip+(weak?" ・ 弱点攻撃 +20%":"");
+          b.title=b.dataset.tip+(weak?" ・ 弱点攻撃 +20%":"");b.setAttribute("aria-label",b.title);
         });
+        if(changed)fitBattle();
       }
       const localIds=a=>[residents[a],...Array.from({length:4},(_,j)=>10+4*a+j),4+a];
       const cleared=a=>localIds(a).filter(id=>state.hunts.tally[id]>0).length;
@@ -1673,37 +1713,109 @@
         holdUntil=Date.now()+4800;
         showAway(minutes,hits,amount,before,oldHp,previous,priorSeals,lootSummary(beforeLoot));
       }
+      const slotSteps=[[1,5],[5,6],[10,7],[15,8],[20,9],[30,10],[40,12],[50,15]];
+      function capacity(){
+        const lv=level().lv;
+        return Math.max(state.kit.floor,slotSteps.filter(([min])=>lv>=min).pop()[1]);
+      }
+      function autoSlots(day){
+        const list=state.habits.filter(h=>h.days.includes(day)).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+        return Array.from({length:4},(_,i)=>list[i]?.id??null);
+      }
+      const findSkill=id=>state.habits.find(h=>h.id===id);
+      function equippedIds(key=getDateKey()){
+        const k=state.kit,d=localDay(key).getDay();
+        return k.once?.date===key?k.once.slots:k.week[d]??autoSlots(d);
+      }
+      const due=()=>equippedIds().map(findSkill).filter(Boolean);
+      function editKit(day=null,index=null){
+        const d=$("kitEditor"),date=getDateKey(),current=new Date().getDay(),k=state.kit;
+        const once=day===null,weekday=once?current:day,override=k.once?.date===date;
+        const manual=once?override:k.week[day]!==null;
+        const slots=(once?equippedIds():k.week[day]??autoSlots(day)).slice();
+        const next=slots.indexOf(null),selected=index??(next<0?0:next);
+        const done=getTodayLog().completedHabitIds;
+        const label=h=>h?jewel(rank(count(h)))+'<span>'+escapeHtml(h.title)+(once&&done.includes(h.id)?" ✓":"")+'</span>':"<span>＋ 空き</span>";
+        const reserve=state.habits.filter(h=>!slots.includes(h.id));
+        d.innerHTML=`<header><strong>スキル装備編成</strong><button id="exitKit" aria-label="閉じる">×</button></header>
+        <div class="kitTabs">${[..."今"+week].map((w,i)=>`<button data-week="${i-1}" aria-pressed="${i===0?once:i-1===day}">${i?w:"今日"}</button>`).join("")}</div>
+        <header><b>${once?"今日だけ":week[day]+"曜日 ・ 毎週"}</b><small>${manual?"手動編成":once?"曜日に連動":"自動編成"}　・　自動保存</small></header>
+        <small>${once?"今日の変更は明日には残りません。":override&&weekday===current?"今日は「今日だけ」の設定が優先されています。":"手動編成はスキルの繰り返し設定より優先されます。"}</small>
+        <div class="kitGrid">${slots.map((id,i)=>`<button data-pos="${i}" aria-pressed="${i===selected}"><i>${i+1}</i>${label(findSkill(id))}</button>`).join("")}</div>
+        <div class="kitActions"><button id="removeSlot" ${slots[selected]?"":"disabled"}>枠${selected+1}を外す</button><button id="resetKit">${once?"曜日設定に戻す":"自動編成に戻す"}</button></div>
+        <b>控え　${reserve.length} 件</b><small>枠を選んで控えをタップ。装備中のスキルは矢印で入れ替えられます。</small>
+        <div class="kitList">${reserve.map((h,i)=>`<button data-reserve="${i}">${label(h)}<small>${h.days.includes(weekday)?"予定あり":"予定外"}　→ ${selected+1}</small></button>`).join("")||"<small>控えはありません。</small>"}</div>
+        <div class="kitActions">${slots.map((id,i)=>i===selected?"":`<button data-swap="${i}" ${!id&&!slots[selected]?"disabled":""}>${selected+1} ⇄ ${i+1}</button>`).join("")}</div>
+        <div class="kitActions"><select id="copyDay" aria-label="コピー先">${[...week].map((w,i)=>i===day?"":`<option value="${i}">${w}曜日</option>`).join("")}</select><button id="copyKit">この編成を複製</button></div>
+        <small>自動編成は予定時刻順に4つまで。達成しても控えとの自動交代はありません。</small>`;
+        function update(change,target=day,pos=selected){
+          if(date!==getDateKey()){rollover();return editKit()}
+          const old=JSON.stringify(k);
+          change();
+          if(!saveState()){state.kit=JSON.parse(old);d.close();return}
+          renderQuest();renderBattle();cue("select");editKit(target,pos);
+        }
+        function commit(pos){
+          update(()=>{if(once)k.once={date,slots};else k.week[day]=slots},day,pos);
+        }
+        d.onclick=e=>{
+          const btn=e.target.closest("button");if(!btn||btn.disabled||busy)return;
+          const {week:w,pos,reserve:r,swap}=btn.dataset;
+          if(btn.id==="exitKit")return d.close();
+          if(w!=null)return editKit(w==="-1"?null:Number(w));
+          if(pos!=null)return editKit(day,Number(pos));
+          if(r!=null){slots[selected]=reserve[r].id;return commit(selected)}
+          if(swap!=null){[slots[selected],slots[swap]]=[slots[swap],slots[selected]];return commit(Number(swap))}
+          if(btn.id==="removeSlot"){slots[selected]=null;return commit(selected)}
+          if(btn.id==="resetKit")return update(()=>{if(once)k.once=null;else k.week[day]=null});
+          if(btn.id==="copyKit"){
+            const to=Number($("copyDay").value);
+            if(confirm(week[to]+"曜日の編成をこの4枠で上書きしますか？"))update(()=>k.week[to]=slots,to);
+          }
+        };
+        if(!d.open)d.showModal();
+        if(index===null)d.scrollTop=0;
+      }
+      $("editKit").onclick=()=>editKit(new Date().getDay());
+      $("todayKit").onclick=()=>editKit();
+      function updateGauge(full=false){
+        const n=full?3:state.charge;
+        $("chargeFill").style.width=n*100/3+"%";
+        $("chargeText").textContent=n+"/3";
+        $("chargeBar").classList.toggle("ready",full);
+        $("chargeBar").setAttribute("aria-valuenow",n);
+      }
+      function fitBattle(){
+        if(!$("viewBattle").classList.contains("active"))return;
+        for(const el of document.querySelectorAll("#commands button>span,#battleLog>div")){
+          el.style.fontSize="";
+          let size=parseFloat(getComputedStyle(el).fontSize);
+          while((el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)&&size>10)
+            el.style.fontSize=--size+"px";
+        }
+      }
+      new ResizeObserver(fitBattle).observe($("commands"));
       function commands(){
         const box=$("commands"),done=getTodayLog().completedHabitIds;
-        const list=due().sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
-        const scroll=box.scrollTop;
         box.replaceChildren();
-        for(const h of list){
-          const btn=document.createElement("button");
-          btn.disabled=done.includes(h.id);
-          btn.style.setProperty("--tone",tones[h.trait]);
-          btn.innerHTML=jewel(rank(count(h)))+"<span>"+escapeHtml(h.title)+"</span>";
-          btn.title=h.title+(btn.disabled?"（達成済み）":" を達成して攻撃");
-          btn.onclick=()=>{rollover();complete(h)};
-          btn.dataset.trait=h.trait;btn.dataset.tip=btn.title;
+        equippedIds().forEach((id,i)=>{
+          const h=findSkill(id),btn=document.createElement("button");
+          if(!h){
+            const create=!state.habits.length&&i===0;
+            btn.className="emptySlot";
+            btn.textContent=create?"＋ スキルを作成":"＋ 装備する";
+            btn.onclick=()=>create?openModal():editKit(null,i);
+          }else{
+            btn.disabled=done.includes(h.id);
+            btn.style.setProperty("--tone",tones[h.trait]);
+            btn.innerHTML=jewel(rank(count(h)))+"<span>"+escapeHtml(h.title)+"</span>";
+            btn.dataset.tip=h.title+(btn.disabled?"（達成済み）":" を達成して攻撃");
+            btn.dataset.trait=h.trait;
+            btn.onclick=()=>{rollover();if(btn.isConnected)complete(h)};
+          }
           box.append(btn);
-        }
-        markSkills();
-        if(!list.length){
-          const btn=document.createElement("button");
-          btn.textContent=state.habits.length?"休息日・予定を見る":"＋ スキルを作成";
-          btn.onclick=()=>{
-            if(!state.habits.length)openModal();
-            else document.querySelector('[data-tab="plan"]').click();
-          };
-          box.append(btn);
-        }
-        const meter=document.createElement("div");
-        meter.id="resonance";
-        meter.innerHTML='共鳴 <span>'+[1,2,3].map(i=>'<i class="'+(state.charge>=i?'lit':'')+'">'+(state.charge>=i?'◆':'◇')+'</i>').join("")+'</span> '+state.charge+'/3';
-        if(list.length>3)box.insertBefore(meter,box.children[3]);
-        else box.append(meter);
-        box.scrollTop=scroll;
+        });
+        markSkills();updateGauge(gaugeFull);fitBattle();
       }
       function presentSkill(h,hit,blast,kills,aim,marks,weak){
         const stage=document.querySelector(".battle-stage");
@@ -1749,7 +1861,7 @@
         impact(hit,false);
         if(blast)setTimeout(()=>{
           renderBattle();
-          impact(blast,true);
+          gaugeFull=false;impact(blast,true);updateGauge();
           setBattleLog(finish()+"！ "+blast+" ダメージ",kills?kills+"体討伐":"共鳴解放");
         },820);
       }
@@ -2049,7 +2161,7 @@
             const h = state.habits.find(x => x.id === id);
             return { ...h, order: i };
           });
-          saveState();
+          saveState();renderExtra();
           showToast("順番を保存しました");
         };
 
@@ -2257,13 +2369,13 @@
         document.getElementById("habitForm").addEventListener("submit", (e) => {
           e.preventDefault();
           const id = document.getElementById("habitId").value;
-          if(!id && training()>=capacity()) return alert("育成枠がいっぱいです。50回達成すると枠が空きます。");
+          if(!id && training()>=capacity()) return alert("所持枠がいっぱいです。レベルアップやスキルの完全習得で増やせます。");
           if(!$("habitTitle").value.trim()) return alert("名前を入力してください");
           const days = $("cycle").value==="custom"?dayChecks.map((x,i)=>x.checked?i:"").join(""):$("cycle").value;
           if(!days && $("cycle").value) return alert("曜日を選んでください");
           const data = {
             days, time:$("clock").value, trait:Number($("trait").value),
-            id: id || `h_${Date.now()}`,
+            id: id || `h_${Date.now()}_${globalThis.crypto?.randomUUID?.()??Math.random().toString(36).slice(2)}`,
             title: document.getElementById("habitTitle").value.trim(),
             trigger: document.getElementById("habitTrigger").value.trim(),
             modes: {
@@ -2305,6 +2417,9 @@
           if(count(removed)>=50) state.mastered.push(removed);
           else state.retired[removed.trait]+=count(removed);
           state.habits = state.habits.filter(h => h.id !== id);
+          for(const row of [...state.kit.week,state.kit.once?.slots]){
+            if(row?.includes(id))row[row.indexOf(id)]=null;
+          }
           saveState();
           closeModal();
           renderQuest();
@@ -2370,7 +2485,7 @@
         });
       }
 
-      const $ = id=>document.getElementById(id);
+
       const traits=["VIT 体力","STR 筋力","DEF 防御","INT 知力","AGI 素早さ","MND 精神","LUK 運"];
       const ranks=[0,1,3,7,14,30,50], letters="FEDCBAS";
       const week="日月火水木金土";
@@ -2491,9 +2606,9 @@
       }
       const rank=n=>ranks.filter(r=>r<=n).length-1;
       const masters=(s=state)=>s.mastered.concat(s.habits.filter(h=>count(h,s)>=50));
-      const capacity=()=>3+[1,3,5].filter(n=>masters().length>=n).length;
+      
       const training=()=>state.habits.filter(h=>count(h)<50).length;
-      const due=()=>state.habits.filter(h=>h.days.includes(new Date().getDay()));
+      
       const totalDone=s=>Object.values(s.dailyLogs).reduce((n,l)=>n+l.completedHabitIds.length,0);
       function level(s=state){
         let lv=1,xp=s.xp;
@@ -3260,6 +3375,9 @@
         state.started??=[today,...Object.keys(state.dailyLogs)].sort()[0];
         state.points??=traits.map(()=>0);
         state.mastered??=[];
+        state.kit??={week:Array(7).fill(null),once:null,floor:Math.max(5,training(),3+[1,3,5].filter(n=>masters().length>=n).length)};
+        if(state.kit.once?.date!==getDateKey())state.kit.once=null;
+
         state.habits.forEach(h=>{h.trigger??="";h.woop??={};h.modes??={};h.days??="0123456";h.time??="";h.trait??=0});
         state.xp??=totalDone(state)*10+state.habits.reduce((a,h)=>a+rank(count(h))*50+(count(h)>=50?300:0),0);
         state.title??=titles()[0];
@@ -3308,7 +3426,8 @@
       }
       function rollover(){
         if(today===getDateKey()) return;
-        today=getDateKey(); offset=0;
+        today=getDateKey(); offset=0;state.kit.once=null;
+        if($("kitEditor").open)editKit();
         if($("board").open)board(Number($("board").querySelector('[data-panel][aria-pressed=true]').dataset.panel),state.frontier.active??landAt(battle.wave));
         renderQuest();renderStatus();
       }
@@ -3353,7 +3472,7 @@
         let kills=damage(hit);
         // Save both hits together, but display the second HP change with the roar.
         const staged=ultimate && $("viewBattle").classList.contains("active");
-        if(staged){renderBattle();roarUntil=Date.now()+1900}
+        if(staged){gaugeFull=true;renderBattle();roarUntil=Date.now()+1900}
         const sweep=ultimate?sweepPack(blast):{kills:0,marks:[]};
         kills+=sweep.kills;
         const freshJobs=learnJobs();
@@ -3590,11 +3709,13 @@
         const day=new Date();
         day.setDate(day.getDate()+offset);
         const key=getDateKey(day);
-        const list=state.habits.filter(h=>h.days.includes(day.getDay())).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+        const list=equippedIds(key).map(findSkill).filter(Boolean);
+        const waiting=state.habits.filter(h=>h.days.includes(day.getDay())&&!list.includes(h));
         const done=h=>!!state.dailyLogs[key]?.completedHabitIds.includes(h.id);
         const num=list.filter(done).length;
-        const slots="育成中 "+training()+" / "+capacity()+" 枠　完全習得 "+masters().length;
-        $("slots").innerHTML=slots+'<small>累計50回で永久習得。習得数 1・3・5 で枠が増えます。</small>';
+        const slots="所持 "+training()+" / "+capacity()+"　装備 "+due().length+" / 4　習得 "+masters().length;
+        const unlock=slotSteps.find(([,n])=>n>capacity());
+        $("slots").innerHTML=slots+'<small>50回で永久習得し、所持枠が空きます。'+(unlock?" 次はLv."+unlock[0]+"で"+unlock[1]+"枠。":"")+'</small>';
         $("agenda").innerHTML=`<div class="panel rq"><strong>${key}（${week[day.getDay()]}）</strong>　${offset?list.length+" 件":num+" / "+list.length+" 達成"}
           <div class="row">${Array.from({length:7},(_,i)=>{
             const d=new Date();d.setDate(d.getDate()+i);
@@ -3602,6 +3723,7 @@
           }).join("")}</div>
           <progress ${offset?"hidden":""} value="${num}" max="${list.length||1}"></progress>
           <small>${offset?"変更は繰り返し予定に反映されます。":"時間を過ぎても今日中なら達成できます。"}</small></div>`+
+          (waiting.length?`<div class="panel rq"><small>控え ・ ${waiting.map(h=>escapeHtml(h.title)).join("、")}</small><button id="pickBench">${offset?"曜日の編成を変更":"今日だけ入れ替える"}</button></div>`:"")+
           list.map((h,i)=>`<div class="panel rq"><div class="row"><strong>${h.time||"いつでも"}　${escapeHtml(h.title)}</strong>${done(h)?"✓":""}</div>
           ${escapeHtml(h.modes[state.currentMode]||h.modes.normal||"")}
           <small>${skillInfo(h)}</small><div class="row"><button data-edit="${i}">予定変更</button>
@@ -3610,8 +3732,9 @@
         $("agenda").onclick=e=>{
           const {edit,go,day}=e.target.dataset;
           if(day!=null){offset=Number(day);renderExtra();return}
+          if(e.target.id==="pickBench")return editKit(offset?day.getDay():null);
           if(edit!=null)openModal(list[edit]);
-          if(go!=null){rollover();complete(list[go])}
+          if(go!=null){rollover();if(e.target.isConnected)complete(list[go])}
           if(e.target.id==="addPlan"){
             openModal();
             if(offset){
@@ -3651,7 +3774,7 @@
           ${jobPanel()}
           <div class="panel rq"><strong>能力値　残り ${free} pt</strong><small>レベルごとに3 pt。配分は確定後に変更できません。</small>
           ${stats().map((n,i)=>`<div class="attr">${traits[i]}<b>${n}</b><button data-plus="${i}" ${free?"":"disabled"} aria-label="${traits[i]}を上げる">＋</button></div>`).join("")}</div>
-          <div class="panel rq"><strong>育成中　${training()} / ${capacity()} 枠</strong><p>${state.habits.filter(h=>count(h)<50).map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"なし"}</p>
+          <div class="panel rq"><strong>所持　${training()} / ${capacity()} 枠</strong><p>${state.habits.filter(h=>count(h)<50).map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"なし"}</p>
           <strong>習得アビリティ</strong><p>${masters().map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"未習得"}</p></div>`;
         box.querySelector(".portrait").src=heroSource();
         $("jobJump").onclick=()=>$("evolution").scrollIntoView({block:"start"});
@@ -3773,6 +3896,12 @@
           check(num(h.trait)&&h.trait<7&&times.includes(h.time)&&typeof h.days==="string"&&/^[0-6]{0,7}$/.test(h.days));
           check(typeof h.trigger==="string"&&obj(h.woop)&&[...Object.values(h.modes),...Object.values(h.woop)].every(x=>typeof x==="string"));
           ids.add(h.id);
+        }
+        if(s.kit!==undefined){
+          const k=s.kit,active=new Set(s.habits.map(h=>h.id));
+          const ok=row=>Array.isArray(row)&&row.length===4&&row.every(x=>x===null||active.has(x))&&new Set(row.filter(Boolean)).size===row.filter(Boolean).length;
+          check(obj(k)&&num(k.floor)&&k.floor>=5&&k.floor<=15&&Array.isArray(k.week)&&k.week.length===7&&k.week.every(row=>row===null||ok(row)));
+          check(k.once===null||obj(k.once)&&date(k.once.date)&&ok(k.once.slots));
         }
         for(const [k,l] of Object.entries(s.dailyLogs)){
           check(date(k)&&obj(l)&&Array.isArray(l.completedHabitIds)&&l.completedHabitIds.every(x=>typeof x==="string"));
