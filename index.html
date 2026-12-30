@@ -1133,6 +1133,18 @@
 #impact.art.aimed svg{width:var(--diam)}
 #impact.art.aimed small{top:67%}
 @container(max-height:400px){.unit span{height:4px}.unit[aria-pressed=true] span{height:5px}#remaining:not(:empty){font-size:9px;padding:1px 4px}}
+</style><style>#commands button.advantage{border-color:var(--tone);box-shadow:inset 0 0 9px #ffc85d26}
+#commands button.advantage:after{content:"弱点";font-size:10px;flex:none;color:var(--tone);margin-left:auto}
+#impact.roar strong.divided{font-size:clamp(18px,7cqw,33px);translate:-50% -50%;right:auto;text-shadow:0 2px 3px black,0 0 8px #803311;z-index:2}
+#guide .huntTabs{display:flex;gap:4px;margin:12px 0 6px;overflow:auto}
+#guide .huntTabs button,#guide #claimHunt{flex:1;color:#dfc596;background:#281c15;border:1px solid #806139;font-size:12px;padding:8px 3px}
+#guide .huntTabs button[aria-pressed=true],#guide #claimHunt:enabled{background:#e6c484;color:#29190f}
+#guide .huntTabs button.ready:after{content:"◆";color:#ee8a47}
+#guide #claimHunt{width:100%;margin-top:6px;line-height:1.6}
+#guide #entries button{font-size:11px}
+#guide #entries button.done:after{content:"✓";position:absolute;right:4px;top:2px;color:#93e3c9}
+#guide .weakLore{margin:5px 0;font-size:12px}
+#impact.roar:has(.divided) span{position:absolute;top:65%;font-size:clamp(16px,6cqw,26px);white-space:nowrap}
 </style></head>
 <body>
   <dialog id="supply" aria-label="旅の道具袋"></dialog>
@@ -1539,6 +1551,57 @@
       const tones=["#83ddb3","#ff906b","#8ecfff","#cca0ff","#71e6ef","#fff4d8","#ffce5d"];
 
       let holdUntil=0, roarUntil=0, rewardTimer;
+      // Split a fixed damage budget across living targets. Reassign overkill
+      // before moving to another wave, keeping the selected target when alive.
+      function sweepPack(amount){
+        const start=battle.wave,initial=battle.pack.slice(),order=[];
+        let rest=amount,kills=0;
+        const hits=initial.map(()=>0);
+        for(let i=0;i<initial.length;i++)order.push((battle.focus+i)%initial.length);
+        while(rest){
+          const alive=order.filter(i=>hits[i]<initial[i]);
+          if(!alive.length)break;
+          const share=Math.floor(rest/alive.length),extra=rest%alive.length;
+          alive.forEach((i,j)=>{
+            const n=Math.min(initial[i]-hits[i],share+Number(j<extra));
+            hits[i]+=n;rest-=n;
+          });
+        }
+        const marks=[];
+        if(!isBoss(start))hits.forEach((n,i)=>{
+          const a=aimPosition($("unit"+i));
+          if(n&&a)marks.push({...a,n});
+        });
+        for(const i of order)if(hits[i]){
+          battle.focus=i;
+          kills+=damage(hits[i]);
+        }
+        if(start===battle.wave)battle.focus=order.find(i=>battle.pack[i]);
+        if(rest)kills+=damage(rest);
+        return {kills,marks};
+      }
+      const affinities=[1,5,3,0,4,1,3,0,5,2,4,5,2,6,0,4,5,3,1,2,5,6,4,1,3,6,2,0,6,4];
+      const weakTag=id=>traits[affinities[id]].slice(0,3);
+      function markSkills(){
+        document.querySelectorAll("#commands [data-trait]").forEach(b=>{
+          const weak=!b.disabled&&Number(b.dataset.trait)===affinities[targetId()];
+          b.classList.toggle("advantage",weak);
+          b.title=b.dataset.tip+(weak?" ・ 弱点攻撃 +20%":"");
+        });
+      }
+      const localIds=a=>[residents[a],...Array.from({length:4},(_,j)=>10+4*a+j),4+a];
+      const cleared=a=>localIds(a).filter(id=>state.hunts.tally[id]>0).length;
+      const unclaimed=a=>cleared(a)===6&&!state.hunts.rewards.includes(a);
+      function collectHunt(a,i){
+        if(busy||!unclaimed(a))return;
+        state.hunts.rewards.push(a);
+        state.bag.chest+=2;state.bag.star+=3;
+        if(!saveState()){
+          state.hunts.rewards.pop();state.bag.chest-=2;state.bag.star-=3;
+          return;
+        }
+        cue("win");renderProfile();openGuide(i,a);
+      }
       function damage(amount,silent=false){
         let kills=0;
         while(amount>0){
@@ -1595,8 +1658,10 @@
           btn.innerHTML=jewel(rank(count(h)))+"<span>"+escapeHtml(h.title)+"</span>";
           btn.title=h.title+(btn.disabled?"（達成済み）":" を達成して攻撃");
           btn.onclick=()=>{rollover();complete(h)};
+          btn.dataset.trait=h.trait;btn.dataset.tip=btn.title;
           box.append(btn);
         }
+        markSkills();
         if(!list.length){
           const btn=document.createElement("button");
           btn.textContent=state.habits.length?"休息日・予定を見る":"＋ スキルを作成";
@@ -1613,7 +1678,7 @@
         else box.append(meter);
         box.scrollTop=scroll;
       }
-      function presentSkill(h,hit,blast,kills,aim){
+      function presentSkill(h,hit,blast,kills,aim,marks,weak){
         const stage=document.querySelector(".battle-stage");
         const visible=()=>$("viewBattle").classList.contains("active");
         const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1635,15 +1700,25 @@
           }
           if(roar){finisherArt(fx)}
           const label=document.createElement("strong");
-          label.textContent=amount;fx.append(label);stage.append(fx);
+          if(roar&&marks.length){
+            for(const a of marks){
+              const tag=label.cloneNode();
+              tag.textContent=a.n;tag.className="divided";
+              tag.style.left=a.x+"px";tag.style.top=a.y+"px";fx.append(tag);
+            }
+          }else{
+            label.textContent=amount;fx.append(label);
+          }
+          stage.append(fx);
           if(!reduced){
             $("heroSprite").animate([{translate:"0 0"},{translate:"24px -22px"},{translate:"0 0"}],320);
-            if(roar||!kills)focusNode()?.animate([{filter:"brightness(3)"},{filter:"brightness(1)"}],450);
+            if(roar&&marks.length)stage.querySelectorAll(".unit:not(:disabled)").forEach(el=>el.animate([{filter:"brightness(3)"},{filter:"brightness(1)"}],450));
+            else if(roar||!kills)focusNode()?.animate([{filter:"brightness(3)"},{filter:"brightness(1)"}],450);
             if(roar)stage.animate([{translate:"-3px"},{translate:"3px"},{translate:"0px"}],{duration:100,iterations:3});
           }
           setTimeout(()=>fx.remove(),roar?1250:820);
         }
-        setBattleLog(escapeHtml(h.title)+"！ "+hit,kills&&!blast?kills+"体討伐":"共鳴 "+(blast?3:state.charge)+"/3");
+        setBattleLog((weak?"弱点！ ":"")+escapeHtml(h.title)+"！ "+hit,kills&&!blast?kills+"体討伐":"共鳴 "+(blast?3:state.charge)+"/3");
         impact(hit,false);
         if(blast)setTimeout(()=>{
           renderBattle();
@@ -2594,7 +2669,8 @@
         $("enemyName").textContent=(boss?"BOSS ":"")+foeName(ids[k]);
         $("enemyHpText").textContent=hp+"/"+max[k];
         $("enemyHpFill").style.width=percent+"%";
-        $("remaining").textContent=boss?"":"残り "+survivors()+" 体";
+        $("remaining").textContent=(boss?"":"残り "+survivors()+"体 ・ ")+"弱点 "+weakTag(ids[k]);
+        markSkills();
         if(stage.dataset.packWave!==String(w)){
           stage.querySelectorAll(".unit").forEach(b=>b.remove());
           stage.dataset.packWave=w;
@@ -2638,15 +2714,21 @@
         for(const i of lineup(w))
         if(!state.hunts.seen.includes(i))state.hunts.seen.push(i);
       }
-      function openGuide(i=targetId()){
+      function openGuide(i=targetId(),filter=null){
         const d=$("guide"),{seen,tally}=state.hunts;
         const known=seen.includes(i),boss=bossEntry(i);
         const area=boss?i-4:i>=10?Math.floor((i-10)/4):residents.indexOf(i);
-        const origin=lands[area][0]+" ・ 各周 W"+(boss?(area+1)*10:(area*10+1)+"〜"+(area*10+9));
+        const waves=Array.from({length:10},(_,j)=>area*10+j+1).filter(w=>lineup(w).includes(i));
+        const origin=lands[area][0]+" ・ 各周 W"+waves.join(" / ");
+        const list=filter===null?fauna.map((_,j)=>j):localIds(filter);
+        const claimed=state.hunts.rewards.includes(area);
         d.innerHTML=`<div class="row"><strong>魔物図鑑　${seen.length} / ${fauna.length}</strong><button id="closeGuide" aria-label="閉じる">×</button></div>
           <div id="specimen"><img alt=""><div><small>${boss?"BOSS":"魔物"}　No.${String(i+1).padStart(2,"0")}</small><strong>${known?foeName(i):"未遭遇"}</strong><small>${origin}</small><p>${known?fauna[i]:"冒険を進めて遭遇すると記録されます。"}</p></div></div>
           <div class="row"><b>討伐　${tally[i]} 体</b><small>${boss?lands[i-4][4]+"の印"+(state.seals.includes(i-4)?"　取得済み":""):""}</small></div>
-          <div id="entries">${fauna.map((_,j)=>`<button data-foe="${j}" aria-pressed="${j===i}" aria-label="No.${j+1} ${seen.includes(j)?foeName(j):'未遭遇'}"><img alt=""><span>${seen.includes(j)?foeName(j):"？？？"}</span>${bossEntry(j)?"<b>BOSS</b>":""}</button>`).join("")}</div>
+          <div class="weakLore" style="color:${known?tones[affinities[i]]:"#cab9a3"}">${known?"弱点　"+traits[affinities[i]]+" ・ スキル威力 +20%":"弱点　？？？"}</div>
+          <button id="claimHunt" ${unclaimed(area)?"":"disabled"}>${lands[area][0]}　討伐 ${cleared(area)}/6 種　${claimed?"受取済み":unclaimed(area)?"報酬を受け取る":"全種討伐で解放"}<br>宝箱 ×2　星晶石 ×3　／　各地で一度</button>
+          <div class="huntTabs">${["全て","回廊","森","古城","雪原","塔"].map((name,j)=>`<button data-zone="${j-1}" aria-pressed="${(filter??-1)===j-1}" class="${j&&unclaimed(j-1)?"ready":""}">${name}</button>`).join("")}</div>
+          <div id="entries">${list.map(j=>`<button class="${tally[j]?"done":""}" data-foe="${j}" aria-pressed="${j===i}" aria-label="No.${j+1} ${seen.includes(j)?foeName(j):'未遭遇'}"><img alt=""><span>${seen.includes(j)?foeName(j):"？？？"}</span>${bossEntry(j)?"<b>BOSS</b>":""}</button>`).join("")}</div>
           <small>過去の到達記録と刻印も反映。種類別の討伐数は図鑑導入後から集計します。</small>`;
         function portrait(el,j){
           const enemy=foeSprite(j);
@@ -2654,10 +2736,19 @@
           if(!seen.includes(j))el.className="unknown";
           else if(bossEntry(j))el.style.filter="drop-shadow(0 0 5px "+lands[j-4][3]+")";
         }
-        portrait(d.querySelector("#specimen img"),i);
+        const pic=d.querySelector("#specimen img");
+        portrait(pic,i);
+        if(known)pic.src=foeSource(i);
+        $("claimHunt").onclick=()=>collectHunt(area,i);
+        d.querySelectorAll("[data-zone]").forEach(btn=>btn.onclick=()=>{
+          const a=Number(btn.dataset.zone);
+          if(a<0)return openGuide(i);
+          const ids=localIds(a);
+          openGuide(ids.includes(i)?i:ids.find(id=>seen.includes(id))??ids[0],a);
+        });
         d.querySelectorAll("[data-foe]").forEach((b,j)=>{
-          portrait(b.querySelector("img"),j);
-          b.onclick=()=>openGuide(j);
+          portrait(b.querySelector("img"),list[j]);
+          b.onclick=()=>openGuide(list[j],filter);
         });
         $("closeGuide").onclick=()=>d.close();
         if(!d.open)d.showModal();
@@ -2763,13 +2854,13 @@
         <div class="guardian"><img alt="" src="${bosses[selected].image}"><div><b>${area}　${current?"現在地":locked?"未到達":"到達済み"}</b><br>通常　5種から2〜4体<br>W${end-9}〜${end} ・ ボスHP ${hpFor(end)}<br>${boss}　<span style="color:${tint}">${relic}の印${state.seals.includes(selected)?" ✓":""}</span></div></div>
         <button id="travel" ${locked?"disabled":""}>${current?"戦闘に戻る ・ W"+battle.wave:locked?"W"+(end-10)+"のボス討伐で解放":area+"に移動 ・ W"+dest}</button>
         <small>◆ 現在地　✓ 移動可能　／　最高 W${state.trail.peak}<br>移動前の敵HPは保存されます。主人公のHPと共鳴は共通です。</small>
-        <div class="row"><strong>刻印　${state.seals.length}/5　ATK +${state.seals.length*2}</strong><button id="mapTown">拠点</button><button id="jobsBtn">転職へ ›</button></div><button id="mapGuide" style="width:100%;margin-top:8px">魔物図鑑　${state.hunts.seen.length} / ${fauna.length}</button>`;
+        <div class="row"><strong>刻印　${state.seals.length}/5　ATK +${state.seals.length*2}</strong><button id="mapTown">拠点</button><button id="jobsBtn">転職へ ›</button></div><button id="mapGuide" style="width:100%;margin-top:8px">${lands.some((_,a)=>unclaimed(a))?"◆ 報酬あり　":""}魔物図鑑　${state.hunts.seen.length} / ${fauna.length}</button>`;
         map.querySelectorAll("[data-land]").forEach(btn=>btn.onclick=()=>showAtlas(Number(btn.dataset.land),lap));
         $("travel").onclick=()=>travel(target);
         $("backLap").onclick=()=>showAtlas(selected,lap-1);
         $("nextLap").onclick=()=>showAtlas(Math.min(selected,top-(lap+1)*5),lap+1);
         $("atlasClose").onclick=()=>map.close();
-        $("mapGuide").onclick=()=>{map.close();openGuide()};
+        $("mapGuide").onclick=()=>{map.close();openGuide(current?targetId():residents[selected],selected)};
         $("mapTown").onclick=()=>{map.close();visitTown()};
         $("jobsBtn").onclick=()=>{map.close();page=0;document.querySelector('[data-tab="status"]').click();$("evolution")?.scrollIntoView({block:"start"})};
         if(!map.open)map.showModal();
@@ -3161,6 +3252,7 @@
           for(let w=1;w<=Math.min(50,state.trail.peak);w++)encounter(w);
           state.seals.forEach(i=>encounter((i+1)*10));
         }
+        state.hunts.rewards??=[];
         while(state.hunts.tally.length<fauna.length)state.hunts.tally.push(0);
         encounter(battle.wave);
         if(state.combatVersion!==2){
@@ -3209,7 +3301,8 @@
         const p=calcParams();
         battle.heroMaxHp=p.maxHp;
         battle.heroHp=Math.min(p.maxHp,battle.heroHp+Math.ceil(p.maxHp*(15+gearBonus(2))/100));
-        const hit=Math.round(p.atk*powers[rank(n)]*jobFactor(3)*(1+gearBonus(4)/100));
+        const weak=Number(h.trait)===affinities[targetId()];
+        const hit=Math.round((weak?1.2:1)*p.atk*powers[rank(n)]*jobFactor(3)*(1+gearBonus(4)/100));
         const blast=ultimate?Math.round(p.atk*50*jobFactor(2)*(1+gearBonus(5)/100)):0;
         const startRegion=region(battle.wave);
         const aim=!isBoss(battle.wave)?aimPosition(focusNode()):null;
@@ -3217,7 +3310,8 @@
         // Save both hits together, but display the second HP change with the roar.
         const staged=ultimate && $("viewBattle").classList.contains("active");
         if(staged){renderBattle();roarUntil=Date.now()+1900}
-        if(ultimate)kills+=damage(blast);
+        const sweep=ultimate?sweepPack(blast):{kills:0,marks:[]};
+        kills+=sweep.kills;
         const freshJobs=learnJobs();
         const after=level().lv,unlocked=titles().filter(t=>!old.includes(t));
         cue("skill"+h.trait);
@@ -3227,8 +3321,8 @@
         if(after>before)battle.heroHp=battle.heroMaxHp;
         saveState();renderQuest();
         if(!staged)renderBattle();
-        presentSkill(h,hit,blast,kills,aim);
-        const lines=[h.title+" 発動！  +"+gain+" EXP",lootSummary(beforeLoot)];
+        presentSkill(h,hit,blast,kills,aim,sweep.marks,weak);
+        const lines=[h.title+(weak?" 弱点攻撃 +20%！  +":" 発動！  +")+gain+" EXP",lootSummary(beforeLoot)];
         const city=townAt.indexOf(totalDone(state)),building=buildAt.indexOf(districtCount(Number(h.trait)));
         if(city>0)lines.push("拠点発展　"+townNames[city]);
         if(building>=0)lines.push(places[h.trait][0]+(building?" 増築　Lv."+(building+1):" が完成！"));
@@ -3507,7 +3601,8 @@
         if(s.combatVersion!==undefined)check(s.combatVersion===2 && num(s.charge)&&s.charge<3&&num(s.savedAt));
         if(s.bag!==undefined)check(validBag(s.bag));
         if(s.hunts!==undefined){
-          const {seen,tally}=s.hunts;
+          const {seen,tally,rewards}=s.hunts;
+          if(rewards!==undefined)check(Array.isArray(rewards)&&new Set(rewards).size===rewards.length&&rewards.every(a=>num(a)&&a<5&&localIds(a).every(i=>tally[i]>0)));
           check(Array.isArray(seen)&&seen.every(i=>num(i)&&i<fauna.length)&&new Set(seen).size===seen.length);
           check(Array.isArray(tally)&&(tally.length===fauna.length||tally.length===10||tally.length===9)&&seen.every(i=>i<tally.length)&&tally.every(num));
         }
