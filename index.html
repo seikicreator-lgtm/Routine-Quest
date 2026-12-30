@@ -1347,8 +1347,8 @@
           <div class="rq">
             <label for="song">BGM 選択</label>
             <select id="song">
-              <option value="journey">霧の向こうへ　／　冒険</option>
-              <option value="boss">竜騎の決戦　／　ボス戦</option>
+              <option value="map-of-legends">Map of Legends</option>
+              <option value="skybound-quest">Skybound Quest</option>
               <option value="mid-boss-showdown">Mid-Boss Showdown</option>
               <option value="trial-of-the-dark-crown">Trial of the Dark Crown</option>
               <option value="encounter-at-the-crystal-gate">Encounter at the Crystal Gate</option>
@@ -3370,7 +3370,7 @@
       function migrate(){
         state.frontier??={active:null,steps:Array(5).fill(0),levels:Array(7).fill(0),stamps:Array(4).fill("")};
         state.audio??={enabled:false,music:35,fx:40};
-        if(!Array.from($("song").options).some(o=>o.value===state.audio.song))state.audio.song="journey";
+        if(!Array.from($("song").options).some(o=>o.value===state.audio.song))state.audio.song=state.audio.song==="boss"?"skybound-quest":"map-of-legends";
         state.name??="アバター";
         state.started??=[today,...Object.keys(state.dailyLogs)].sort()[0];
         state.points??=traits.map(()=>0);
