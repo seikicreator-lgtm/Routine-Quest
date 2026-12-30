@@ -3265,32 +3265,54 @@
         done:[[523,523,.2,0],[784,784,.22,.09],[1047,1047,.4,.18]],
         level:[[392,392,.19,0],[494,494,.19,.09],[659,659,.23,.18],[880,880,.23,.27],[988,988,.35,.4],[1319,1319,.56,.53]]
       };
-    // Mono, 44100 Hz. Pass true for sword impact, false for taking damage.
-    function combatSound(attack){
+    // Swept noise only. The blade crosses the target at 83 ms.
+    function swordSlice(){
+      const rate=44100,out=new Float32Array(rate*.32);
+      let seed=927;
+      function sweep(start,length,rise,from,to,gain,damping){
+        let low=0,band=0;
+        const n=Math.round(rate*length),at=Math.round(rate*start);
+        for(let i=0;i<n;i++){
+          seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+          const t=i/rate,x=i/n;
+          const f=2*Math.sin(Math.PI*from*(to/from)**x/rate);
+          low+=f*band;
+          band+=f*(seed/2147483648-1-low-damping*band);
+          const env=t<rise?(t/rise)**1.65:((length-t)/(length-rise))**2;
+          out[at+i]+=band*gain*env/Math.sqrt(f);
+        }
+      }
+      sweep(0,.139,.068,480,3530,.35,.65);
+      sweep(.046,.15,.036,4160,510,.51,.48);
+      sweep(.081,.095,.002,6020,1390,.39,.82);
+      sweep(.083,.2,.012,1230,180,.66,.75);
+      sweep(.108,.145,.009,3140,590,.27,.57);
+      return out.map(v=>.43*Math.tanh(v));
+    }
+    function damageSound(){
       const rate=44100, samples=new Float32Array(rate*.48), tau=2*Math.PI;
-      let seed=attack?927:233,low=0,mid=0;
+      let seed=233,low=0,mid=0;
       for(let i=0;i<samples.length;i++){
-        const t=i/rate,u=t-(attack ? .083 : .009);
+        const t=i/rate,u=t-.009;
         seed=(Math.imul(seed,1664525)+1013904223)>>>0;
         const noise=seed/2147483648-1;
         low+=.06*(noise-low);
-        mid+=(attack ? .32 : .18)*(noise-mid);
-        let s=attack ? .65*(mid-low)*Math.exp(-(((t-.059)/.031)**2)) : 0;
+        mid+=.18*(noise-mid);
+        let s=0;
         if(u>0){
           const ring=(hz,decay)=>Math.sin(tau*hz*u)*Math.exp(-u/decay);
-          const thump=Math.sin(tau*((attack?132:86)*u+3.8*(1-Math.exp(-u/.015))));
-          const body=attack?
-            .45*thump*Math.exp(-u/.028)+.19*ring(1670,.069)+.11*ring(2788,.043)+.07*ring(4123,.033)+.78*(noise-mid)*Math.exp(-u/.013):
-            .54*thump*Math.exp(-u/.065)+.31*ring(218,.062)+.17*ring(427,.033)+.14*ring(761,.039)+1.8*mid*Math.exp(-u/.037)+.29*noise*Math.exp(-u/.009);
+          const thump=Math.sin(tau*(86*u+3.8*(1-Math.exp(-u/.015))));
+          const body=.54*thump*Math.exp(-u/.065)+.31*ring(218,.062)+.17*ring(427,.033)+.14*ring(761,.039)+1.8*mid*Math.exp(-u/.037)+.29*noise*Math.exp(-u/.009);
           s+=body*Math.min(1,u/.001);
-          if(!attack&&u>.043)s+=.46*(mid-low)*Math.exp(-((u-.043)/.042));
+          if(u>.043)s+=.46*(mid-low)*Math.exp(-((u-.043)/.042));
         }
         samples[i]=.36*Math.tanh(s*1.75)*Math.min(1,t/.006,(.48-t)/.02);
       }
       return samples;
     }
     function buildEffect(kind){
-      if(kind==="slash"||kind==="hit")return combatSound(kind==="slash");
+      if(kind==="slash")return swordSlice();
+      if(kind==="hit")return damageSound();
       const rate=44100, tau=Math.PI*2;
       const out=new Float32Array(rate*(kind==="boss"?1.65:kind==="roar"?1.24:.78));
       let seed=4321;
