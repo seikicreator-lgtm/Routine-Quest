@@ -305,7 +305,7 @@
 
     #enemySprite.hit-flash {filter:brightness(1.3) contrast(1.06)}
     .hit-flash {
-      filter: brightness(2.2) contrast(1.4);
+      filter: brightness(1.6) contrast(1.4);
       transform: translate(-6px, 4px) skewX(4deg);
     }
 
@@ -893,7 +893,7 @@
 .boss[data-field="3"] .ember{height:4px;width:4px}
 .boss[data-field="4"] .ember{height:11px;width:2px}
 @keyframes levitate{50%{transform:translateY(-5px)}}
-@keyframes surge{from{opacity:.42;transform:scale(.92)}to{opacity:.92;transform:scale(1.07)}}
+@keyframes surge{from{opacity:.42;transform:scale(.92)}to{opacity:.64;transform:scale(1.07)}}
 @keyframes emberRise{0%{opacity:0;transform:translate(0,0) rotate(25deg) scale(.4)}28%{opacity:.95}100%{opacity:0;transform:translate(var(--drift),-30cqh) rotate(160deg)}}
 @container(max-height:490px){
  .boss #enemySprite{height:60cqh;width:min(83cqw,45cqh);right:5%}
@@ -1005,7 +1005,7 @@
 .floatDamage.critical{color:#ffdd72;font-size:30px}
 @keyframes gleam{from{opacity:.2}to{opacity:1}}
 @keyframes riseHit{from{opacity:0}12%,50%{opacity:1}to{transform:translateY(-30px);opacity:0}}
-@keyframes vanish{30%{filter:brightness(2)}to{opacity:0;transform:translateY(-14px);filter:brightness(3) blur(6px)}}
+@keyframes vanish{30%{filter:brightness(2)}to{opacity:0;transform:translateY(-14px);filter:brightness(1.65) blur(6px)}}
 @keyframes arrive{from{opacity:0;transform:translateY(10px)}20%,78%{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){#light i,.arrival,.floatDamage{animation:none}}
 </style>
@@ -1230,8 +1230,67 @@
 #gearBook #wear{margin-top:4px}
 @media(prefers-reduced-motion:no-preference){
   .cases [aria-pressed=true] .gearArt,.forgeItems [aria-pressed=true] .gearArt{animation:relicGlow 3.2s ease-in-out infinite alternate}
-  @keyframes relicGlow{to{filter:drop-shadow(0 2px 2px #09040099) drop-shadow(0 0 6px var(--bright)) brightness(1.08)}}
+  @keyframes relicGlow{to{filter:drop-shadow(0 2px 2px #09040099) drop-shadow(0 0 4px var(--bright)) brightness(1.04)}}
 }
+</style><style>:root{
+ --wood-dark:#191611;--wood-mid:#332923;--wood-light:#47362a;--brass-dark:#715535;--brass:#ac8850;--brass-light:#e2c68b;
+ --parchment:#e0d0ac;--parchment-dark:#c7b591;--ink:#291f17;--ink-muted:#503e2e;--text-light:#efe3c9;--text-muted:#c4b194;
+ --accent-teal:#467e71;--accent-red:#994737;
+ --grain:repeating-linear-gradient(0deg,#1207050a 0 1px,transparent 1px 4px),repeating-linear-gradient(103deg,#fde1b505 0 1px,transparent 1px 5px);
+ --hide:var(--grain),linear-gradient(140deg,#342920,#211b17 70%);
+ --rimline:inset 0 0 0 2px #19110d,inset 0 0 0 3px #bc965329,0 2px 0 #130d0b;
+ --patina:saturate(.83) sepia(.11);
+}
+.app-shell{background:var(--grain),#30251e}
+.app-main,dialog,.modal-backdrop,.toast{filter:var(--patina)}
+.panel,#kitEditor,#town,#gearBook,#board,#guide,#journal,#atlas,#supply,#awayBook{background:var(--hide);box-shadow:var(--rimline);border-radius:4px}
+.panel-title,.rq strong,#gearBook .row strong,#town strong{color:#eed39d;text-shadow:1px 1px #170e08}
+.habit-card{background:var(--grain),linear-gradient(145deg,var(--parchment),var(--parchment-dark));box-shadow:inset 0 0 0 2px #eedbb566,inset 0 0 16px #99612a40,0 3px #160e0a}
+.habit-card.done{opacity:.86}
+.bottom-nav{background:var(--grain),linear-gradient(#35291e,#1e1814);box-shadow:inset 0 1px #d7b07466}
+.nav-btn{color:#cab597}
+.nav-btn.active{background:linear-gradient(#87623470,#39291a66);color:#f5d697;box-shadow:inset 0 2px #d6ad6b}
+.nav-btn svg{display:block;width:18px;height:18px;filter:drop-shadow(1px 1px #100d09)}
+button,input,select,textarea{accent-color:#ba975f}
+button:not(.unit):not([data-place]):not(.nav-btn){text-shadow:none}
+#evolution .jobGrid button[data-job],#commands button:not(.emptySlot),#board section,#kitEditor .kitList button{background:var(--grain),linear-gradient(#3a2d22,#281f1a);box-shadow:inset 0 1px #edce9824,0 1px #120d08;border-radius:3px}
+#commands button:disabled:not(.emptySlot){background:#221b16}
+#commands button.advantage{border-color:#dfb76e;box-shadow:inset 0 0 0 1px #745232}
+#evolution .jobGrid button[data-job][aria-pressed=true]{background:var(--grain),#473222;border-color:var(--ink);box-shadow:inset 0 0 0 2px #261911,inset 0 0 0 3px #b891574d}
+#battleLog,.hud-box,#commands{background-color:#201912f7;border-color:#98774c}
+#battleLog,#commands{background-image:var(--grain)}
+.battle-stage::after{opacity:.72}
+.hp-fill.hero,.progress-fill{background:linear-gradient(#90be98 0 20%,#578f7d 20% 80%,#406a5b 80%)}
+.hp-fill.enemy,.unit i{background:linear-gradient(#e99573 0 20%,#b35042 20% 80%,#813326 80%)}
+#chargeFill{background:linear-gradient(#ffe2a1,#c99747)}
+#chargeBar.ready i{box-shadow:0 0 4px #edc173}
+#heroImg,#heroSprite #heroCanvas,.evolved .portrait{filter:drop-shadow(0 0 var(--rim) var(--aura)) drop-shadow(0 0 calc(var(--bloom)*.6) var(--mist)) drop-shadow(0 4px 3px #140d0bad)}
+.boss #enemyImg{filter:drop-shadow(0 0 1px var(--glint)) drop-shadow(0 0 4px var(--flare)) drop-shadow(0 5px 4px #130e18)}
+.boss .ember{box-shadow:0 0 3px var(--flare)}
+.unit[aria-pressed=true] img{filter:drop-shadow(0 0 1px #ffdc9b) drop-shadow(0 0 3px #d99431) drop-shadow(0 4px 3px #2a1611)}
+#impact.art svg,#impact.roar svg{filter:drop-shadow(0 0 2px var(--tone));stroke:#ffedc2}
+#impact.roar span,.boss .arrival{text-shadow:1px 2px #27170b;color:#ffedbe}
+#impact.roar{background:radial-gradient(circle at 28% 80%,#c2823b44,transparent 55%),#1a100978}
+.orbit button[aria-pressed=true]{box-shadow:0 0 4px var(--star);outline-offset:2px}
+.sky{background:var(--grain),radial-gradient(ellipse at 50% 43%,#443644,#242331 52%,#17171d)}
+.rq progress,#gearBook progress,#placeInfo progress{border:none;border-radius:0;background:#120e0b}
+progress::-webkit-progress-bar{background:#100d0a;border:1px solid #674c30}
+progress::-webkit-progress-value{background:var(--inkBar,var(--metal,#719d84));box-shadow:inset 0 2px #f8e4b944,inset 0 -2px #20150733}
+.lineage progress{--inkBar:var(--ink)}
+.jewel,.classBadge,.townArt{display:inline-block;background-size:400% 200%;background-repeat:no-repeat;pointer-events:none}
+.jewel{background-image:url("assets/atlas/gems.webp");filter:drop-shadow(1px 2px 1px #1e130d60)}
+#commands .jewel{width:20px;height:20px}
+#kitEditor .jewel{width:22px;height:22px}
+.classArt{position:relative;display:block;width:108px;max-width:100%;height:88px;margin:auto}
+.classBadge{width:80px;height:80px;margin:4px auto;background-image:url("assets/atlas/crests.webp");filter:drop-shadow(0 3px 2px #100a07aa)}
+.classArt img+.classBadge{position:absolute;right:0;bottom:0;width:39px;height:39px;margin:0}
+button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
+#valley{background:url("assets/atlas/vale.webp") center/cover;isolation:isolate;box-shadow:inset 0 0 14px #39200885}
+#valley .townArt{position:absolute;background-image:url("assets/atlas/houses.webp");transform:translate(-50%,-92%);aspect-ratio:1;filter:drop-shadow(1px 3px 1px #28180799)}
+#valley button{z-index:1}
+#valley span{border-radius:2px;background:#231910f2;border-color:#ac8248}
+#valley [aria-pressed=true] span{background:#ebce90;box-shadow:0 2px 1px #36200cb3}
+@media(max-width:355px){#valley span{padding:1px 2px;letter-spacing:-.4px}}
 </style></head>
 <body>
   <dialog id="supply" aria-label="旅の道具袋"></dialog>
@@ -1428,20 +1487,20 @@
     <!-- ボトムナビバー（3タブ） -->
     <nav class="bottom-nav">
       <button type="button" class="nav-btn active" data-tab="battle">
-        <span>⚔</span>
+        <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 2l3 1 13 14-2 2L3 6ZM14 20l6-6m-2 4 4 4M15 8l4-5 3-1-1 4-5 5M3 14l7 7M2 22l7-7"/></svg></span>
         <span>バトル</span>
       </button>
-      <button class="nav-btn" data-tab="plan"><span>📜</span><span>予定</span></button>
+      <button class="nav-btn" data-tab="plan"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 3h14q4 0 3 5h-4M5 3q-3 0-3 4v11q0 3 3 3h12q4 0 4-4H6Q7 3 5 3ZM10 8h6m-6 4h4M18 3v14"/></svg></span><span>予定</span></button>
       <button type="button" class="nav-btn" data-tab="quest">
-        <span>🛡</span>
+        <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2 3 5v7q1 6 9 10 8-4 9-10V5ZM12 6v12M7 10h10"/></svg></span>
         <span>スキル</span>
       </button>
       <button type="button" class="nav-btn" data-tab="status">
-        <span>📊</span>
+        <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 19l5-9 3 5 6-12 6 16ZM12 11l4 2 2-3"/></svg></span>
         <span>ステータス</span>
       </button>
       <button type="button" class="nav-btn" data-tab="config">
-        <span aria-hidden="true">⚙️</span>
+        <span aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M9 2h6l1 4 4-1 2 5-3 2 3 3-3 5-4-1-1 3H9l-1-4-4 1-2-5 3-2-3-3 3-5 4 2ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg></span>
         <span>コンフィグ</span>
       </button>
     </nav>
@@ -1876,8 +1935,8 @@
           stage.append(fx);
           if(!reduced){
             $("heroSprite").animate([{translate:"0 0"},{translate:"24px -22px"},{translate:"0 0"}],320);
-            if(roar&&marks.length)stage.querySelectorAll(".unit:not(:disabled)").forEach(el=>el.animate([{filter:"brightness(3)"},{filter:"brightness(1)"}],450));
-            else if(roar||!kills)focusNode()?.animate([{filter:"brightness(3)"},{filter:"brightness(1)"}],450);
+            if(roar&&marks.length)stage.querySelectorAll(".unit:not(:disabled)").forEach(el=>el.animate([{filter:"brightness(1.65)"},{filter:"brightness(1)"}],450));
+            else if(roar||!kills)focusNode()?.animate([{filter:"brightness(1.65)"},{filter:"brightness(1)"}],450);
             if(roar)stage.animate([{translate:"-3px"},{translate:"3px"},{translate:"0px"}],{duration:100,iterations:3});
           }
           setTimeout(()=>fx.remove(),roar?1250:820);
@@ -1904,7 +1963,7 @@
           <path fill="#fff" d="M-58 -13 Q-9 6 56 -7 Q-4 9 -58 -13"/>
           <path stroke="currentColor" stroke-width=".45" fill="none" d="M-49 -7 Q-8 9 39 -1 M-41 -12 Q-8 -3 19 -6"/>
         </g></g>`;
-        fx.innerHTML=`<svg viewBox="-50 -50 100 100" style="display:block;overflow:visible;filter:drop-shadow(0 0 4px currentColor)">
+        fx.innerHTML=`<svg viewBox="-50 -50 100 100" style="display:block;overflow:visible;filter:drop-shadow(0 0 2px currentColor)">
           ${blade(-37)}${critical?blade(49):""}
           <path class="flare" fill="white" d="M0 -19L1.6 -2 14 0 2 1.5 0 16 -2 2 -14 0 -2 -1.5Z"/>
           ${Array.from({length:critical?18:10},(_,i)=>`<g transform="rotate(${i*137.5})"><path fill="${i%2?"currentColor":"white"}" d="M0 0 3 -1.1 ${6+i%7} 0 3 1.1Z"/></g>`).join("")}
@@ -2570,21 +2629,10 @@
           <div class="steps" aria-hidden="true">${milestones.map(n=>`<span class="${n<=milestones[lv-1]?'filled':''}">${n}回</span>`).join("")}</div>
           <small>${next?needs+"　→ "+effect(i,lv+1):pair.map(j=>traits[j].slice(0,3)).join("＋")+"　最大強化"}</small></div>`;
       }
-      function jewel(r){
-        const c=gemColors[r];
-        const rim=r===6?"#fff2b0":r>=4?"#ffd980":"#b9995a";
-        return `<svg class="jewel" aria-hidden="true" viewBox="0 0 40 44">
-          <path fill="#281b19" stroke="${rim}" stroke-width="2" d="M20 2 35 13 35 29 20 42 5 29 5 13Z"/>
-          <g fill="${c}" stroke="#28132c" stroke-width=".5">
-          <path d="M20 5 32 14 32 28 20 39 8 28 8 14Z"/>
-          <path fill="#fff" opacity=".65" d="M8 14 20 5 16 16 8 28Z"/>
-          <path fill="${r===6?'#83fcff':'#fff'}" opacity=".55" d="M20 5 32 14 24 16 16 16Z"/>
-          <path fill="#19042c" opacity=".55" d="M32 14 32 28 20 39 25 26Z"/>
-          <path fill="${r===6?'#854aff':'#28082a'}" opacity=".4" d="M8 28 16 25 25 26 20 39Z"/>
-          <path fill="${r===6?'#ffe77a':c}" d="M16 16 24 16 25 26 16 25Z"/></g>
-          <path fill="white" d="M14 9 15 14 20 15 15 16 14 21 13 16 8 15 13 14Z"/>
-          ${r>=4?'<path fill="#fffbd3" d="M31 0 33 7 39 9 33 10 31 17 29 10 23 9 29 7Z"/>':""}</svg>`;
+      function atlasTile(kind,n,style=""){
+        return `<i class="${kind}" aria-hidden="true" style="background-position:${n%4*100/3}% ${n>=4?100:0}%;${style}"></i>`;
       }
+      function jewel(r){return atlasTile("jewel",r)}
       function growth(h){
         const n=count(h),r=rank(n),next=ranks[r+1];
         return `<div class="growth">${jewel(r)}<div><b>${letters[r]}　${gemNames[r]}</b> ・ ${traits[h.trait].slice(0,3)} +${Math.floor(Math.min(n,50)/2)}
@@ -3039,10 +3087,10 @@
       const places=[
         ["宿屋",66,175,"湯気の立つ食事が、旅人の帰りを待っている。"],
         ["鍛冶場",291,182,"炉の火が赤く燃え、谷に槌の音が響く。"],
-        ["見張り塔",178,132,"遠くの山道まで見渡せる、街の守り手。"],
+        ["見張り塔",178,120,"遠くの山道まで見渡せる、街の守り手。"],
         ["図書館",105,257,"今日学んだことが、また一冊の本になる。"],
         ["風車小屋",263,262,"谷を駆け抜ける風が、石臼を回す。"],
-        ["神殿",174,204,"鐘の音が、静かなひとときを告げる。"],
+        ["神殿",174,208,"鐘の音が、静かなひとときを告げる。"],
         ["市場",181,327,"異国の商人が、珍しい品を並べ始めた。"]
       ];
       const buildAt=[1,7,21,50], townAt=[0,3,15,50,100,250];
@@ -3051,54 +3099,24 @@
       function districtCount(i){
         return state.habits.concat(state.mastered).reduce((n,h)=>n+(Number(h.trait)===i?count(h):0),state.retired[i]);
       }
-      function cottage(i,lv){
-        const c=tones[i],roof=["#516e5e","#ad5436","#596883","#45558b","#548584","#72628c","#a57534"][i];
-        const base='<ellipse cy="1" rx="33" ry="10" fill="#1e2927" opacity=".48"/>';
-        if(!lv)return base+'<path d="M-25 0L0 -8 25 0 0 8Z" fill="#a39265" stroke="#e3c085" stroke-dasharray="4 3"/><path d="M0 1V-32" stroke="#512f20" stroke-width="3"/><path d="M0 -32H20L13 -26 20 -21H0Z" fill="'+c+'"/>';
-        const h=20+(lv-1)*6+(i===2?14:0),tower=i===2||i===5;
-        return base+`<g stroke="#392638" stroke-width="1.5" stroke-linejoin="round">
-          ${lv>=3?'<path d="M-32 -1V-18L-20 -29 -9 -18V-1Z" fill="#a87852"/><path d="M-35 -17L-20 -32 -7 -17Z" fill="'+roof+'"/>':""}
-          <path d="M-22 0V-${h}H22V0Z" fill="${tower?'#c6b49c':'#e6bd84'}"/>
-          <path d="M9 0V-${h}H22V0Z" fill="#8d6452"/>
-          <path d="M-22 -4H22M-18 0V-${h}" stroke="#694230" stroke-width="3"/>
-          <path d="M-9 0V-11Q-3 -19 3 -11V0Z" fill="#573633"/>
-          <path d="M12 -9V-16H18V-9Z" fill="#ffda76"/>
-          <g transform="translate(0 -${h})">
-          ${i===1?'<path d="M11 0V-26H20V0Z" fill="#834c3a"/><path d="M8 -24H23V-30H8Z" fill="#b5714e"/>':""}
-          <path d="M-28 2L-6 -${tower?30:17}H11L28 2Z" fill="${roof}"/>
-          <path d="M-27 1L-6 -${tower?30:17} 12 1Z" fill="${c}" fill-opacity=".58"/>
-          <path d="M-29 2H29" stroke="#d8a360" stroke-width="3"/>
-          ${lv>=2?'<path d="M-20 6H5" stroke="#6b4b3c" stroke-width="3"/><path d="M-14 8V15H-8V8ZM-3 8V15H3V8Z" fill="#ffdf83"/>':""}
-          ${lv===4?'<path d="M0 -16V-42"/><path d="M0 -42H19L14 -36 19 -32H0Z" fill="#ffe18b"/>':""}
-          ${i===4?'<g transform="translate(-4 -3) rotate(30)"><path d="M-3 -26H3V26H-3ZM-26 -3H26V3H-26Z" fill="#fff1c8"/><circle r="4" fill="#896146"/></g>':""}
-          ${i===6?'<path d="M-23 0H22L28 10H-28Z" fill="#ffedbf"/><path d="M-17 1L-20 10M0 1V10M17 1L20 10" stroke="#c3513b" stroke-width="8"/>':""}
-          </g></g>`;
-      }
       function valley(levels,tier){
-        const woods=Array.from({length:70},(_,i)=>{
-          const x=i<32?i*12:(i%2?9:351)+(i%7-3)*9;
-          return `<use href="#pine" transform="translate(${x} ${i<32?98+(i*13%24):116+(i*37%236)}) scale(${.6+i%6*.13})"/>`;
+        const plots=places.map(([,x,y],i)=>{
+          const c=tones[i];
+          if(levels[i])return "";
+          const flag='<path d="M-25 0L0 -8 25 0 0 8Z" fill="#a39265" stroke="#e3c085" stroke-dasharray="4 3"/><path d="M0 1V-32" stroke="#512f20" stroke-width="3"/><path d="M0 -32H20L13 -26 20 -21H0Z" fill="'+c+'"/>';
+          return `<g transform="translate(${x} ${y})"><ellipse cy="1" rx="25" ry="8" fill="#2a211577"/>${flag}</g>`;
         }).join("");
-        const grass=Array.from({length:128},(_,i)=>`<path d="M${i*137%360} ${116+i*61%229}l-2 -3m2 3 3 -4" stroke="${i%5?'#8b9a57':'#efce75'}" stroke-width="1.5"/>`).join("");
+        const buildings=places.map(([,x,y],i)=>levels[i]?atlasTile("townArt",i,`left:${x/3.6}%;top:${y/3.6}%;width:${17+levels[i]*2-(i===5?4:0)}%`):"").join("");
+        const pennants=Array.from({length:9},(_,i)=>`<path d="M${i*11} ${Math.sin(i*Math.PI/8)*9}h8l-4 9Z" fill="${tones[i%7]}"/>`).join("");
+        const tower='<path d="M-7 0v-24h-2v-5h3v3h4v-3h4v3h4v-3h3v5H7V0Z" fill="#987348" stroke="#483323"/><path d="M0 -18v7" stroke="#36261a" stroke-width="3"/>';
         return `<svg viewBox="0 0 360 360" aria-hidden="true">
-          <defs><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#544b78"/><stop offset=".24" stop-color="#ffb47b"/><stop offset=".42" stop-color="#efdc92"/></linearGradient>
-          <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#b4a366"/><stop offset="1" stop-color="#42583a"/></linearGradient>
-          <g id="pine"><path d="M-2 0V-18H2V0" fill="#443628"/><path d="M0 -40L-9 -21H-5L-13 -7H12L5 -21H9Z" fill="#23443e"/><path d="M0 -40L-9 -21H-5L-13 -7 0 -13Z" fill="#467055"/></g></defs>
-          <rect width="360" height="360" fill="url(#dawn)"/><circle cx="258" cy="58" r="33" fill="#ffdf98" opacity=".35"/><circle cx="258" cy="58" r="23" fill="#fff2be"/>
-          <path d="M0 60L60 28 124 84 198 40 249 86 319 41 360 64V140H0Z" fill="#816577"/>
-          <path d="M35 42L60 28 92 56 62 43 49 48 54 37ZM163 61L198 40 220 60 195 50Z" fill="#f5c3ad"/>
-          <path d="M0 79L64 63 160 96 217 76 272 98 360 62V150H0Z" fill="#465056"/>
-          <path d="M0 119Q180 87 360 124V360H0Z" fill="url(#hill)"/>${grass}
-          <path d="M-5 190Q62 222 22 293T71 366" fill="none" stroke="#d0b47c" stroke-width="26"/><path d="M-5 190Q62 222 22 293T71 366" fill="none" stroke="#5c9d9c" stroke-width="19"/>
-          ${tier>=4?'<path d="M14 140L180 97 345 140" stroke="#554a44" stroke-width="15" fill="none"/><path d="M14 134L180 91 345 134" stroke="#c2a683" stroke-width="9" stroke-dasharray="8 3" fill="none"/>':""}
-          <path d="M178 360Q190 299 105 260L66 175 178 132 291 182 263 262 181 327M105 260L174 204 263 262M66 175L174 204 291 182M178 132L174 204" stroke="#cfad74" stroke-width="${6+tier*1.6}" stroke-linejoin="round" fill="none"/>
-          ${woods}
-          ${tier>=2?'<path d="M66 284L28 305M65 291L27 312" stroke="#875839" stroke-width="6"/>':""}
-          ${tier>=3?'<path d="M47 140L175 94 307 139" fill="none" stroke="#754928"/>'+Array.from({length:13},(_,i)=>'<path d="M'+(54+i*20)+' '+(97+Math.abs(i-6)*7)+'h9l-5 10Z" fill="'+tones[i%7]+'"/>').join(""):""}
-          ${places.map(([,x,y],i)=>`<g transform="translate(${x} ${y})">${cottage(i,levels[i])}</g>`).join("")}
-          <ellipse cx="182" cy="248" rx="13" ry="4" fill="#49341d"/><path d="M182 248Q167 245 181 223Q180 229 187 232Q198 245 182 248" fill="#ff852d"/><path d="M182 248Q175 244 182 233Q191 244 182 248" fill="#fff1a0"/>
-          ${tier===5?'<path d="M120 12L124 23 135 26 124 29 120 41 116 29 105 26 116 23Z" fill="#fff0a0"/>':""}
-        </svg>`;
+          ${tier>=4?`<g transform="translate(0,102)"><path d="M38 0H322" stroke="#5e452c" stroke-width="10"/><path d="M38 -4H322" stroke="#b99a69" stroke-width="5" stroke-dasharray="6 3"/>${[43,116,244,317].map(x=>`<g transform="translate(${x},4)">${tower}</g>`).join("")}</g>`:""}
+          <path d="M178 360Q190 299 105 260L66 175 178 120 291 182 263 262 181 327M105 260L174 208 263 262M66 175L174 208 291 182M178 120L174 208" stroke="#e0ba7e" opacity="${.36+tier*.07}" stroke-width="${4+tier*1.5}" stroke-linejoin="round" fill="none"/>
+          ${tier>=2?'<path d="M8 221l42 15" stroke="#56321c" stroke-width="16"/><path d="M8 221l42 15" stroke="#bc915f" stroke-width="13" stroke-dasharray="4 1"/>':""}
+          ${tier>=3?[47,214].map(x=>`<g transform="translate(${x},111)"><path d="M0 0Q49 18 96 0" stroke="#663d22" fill="none"/>${pennants}</g>`).join(""):""}
+          ${plots}
+          ${tier===5?'<path d="M180 10l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z" fill="#fff3b4" stroke="#b67a32"/>':""}
+        </svg>${buildings}${atlasTile("townArt",7,"left:21%;top:90%;width:16%")}`;
       }
       function visitTown(selected){
         const box=$("town"),total=totalDone(state),tier=stageOf(total,townAt)-1;
@@ -3358,11 +3376,7 @@
         const card=i=>{
           const [name,desc,color,,,key]=jobs[i],open=state.jobs.includes(i);
           return `<button data-job="${i}" aria-pressed="${j===i}" ${open?"":"disabled"} style="--ink:${color}">
-            ${key?`<img alt="" src="${heroArt(i)}">`:`<svg class="crest" aria-hidden="true" viewBox="0 0 120 120">
-              <path d="M60 3L108 26V74L60 117L12 74V26Z" fill="#160f11" stroke="currentColor"/>
-              <path d="M60 10L101 30V71L60 108L19 71V30Z" fill="none" stroke="currentColor" stroke-dasharray="2 4"/>
-              <path d="${jobMark(i)}" transform="translate(25 22) scale(.7)" fill="none" stroke="currentColor" stroke-width="4"/>
-            </svg>`}<b>${j===i?"◆ ":""}${name}</b>
+            <span class="classArt">${key?`<img alt="" src="${heroArt(i)}">`:""}${atlasTile("classBadge",i)}</span><b>${j===i?"◆ ":""}${name}</b>
             <small>${desc}<br>${jobs[i][4]}</small>
             <small>${open?j===i?"現在の職業":"転職する":i===7?"全3系統を各21回":i<4?"3回で解放":"21回で解放"}</small></button>`;
         };
