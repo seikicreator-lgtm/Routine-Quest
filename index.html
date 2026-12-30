@@ -865,10 +865,45 @@
 <style>
 #atlasBtn,#atlas button{font:inherit;font-size:13px;color:#ffe5a1;border:1px solid #bb904a;background:#20150eee;border-radius:4px;cursor:pointer;padding:7px}
 #atlasBtn{position:absolute;right:6px;top:7px;min-height:36px;z-index:9;color:var(--land);font-size:12px}
-.boss .hud-enemy{border-color:#ff8362;box-shadow:0 0 10px #c13619}
-.boss #enemyName{color:#ffa381}
-.boss #enemyImg{width:min(230px,58cqw);height:min(242px,49cqh);filter:drop-shadow(0 3px 4px #160d19) drop-shadow(0 0 7px var(--land))}
-.boss #enemySprite{top:55px}
+/* ボス戦の照明と輪郭。フィールドの奥に光源を置き、HUDと主人公は暗くしない。 */
+.boss[data-field="0"]{--flare:#ffbc33;--glint:#fff1ad;--dusk:#481905}
+.boss[data-field="1"]{--flare:#49ff87;--glint:#cbff96;--dusk:#002015}
+.boss[data-field="2"]{--flare:#ff3c17;--glint:#ffb043;--dusk:#42030a}
+.boss[data-field="3"]{--flare:#29ccff;--glint:#d4ffff;--dusk:#091d54}
+.boss[data-field="4"]{--flare:#b037ff;--glint:#ffafff;--dusk:#25053e}
+.battle-stage.boss::before{
+  z-index:2;mix-blend-mode:normal;opacity:1;
+  background:radial-gradient(ellipse at 58% 38%,transparent 20%,#09020e33 57%,#09020eb0 100%),
+    linear-gradient(180deg,color-mix(in srgb,var(--dusk) 72%,transparent),transparent 74%),
+    radial-gradient(ellipse at 58% 36%,color-mix(in srgb,var(--flare) 60%,transparent),transparent 64%),
+    color-mix(in srgb,var(--dusk) 26%,transparent);
+}
+.boss .hud-enemy{border-color:var(--flare);box-shadow:0 0 11px var(--dusk)}
+.boss #enemyName,.boss .arrival{color:var(--glint)}
+.boss .arrival{border-color:var(--flare);text-shadow:0 0 9px var(--flare)}
+.boss #enemySprite{top:56px;right:4%;width:min(85cqw,49cqh);height:min(113cqw,65cqh);animation:levitate 4s ease-in-out infinite}
+.boss #enemyImg{width:100%;height:100%;position:relative;
+  filter:drop-shadow(0 0 1px var(--glint)) drop-shadow(0 0 3px var(--flare)) drop-shadow(0 0 10px var(--flare)) drop-shadow(0 6px 6px #0d0316)}
+.boss #enemySprite::before{
+  content:"";position:absolute;inset:-7% -10%;
+  background:radial-gradient(ellipse,var(--dusk) 10%,transparent 69%),
+    radial-gradient(ellipse at 48% 55%,var(--flare),transparent 65%);
+  animation:surge 2.7s ease-in-out infinite alternate;
+}
+.boss #enemySprite.attack-enemy{transform:translate(-4%,5%) scale(1.035) rotate(-2deg)!important}
+.boss .ember{position:absolute;z-index:3;pointer-events:none;width:3px;height:7px;background:var(--glint);box-shadow:0 0 5px var(--flare),0 0 10px var(--flare);animation:emberRise 3s linear infinite}
+.boss[data-field="3"] .ember{height:4px;width:4px}
+.boss[data-field="4"] .ember{height:11px;width:2px}
+@keyframes levitate{50%{transform:translateY(-5px)}}
+@keyframes surge{from{opacity:.42;transform:scale(.92)}to{opacity:.92;transform:scale(1.07)}}
+@keyframes emberRise{0%{opacity:0;transform:translate(0,0) rotate(25deg) scale(.4)}28%{opacity:.95}100%{opacity:0;transform:translate(var(--drift),-30cqh) rotate(160deg)}}
+@container(max-height:490px){
+ .boss #enemySprite{height:60cqh;width:min(83cqw,45cqh);right:5%}
+}
+@media(prefers-reduced-motion:reduce){
+ .boss #enemySprite,.boss #enemySprite::before{animation:none}
+ .boss .ember{display:none}
+}
 @container(max-width:370px){.boss .hud-name{font-size:10px;gap:4px}.boss #atlasBtn{font-size:10px;padding:4px}}
 #heroImg,.portrait{position:relative}
 #heroImg,#heroSprite #heroCanvas,.evolved .portrait{
@@ -2283,6 +2318,8 @@
           const prev=$("enemyImg"),fade=new Image();
           fade.src=prev.src;fade.alt="";fade.className="departed";
           fade.style.width=prev.offsetWidth+"px";fade.style.height=prev.offsetHeight+"px";
+          fade.style.left=$("enemySprite").offsetLeft+"px";
+          fade.style.top=$("enemySprite").offsetTop+"px";
           stage.append(fade);
           setTimeout(()=>fade.remove(),620);
         }
@@ -2318,7 +2355,17 @@
         if(stage.dataset.field!==String(landAt(w)))stage.dataset.field=landAt(w);
         announceWave(stage,w);
         stage.dataset.kills=state.trail.kills;
-        stage.classList.toggle("boss",boss);
+        if(stage.classList.contains("boss")!==boss){
+          stage.classList.toggle("boss",boss);
+          stage.querySelectorAll(".ember").forEach(el=>el.remove());
+          if(boss)for(let i=0;i<26;i++){
+            const spark=document.createElement("i");
+            spark.className="ember";
+            spark.setAttribute("aria-hidden","true");
+            spark.style.cssText=`left:${5+i*37%92}%;top:${26+i*29%62}%;--drift:${(i*13%39)-19}px;animation-duration:${2.1+(i%7)*.31}s;animation-delay:-${i*.71}s`;
+            stage.insertBefore(spark,$("enemySprite"));
+          }
+        }
         stage.style.setProperty("--land",land[3]);
         $("atlasBtn").textContent="✧ "+land[0]+"  ›";
         const h=$("heroSprite"),key=state.job+"-"+form();
