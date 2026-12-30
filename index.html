@@ -867,7 +867,7 @@
 #atlasBtn{position:absolute;right:6px;top:7px;min-height:36px;z-index:9;color:var(--land);font-size:12px}
 .boss .hud-enemy{border-color:#ff8362;box-shadow:0 0 10px #c13619}
 .boss #enemyName{color:#ffa381}
-.boss #enemyImg{filter:drop-shadow(0 0 8px #b42a14) drop-shadow(0 0 16px var(--land));scale:1.1;transform-origin:top right}
+.boss #enemyImg{width:min(230px,58cqw);height:min(242px,49cqh);filter:drop-shadow(0 3px 4px #160d19) drop-shadow(0 0 7px var(--land))}
 .boss #enemySprite{top:55px}
 @container(max-width:370px){.boss .hud-name{font-size:10px;gap:4px}.boss #atlasBtn{font-size:10px;padding:4px}}
 #heroImg,.portrait{position:relative}
@@ -2163,11 +2163,11 @@
         return ["駆け出しの冒険者","最初の一歩","継続する者","習慣を刻む者","百の試練を越えし者","アビリティマスター","時を超えし者"].filter((_,i)=>flags[i]);
       }
       const lands=[
-        ["雲上の回廊","灰翼の守護者",0,"#f3d392","黎明"],
-        ["迷いの森","茨の影王",1,"#88dfac","深緑"],
-        ["忘却の古城","黒鉄の巨兵",2,"#ff926b","紅蓮"],
-        ["星降る雪原","凍星の亡霊",3,"#91ddff","氷晶"],
-        ["天空の塔","時を喰らう者",0,"#ccacff","永遠"]
+        ["雲上の回廊","灰翼の守護者","wing","#f3d392","黎明"],
+        ["迷いの森","茨の影王","thorn","#88dfac","深緑"],
+        ["忘却の古城","黒鉄の巨兵","iron","#ff926b","紅蓮"],
+        ["星降る雪原","凍星の亡霊","frost","#91ddff","氷晶"],
+        ["天空の塔","時を喰らう者","time","#ccacff","永遠"]
       ];
       const jobs=[
         ["旅人","ATK +2","#e9c176",[]],
@@ -2233,7 +2233,8 @@
       ];
       const foeIndex=w=>isBoss(w)?4+landAt(w):(w-1)%4;
       const foeName=i=>i<4?ENEMIES[i].name:lands[i-4][1];
-      const foeSprite=i=>ENEMIES[i<4?i:lands[i-4][2]];
+      const bosses=lands.map(([,name,key])=>({id:"boss-"+key,name,image:"assets/boss-"+key+".webp"}));
+      const foeSprite=i=>i<4?ENEMIES[i]:bosses[i-4];
       function encounter(w){
         const i=foeIndex(w);
         if(!state.hunts.seen.includes(i))state.hunts.seen.push(i);
@@ -2334,7 +2335,7 @@
         const target=lap*5+selected,locked=target>top,current=target===here;
         const dest=state.trail.stops[target]?.wave??target*10+1;
         const spots=[[22,83],[65,69],[32,50],[72,32],[37,14]];
-        const [area,boss,id,tint,relic]=lands[selected],end=base+(selected+1)*10;
+        const [area,boss,,tint,relic]=lands[selected],end=base+(selected+1)*10;
         const map=$("atlas");
         map.innerHTML=`<div class="row"><strong>冒険地図</strong><div class="pager"><button id="backLap" aria-label="前の周" ${lap===0?"disabled":""}>‹</button>${lap+1}周目<button id="nextLap" aria-label="次の周" ${(lap+1)*5>top?"disabled":""}>›</button></div><button id="atlasClose" aria-label="地図を閉じる">×</button></div>
         <div class="terrain">
@@ -2345,7 +2346,7 @@
         <path d="M66 249C126 236 176 270 195 207S50 210 96 150S244 158 216 96S110 117 111 42" fill="none" stroke="#613716" stroke-width="3" stroke-dasharray="4 4"/>
         <g transform="translate(251 263)" fill="#66421d"><circle r="20" fill="none" stroke="#66421d"/><path d="M0 -28L4 -4 24 0 4 4 0 22 -4 4 -24 0 -4 -4Z"/></g></svg>
         ${spots.map(([x,y],i)=>`<button class="${lap*5+i>top?'locked':''}" data-land="${i}" aria-pressed="${i===selected}" style="left:${x}%;top:${y}%"><b>${lap*5+i===here?"◆":lap*5+i<=top?"✓":i+1}</b><span>${lands[i][0]}</span></button>`).join("")}</div>
-        <div class="guardian"><img alt="" src="${ENEMIES[id].image}"><div><b>${area}　${current?"現在地":locked?"未到達":"到達済み"}</b><br>W${end-9}〜${end} ・ ボスHP ${hpFor(end)}<br>${boss}　<span style="color:${tint}">${relic}の印${state.seals.includes(selected)?" ✓":""}</span></div></div>
+        <div class="guardian"><img alt="" src="${bosses[selected].image}"><div><b>${area}　${current?"現在地":locked?"未到達":"到達済み"}</b><br>W${end-9}〜${end} ・ ボスHP ${hpFor(end)}<br>${boss}　<span style="color:${tint}">${relic}の印${state.seals.includes(selected)?" ✓":""}</span></div></div>
         <button id="travel" ${locked?"disabled":""}>${current?"戦闘に戻る ・ W"+battle.wave:locked?"W"+(end-10)+"のボス討伐で解放":area+"に移動 ・ W"+dest}</button>
         <small>◆ 現在地　✓ 移動可能　／　最高 W${state.trail.peak}<br>移動前の敵HPは保存されます。主人公のHPと共鳴は共通です。</small>
         <div class="row"><strong>刻印　${state.seals.length}/5　ATK +${state.seals.length*2}</strong><button id="mapTown">拠点</button><button id="jobsBtn">転職へ ›</button></div><button id="mapGuide" style="width:100%;margin-top:8px">魔物図鑑　${state.hunts.seen.length} / 9</button>`;
