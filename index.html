@@ -1224,6 +1224,8 @@
             <select id="song">
               <option value="journey">霧の向こうへ　／　冒険</option>
               <option value="boss">竜騎の決戦　／　ボス戦</option>
+              <option value="mid-boss-showdown">Mid-Boss Showdown</option>
+              <option value="trial-of-the-dark-crown">Trial of the Dark Crown</option>
             </select>
           </div>
           <label for="musicVolume">BGM 音量</label><output id="musicValue"></output>
@@ -2786,7 +2788,7 @@
       }
       function migrate(){
         state.audio??={enabled:false,music:35,fx:40};
-        state.audio.song=state.audio.song==="boss"?"boss":"journey";
+        if(!Array.from($("song").options).some(o=>o.value===state.audio.song))state.audio.song="journey";
         state.name??="アバター";
         state.started??=[today,...Object.keys(state.dailyLogs)].sort()[0];
         state.points??=traits.map(()=>0);
@@ -3466,7 +3468,7 @@
           const request=new AbortController();
           loading=request;
           try{
-            const response=await fetch(sound.song==="boss"?"assets/boss.mp3":"assets/journey.mp3",{signal:request.signal});
+            const response=await fetch("assets/"+sound.song+".mp3",{signal:request.signal});
             if(!response.ok)throw Error();
             const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
             if(request.signal.aborted)return;
