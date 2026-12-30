@@ -1207,6 +1207,31 @@
 #battleLog .sub{line-height:15px}
 #kitEditor .kitTabs button:first-child{border-color:#ebcb88}
 #agenda .panel{overflow-wrap:anywhere}
+</style><style>.gearArt{display:block;position:relative;margin:auto;aspect-ratio:1;width:100%;background-size:300% 200%;background-repeat:no-repeat;filter:drop-shadow(0 2px 2px #09040099) drop-shadow(0 0 3px var(--edge))}
+#openGear .gearArt{width:40px}
+.forgeItems .gearArt{max-width:55px}
+.chestBox>.gearArt{width:95px;margin-bottom:8px}
+#gearBook{background:radial-gradient(ellipse at 50% 36%,#402719,transparent 60%),linear-gradient(145deg,#261911,#170f0c);padding:clamp(9px,3.6vw,15px)}
+#gearBook .cases{grid-template-columns:repeat(3,minmax(0,1fr))}
+#gearBook .cases button{min-width:0;background:radial-gradient(ellipse at 50% 37%,var(--haze),transparent 64%),linear-gradient(#271b16,#160f0d);padding:8px 0 6px;color:#ffe7bb;font:bold clamp(10px,3.25vw,13px)/1.6 "Noto Serif CJK JP","Hiragino Mincho ProN",serif}
+#gearBook .cases b{font-size:16px;z-index:1;text-shadow:0 1px 3px #000}
+#gearBook .cases small{font:normal 11px/1.6 sans-serif;color:#ffde94}
+#gearBook .cases .sealed small{color:#baa58f}
+#gearBook .cases [aria-pressed=true]{border-color:#ffda87;box-shadow:0 0 6px #ffbf4d55,inset 0 0 14px #f9b34133}
+.cases .gearArt{width:min(78%,85px,10dvh);margin:0 auto 4px}
+.cases button:before{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);width:min(72%,80px,9.4dvh);aspect-ratio:1;border-radius:50%;border:1px solid #ffda9726;outline:1px dashed #ffda971c;outline-offset:3px}
+#gearBook section{padding:10px 12px;line-height:1.6}
+#gearBook section header{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#gearBook section strong{font:bold 19px/1.7 "Noto Serif CJK JP","Hiragino Mincho ProN",serif}
+#gearBook section header b{color:#fff0d2;font-size:13px}
+#gearBook section .lore{font-size:13px;color:#fae7cc;border-bottom:1px solid #986e404f;padding-bottom:7px;margin:2px 0 6px}
+#gearBook .lore em{color:var(--metal);font:inherit;font-size:11px;letter-spacing:1px;margin-right:6px}
+#gearBook progress{height:8px}
+#gearBook #wear{margin-top:4px}
+@media(prefers-reduced-motion:no-preference){
+  .cases [aria-pressed=true] .gearArt,.forgeItems [aria-pressed=true] .gearArt{animation:relicGlow 3.2s ease-in-out infinite alternate}
+  @keyframes relicGlow{to{filter:drop-shadow(0 2px 2px #09040099) drop-shadow(0 0 6px var(--bright)) brightness(1.08)}}
+}
 </style></head>
 <body>
   <dialog id="supply" aria-label="旅の道具袋"></dialog>
@@ -3114,12 +3139,12 @@
         if(!box.open)box.showModal();
       }
       const gear=[
-        ["旅立ちの羅針盤","#e6c676","ATK",2,"M19 35L37 14 32 38 14 53Z"],
-        ["黎明の剣","#ffdc84","通常攻撃",10,"M10 51L21 40 15 30 25 34 47 6 57 4 56 15 30 39 33 49 24 43 14 55Z"],
-        ["森精の葉","#83e9ab","達成時のHP回復",5,"M12 52Q3 14 51 8Q58 53 12 52Z"],
-        ["紅蓮の大盾","#ff916c","DEF",5,"M10 13L32 5 54 13 51 36Q45 51 32 58 16 50 13 36Z"],
-        ["氷晶の槍","#8de5ff","スキル攻撃",10,"M5 55L29 30 25 21 56 6 42 37 34 34 10 60Z"],
-        ["時の砂時計","#d6a9ff","必殺技",12,"M15 8H49Q49 23 35 32Q49 40 49 55H15Q15 40 29 32Q15 23 15 8Z"]
+        ["一歩の羅針盤","#e6c676","ATK",2,"針が指すのは、今日できる小さな一歩。"],
+        ["朝駆けの剣","#ffdc84","通常攻撃",10,"朝いちばんの一振りが、眠る力を呼び覚ます。"],
+        ["ひと息の若葉","#83e9ab","達成時のHP回復",5,"ひと息つく間に、若葉は明日伸びる力を蓄える。"],
+        ["再起の大盾","#ff916c","DEF",5,"何度倒れても、立ち上がるたびに鳳凰が翼を広げる。"],
+        ["一心の氷槍","#8de5ff","スキル攻撃",10,"目の前の一つに心を注ぐと、氷の穂先が研ぎ澄まされる。"],
+        ["積刻の砂時計","#d6a9ff","必殺技",12,"一粒はほんの一分。毎日積んだ砂が、やがて星の海になる。"]
       ];
       const slots=["武器","防具","アクセサリー"];
       const grades=["E コモン","D アンコモン","C レア","B エピック","A レジェンド","S 神話級"];
@@ -3127,21 +3152,21 @@
       // Existing IDs stay stable across book imports. Extra items inherit a stat type.
       const types=[0,1,2,3,4,5];
       const slotOf=[2,0,2,1,0,2],grade=[0,2,2,2,2,2];
-      for(const [name,slot,tier,type,power,path] of [
-        ["雲織の外套",1,1,3,3,"M23 9H41L55 50L32 57L9 50Z"],
-        ["若枝の弓",0,1,4,7,"M8 7Q58 6 56 56L49 48Q44 18 16 15Z"],
-        ["衛兵の兜",1,2,0,3,"M10 29Q10 5 32 5Q54 5 54 29V48L39 56V38L50 30H14L25 38V56L10 48Z"],
-        ["星雪の耳飾り",2,2,2,7,"M32 4L41 14L34 22L49 43L32 59L15 43L30 22L23 14Z"],
-        ["黄昏の短剣",0,2,1,12,"M8 55L19 40L10 31L25 35L54 9L42 35L32 41L34 53L24 45Z"],
-        ["灰翼の鎧",1,4,3,8,"M6 9L22 14L32 26L42 14L58 9L49 32L46 50L32 58L18 50L15 32Z"],
-        ["茨王の冠",2,4,0,6,"M6 14L22 29L32 7L42 29L58 14L49 49H15Z"],
-        ["黒鉄の戦斧",0,4,1,18,"M7 53L31 25L19 13Q39 4 54 12L47 20L58 31L43 46L37 32L13 59Z"],
-        ["凍星の盾",1,4,2,9,"M32 3L56 21L48 45L32 60L16 45L8 21Z"],
-        ["刻喰らいの環",2,5,5,22,"M32 6L42 17A21 21 0 1 1 22 17ZM32 26A12 12 0 1 0 33 26Z"],
-        ["銀狼の胸当て",1,3,3,6,"M8 10L23 7L32 20L41 7L56 10L47 30L49 47L32 55L15 47L17 30Z"],
-        ["天光の魔剣",0,5,4,19,"M6 55L19 39L10 24L26 32L45 5L58 5L56 20L34 39L41 53L25 45L11 60Z"]
+      for(const [name,slot,tier,type,power,meaning] of [
+        ["一歩の外套",1,1,3,3,"足取りが重い朝も、風がそっと背中を押す。"],
+        ["芽吹きの弓",0,1,4,7,"毎日弦を引くうちに、枯れ枝にも小さな芽が宿る。"],
+        ["雑念封じの兜",1,2,0,3,"つい手を伸ばしたくなる誘惑も、面を下ろせば遠ざかる。"],
+        ["目覚めの雫",2,2,2,7,"朝の光を受けた雫が、今日の始まりを耳元で告げる。"],
+        ["宵習いの短剣",0,2,1,12,"眠る前のひと稽古。短い夜の積み重ねが刃に宿る。"],
+        ["不屈の翼鎧",1,4,3,8,"向かい風の日にも歩みを止めなかった者に、翼が生える。"],
+        ["百練の茨冠",2,4,0,6,"繰り返し鍛えた日々が、ひとつずつ茨の棘を宝石に変える。"],
+        ["限界砕きの斧",0,4,1,18,"昨日よりあと一回。その一撃が限界の壁にひびを入れる。"],
+        ["静心の氷盾",1,4,2,9,"焦ったときは深呼吸。心が静まるほど、盾の氷は澄み渡る。"],
+        ["日々を紡ぐ環",2,5,5,22,"今日の小さな行いが明日へつながり、未来を紡ぐ輪になる。"],
+        ["独行の狼鎧",1,3,3,6,"誰も見ていない日に重ねた努力を、胸の銀狼は覚えている。"],
+        ["千日の聖剣",0,5,4,19,"千日の輝きは、名もなき一日の素振りから生まれる。"]
       ]){
-        gear.push([name,gems[tier],gear[type][2],power,path]);
+        gear.push([name,gems[tier],gear[type][2],power,meaning]);
         slotOf.push(slot);grade.push(tier);types.push(type);
       }
       const gearOwned=(i,s=state)=>i===0?totalDone(s)>0:i<6?s.seals.includes(i-1):s.bag.found.includes(i);
@@ -3174,22 +3199,12 @@
         return lands[area][0]+" ・ "+(boss?lands[area][1]:"通常の魔物")+
           (boss?"（20%）":"（8%）")+"　あと最大"+((boss?5:15)-state.bag.misses[i-6])+"体で入手";
       }
+      // IDs stay in save order. Each sheet uses the six items in tab order.
+      const gearSheets=["weapons","armor","charms"];
+      const gearCells=slotOf.map((k,i)=>slotOf.slice(0,i).filter(v=>v===k).length);
       function gearIcon(i){
-        const [,color,,,shape]=gear[i];
-        const detail=[
-          "M32 7V14M32 50V57M7 32H14M50 32H57M14 53L29 33 37 14",
-          "M24 39L53 9M12 52L22 42",
-          "M7 57L45 14M23 40L20 27M30 32L42 32M33 29L33 20",
-          "M32 8V54M14 17L32 25 50 17M18 32L32 42 46 32",
-          "M33 30L53 10M19 37L28 45M16 41L24 49",
-          "M10 7H54M10 56H54M20 19H44L32 31ZM20 50L32 39 44 50Z"
-        ][i]??["M20 44L43 18","M19 24L32 39 45 24M32 39V50","M22 31L32 19 42 31 32 45Z"][slotOf[i]];
-        return `<svg aria-hidden="true" viewBox="0 0 64 64" style="color:${color}">
-          <circle cx="32" cy="32" r="26" stroke="currentColor" stroke-opacity=".38" fill="#16121b"/>
-          <circle cx="32" cy="32" r="23" fill="none" stroke="currentColor" stroke-dasharray="1 5" opacity=".6"/>
-          <path d="${shape}" fill="currentColor" stroke="#ffe8a9" stroke-width="1.7"/>
-          <path d="${detail}" fill="none" stroke="#563719" stroke-width="2.6"/>
-          <path d="M32 25L37 32 32 39 27 32Z" fill="#fffada" stroke="#835829"/></svg>`;
+        const n=gearCells[i],color=gems[grade[i]];
+        return `<i aria-hidden="true" class="gearArt" style="background-image:url(assets/gear/${gearSheets[slotOf[i]]}.webp);background-position:${n%3*50}% ${n>=3?100:0}%;--edge:${color}73;--bright:${color}ad"></i>`;
       }
       function lootSummary(before){
         const b=state.bag;
@@ -3229,7 +3244,7 @@
           <strong>冒険の宝箱　× ${b.chest}</strong>
           <small>必ず20G ・ 鉄鉱石2個 ・ 星晶石1個</small>
           <small>開封時に抽選　銅 60% ・ 銀 30% ・ 金 10%</small>
-          <small>銀で銀狼の胸当て、金で天光の魔剣を追加</small>
+          <small>銀で${gear[16][0]}、金で${gear[17][0]}を追加</small>
           ${action("open","宝箱を1個開ける",b.chest>0)}</div>
           ${offer("回復薬　× "+b.potion,"HP "+battle.heroHp+" / "+max+"　最大HPの30%回復",action("heal","使う",b.potion>0&&battle.heroHp<max))}
           <small>習慣達成で10Gと鉄鉱石1個。今日の予定をすべて達成すると宝箱1個。通常の敵は2Gと鉄鉱石1個、ボスは30Gと宝箱1個を落とします。</small>`;
@@ -3314,8 +3329,9 @@
         const [name]=gear[i],lv=gearLevel(i),n=state.gearXP[i],next=lv===1?7:21;
         d.innerHTML=`<div class="row"><strong>装備図鑑　${collectionCount()}</strong><button id="closeGear" aria-label="閉じる">×</button></div>
           <div class="bagTabs">${slots.map((s,k)=>`<button data-slot="${k}" aria-pressed="${slot===k}">${s}</button>`).join("")}</div>
-          <div class="cases">${gear.map(([label],j)=>slotOf[j]!==slot?"":`<button data-gear="${j}" class="${gearOwned(j)?"":"sealed"}" aria-pressed="${i===j}"><b style="color:${gems[grade[j]]}">${grades[grade[j]][0]}</b>${gearIcon(j)}<span>${label}</span><small>${worn===j?"◆ 装備中":gearOwned(j)?"Lv."+gearLevel(j):"未入手"}</small></button>`).join("")}</div>
-          <section style="--metal:${gems[grade[i]]}"><small style="color:inherit">${grades[grade[i]]}　${own?"Lv."+lv+"　鍛造 +"+state.bag.forge[i]:""}</small><strong>${name}</strong><p>${gearEffect(i)}</p>
+          <div class="cases">${gear.map(([label],j)=>slotOf[j]!==slot?"":`<button style="--haze:${gems[grade[j]]}28" data-gear="${j}" class="${gearOwned(j)?"":"sealed"}" aria-pressed="${i===j}"><b style="color:${gems[grade[j]]}">${grades[grade[j]][0]}</b>${gearIcon(j)}<span>${label}</span><small>${worn===j?"◆ 装備中":gearOwned(j)?"Lv."+gearLevel(j):"未入手"}</small></button>`).join("")}</div>
+          <section style="--metal:${gems[grade[i]]}"><small style="color:inherit">${grades[grade[i]]}　${own?"Lv."+lv+"　鍛造 +"+state.bag.forge[i]:""}</small><header><strong>${name}</strong><b>${gearEffect(i)}</b></header>
+          <p class="lore"><em>名の由来</em>${gear[i][4]}</p>
           <small>${originText(i)}</small>
           ${own?`<progress value="${n}" max="${next}"></progress><small>${lv===3?"最大Lv.":n+" / "+next+" 回　次の強化まであと"+(next-n)+"回"}</small>`:""}</section>
           ${worn!=null&&!active?"<small>装備中　"+gear[worn][0]+" ・ "+gearEffect(worn)+"</small>":""}
