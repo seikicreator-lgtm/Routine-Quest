@@ -922,8 +922,24 @@
 #gearBook #wear{width:100%;min-height:44px;margin-top:12px;color:#331e09;background:#e6c47b}
 #gearBook #wear:disabled{opacity:.5}
 </style>
+<style>
+#town{width:min(96vw,436px);max-height:94dvh;overflow:auto;border:3px double #d6a953;background:#1d130f;color:#efd196;border-radius:7px;font:inherit;padding:12px}
+#town::backdrop{background:#0c0807ce}
+#town small{display:block;font-size:12px;line-height:1.55;color:#d6c3a9}
+#town #leaveTown{flex:none;width:40px}
+#valley{position:relative;border:1px solid #ad8045;margin:9px 0;border-radius:4px;overflow:hidden}
+#valley svg{display:block;width:100%}
+#valley button{position:absolute;transform:translate(-50%,-65%);width:22%;height:22%;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;border:none;background:none;padding:0;font:inherit;font-size:12px}
+#valley span{white-space:nowrap;font-size:clamp(10px,3vw,12px);padding:1px 4px;border-radius:4px;background:#251812ef;color:#ffe0a2;border:1px solid #cb9f52}
+#valley [aria-pressed=true] span{background:#ffe1a3;color:#40200a;box-shadow:0 0 7px #ffb550}
+#placeInfo{padding:10px;background:#100c0a;line-height:1.7;font-size:13px;margin-bottom:6px}
+#placeInfo progress{display:block;width:100%;accent-color:#deb463;margin:6px 0}
+#profile #townBtn{font-size:14px;color:#ffe2ae;border-color:#997444}
+#atlas #mapTown{color:#ffe4a8;background:#563a20}
+</style>
 </head>
 <body>
+  <dialog id="town" aria-label="拠点"></dialog>
   <dialog id="gearBook" aria-label="装備図鑑"></dialog>
   <dialog id="atlas" aria-label="冒険地図"></dialog>
   <div class="app-shell">
@@ -1885,6 +1901,7 @@
           }
           const removed=state.habits.find(h=>h.id===id);
           if(count(removed)>=50) state.mastered.push(removed);
+          else state.retired[removed.trait]+=count(removed);
           state.habits = state.habits.filter(h => h.id !== id);
           saveState();
           closeModal();
@@ -2184,16 +2201,102 @@
         <div class="guardian"><img alt="" src="${ENEMIES[id].image}"><div><b>${area}　${current?"現在地":locked?"未到達":"到達済み"}</b><br>W${end-9}〜${end} ・ ボスHP ${hpFor(end)}<br>${boss}　<span style="color:${tint}">${relic}の印${state.seals.includes(selected)?" ✓":""}</span></div></div>
         <button id="travel" ${locked?"disabled":""}>${current?"戦闘に戻る ・ W"+battle.wave:locked?"W"+(end-10)+"のボス討伐で解放":area+"に移動 ・ W"+dest}</button>
         <small>◆ 現在地　✓ 移動可能　／　最高 W${state.trail.peak}<br>移動前の敵HPは保存されます。主人公のHPと共鳴は共通です。</small>
-        <div class="row"><strong>刻印　${state.seals.length}/5　ATK +${state.seals.length*2}</strong><button id="jobsBtn">転職へ ›</button></div>`;
+        <div class="row"><strong>刻印　${state.seals.length}/5　ATK +${state.seals.length*2}</strong><button id="mapTown">拠点</button><button id="jobsBtn">転職へ ›</button></div>`;
         map.querySelectorAll("[data-land]").forEach(btn=>btn.onclick=()=>showAtlas(Number(btn.dataset.land),lap));
         $("travel").onclick=()=>travel(target);
         $("backLap").onclick=()=>showAtlas(selected,lap-1);
         $("nextLap").onclick=()=>showAtlas(Math.min(selected,top-(lap+1)*5),lap+1);
         $("atlasClose").onclick=()=>map.close();
+        $("mapTown").onclick=()=>{map.close();visitTown()};
         $("jobsBtn").onclick=()=>{map.close();page=0;document.querySelector('[data-tab="status"]').click()};
         if(!map.open)map.showModal();
       }
       $("atlasBtn").onclick=()=>{if(Date.now()>=roarUntil)showAtlas()};
+      // Daily records retain the achievement count even after a skill is retired.
+      const places=[
+        ["宿屋",66,175,"湯気の立つ食事が、旅人の帰りを待っている。"],
+        ["鍛冶場",291,182,"炉の火が赤く燃え、谷に槌の音が響く。"],
+        ["見張り塔",178,132,"遠くの山道まで見渡せる、街の守り手。"],
+        ["図書館",105,257,"今日学んだことが、また一冊の本になる。"],
+        ["風車小屋",263,262,"谷を駆け抜ける風が、石臼を回す。"],
+        ["神殿",174,204,"鐘の音が、静かなひとときを告げる。"],
+        ["市場",181,327,"異国の商人が、珍しい品を並べ始めた。"]
+      ];
+      const buildAt=[1,7,21,50], townAt=[0,3,15,50,100,250];
+      const townNames=["野営地","小さな集落","開拓の村","交易の街","城下町","星冠の都"];
+      const stageOf=(n,steps)=>steps.filter(x=>n>=x).length;
+      function districtCount(i){
+        return state.habits.concat(state.mastered).reduce((n,h)=>n+(Number(h.trait)===i?count(h):0),state.retired[i]);
+      }
+      function cottage(i,lv){
+        const c=tones[i],roof=["#516e5e","#ad5436","#596883","#45558b","#548584","#72628c","#a57534"][i];
+        const base='<ellipse cy="1" rx="33" ry="10" fill="#1e2927" opacity=".48"/>';
+        if(!lv)return base+'<path d="M-25 0L0 -8 25 0 0 8Z" fill="#a39265" stroke="#e3c085" stroke-dasharray="4 3"/><path d="M0 1V-32" stroke="#512f20" stroke-width="3"/><path d="M0 -32H20L13 -26 20 -21H0Z" fill="'+c+'"/>';
+        const h=20+(lv-1)*6+(i===2?14:0),tower=i===2||i===5;
+        return base+`<g stroke="#392638" stroke-width="1.5" stroke-linejoin="round">
+          ${lv>=3?'<path d="M-32 -1V-18L-20 -29 -9 -18V-1Z" fill="#a87852"/><path d="M-35 -17L-20 -32 -7 -17Z" fill="'+roof+'"/>':""}
+          <path d="M-22 0V-${h}H22V0Z" fill="${tower?'#c6b49c':'#e6bd84'}"/>
+          <path d="M9 0V-${h}H22V0Z" fill="#8d6452"/>
+          <path d="M-22 -4H22M-18 0V-${h}" stroke="#694230" stroke-width="3"/>
+          <path d="M-9 0V-11Q-3 -19 3 -11V0Z" fill="#573633"/>
+          <path d="M12 -9V-16H18V-9Z" fill="#ffda76"/>
+          <g transform="translate(0 -${h})">
+          ${i===1?'<path d="M11 0V-26H20V0Z" fill="#834c3a"/><path d="M8 -24H23V-30H8Z" fill="#b5714e"/>':""}
+          <path d="M-28 2L-6 -${tower?30:17}H11L28 2Z" fill="${roof}"/>
+          <path d="M-27 1L-6 -${tower?30:17} 12 1Z" fill="${c}" fill-opacity=".58"/>
+          <path d="M-29 2H29" stroke="#d8a360" stroke-width="3"/>
+          ${lv>=2?'<path d="M-20 6H5" stroke="#6b4b3c" stroke-width="3"/><path d="M-14 8V15H-8V8ZM-3 8V15H3V8Z" fill="#ffdf83"/>':""}
+          ${lv===4?'<path d="M0 -16V-42"/><path d="M0 -42H19L14 -36 19 -32H0Z" fill="#ffe18b"/>':""}
+          ${i===4?'<g transform="translate(-4 -3) rotate(30)"><path d="M-3 -26H3V26H-3ZM-26 -3H26V3H-26Z" fill="#fff1c8"/><circle r="4" fill="#896146"/></g>':""}
+          ${i===6?'<path d="M-23 0H22L28 10H-28Z" fill="#ffedbf"/><path d="M-17 1L-20 10M0 1V10M17 1L20 10" stroke="#c3513b" stroke-width="8"/>':""}
+          </g></g>`;
+      }
+      function valley(levels,tier){
+        const woods=Array.from({length:70},(_,i)=>{
+          const x=i<32?i*12:(i%2?9:351)+(i%7-3)*9;
+          return `<use href="#pine" transform="translate(${x} ${i<32?98+(i*13%24):116+(i*37%236)}) scale(${.6+i%6*.13})"/>`;
+        }).join("");
+        const grass=Array.from({length:128},(_,i)=>`<path d="M${i*137%360} ${116+i*61%229}l-2 -3m2 3 3 -4" stroke="${i%5?'#8b9a57':'#efce75'}" stroke-width="1.5"/>`).join("");
+        return `<svg viewBox="0 0 360 360" aria-hidden="true">
+          <defs><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#544b78"/><stop offset=".24" stop-color="#ffb47b"/><stop offset=".42" stop-color="#efdc92"/></linearGradient>
+          <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#b4a366"/><stop offset="1" stop-color="#42583a"/></linearGradient>
+          <g id="pine"><path d="M-2 0V-18H2V0" fill="#443628"/><path d="M0 -40L-9 -21H-5L-13 -7H12L5 -21H9Z" fill="#23443e"/><path d="M0 -40L-9 -21H-5L-13 -7 0 -13Z" fill="#467055"/></g></defs>
+          <rect width="360" height="360" fill="url(#dawn)"/><circle cx="258" cy="58" r="33" fill="#ffdf98" opacity=".35"/><circle cx="258" cy="58" r="23" fill="#fff2be"/>
+          <path d="M0 60L60 28 124 84 198 40 249 86 319 41 360 64V140H0Z" fill="#816577"/>
+          <path d="M35 42L60 28 92 56 62 43 49 48 54 37ZM163 61L198 40 220 60 195 50Z" fill="#f5c3ad"/>
+          <path d="M0 79L64 63 160 96 217 76 272 98 360 62V150H0Z" fill="#465056"/>
+          <path d="M0 119Q180 87 360 124V360H0Z" fill="url(#hill)"/>${grass}
+          <path d="M-5 190Q62 222 22 293T71 366" fill="none" stroke="#d0b47c" stroke-width="26"/><path d="M-5 190Q62 222 22 293T71 366" fill="none" stroke="#5c9d9c" stroke-width="19"/>
+          ${tier>=4?'<path d="M14 140L180 97 345 140" stroke="#554a44" stroke-width="15" fill="none"/><path d="M14 134L180 91 345 134" stroke="#c2a683" stroke-width="9" stroke-dasharray="8 3" fill="none"/>':""}
+          <path d="M178 360Q190 299 105 260L66 175 178 132 291 182 263 262 181 327M105 260L174 204 263 262M66 175L174 204 291 182M178 132L174 204" stroke="#cfad74" stroke-width="${6+tier*1.6}" stroke-linejoin="round" fill="none"/>
+          ${woods}
+          ${tier>=2?'<path d="M66 284L28 305M65 291L27 312" stroke="#875839" stroke-width="6"/>':""}
+          ${tier>=3?'<path d="M47 140L175 94 307 139" fill="none" stroke="#754928"/>'+Array.from({length:13},(_,i)=>'<path d="M'+(54+i*20)+' '+(97+Math.abs(i-6)*7)+'h9l-5 10Z" fill="'+tones[i%7]+'"/>').join(""):""}
+          ${places.map(([,x,y],i)=>`<g transform="translate(${x} ${y})">${cottage(i,levels[i])}</g>`).join("")}
+          <ellipse cx="182" cy="248" rx="13" ry="4" fill="#49341d"/><path d="M182 248Q167 245 181 223Q180 229 187 232Q198 245 182 248" fill="#ff852d"/><path d="M182 248Q175 244 182 233Q191 244 182 248" fill="#fff1a0"/>
+          ${tier===5?'<path d="M120 12L124 23 135 26 124 29 120 41 116 29 105 26 116 23Z" fill="#fff0a0"/>':""}
+        </svg>`;
+      }
+      function visitTown(){
+        const box=$("town"),total=totalDone(state),tier=stageOf(total,townAt)-1;
+        const counts=places.map((_,i)=>districtCount(i)),levels=counts.map(n=>stageOf(n,buildAt));
+        box.innerHTML=`<div class="row"><strong>拠点　${townNames[tier]}</strong><button id="leaveTown" aria-label="閉じる">×</button></div>
+          <small>累計 ${total} 回　${tier===5?"最大発展":"「"+townNames[tier+1]+"」まであと"+(townAt[tier+1]-total)+"回"}</small>
+          <div id="valley">${valley(levels,tier)}${places.map(([name,x,y],i)=>`<button data-place="${i}" style="left:${x/3.6}%;top:${y/3.6}%" aria-label="${traits[i]} ${name}"><span>${name}</span></button>`).join("")}</div>
+          <div id="placeInfo" aria-live="polite"></div>
+          <small>建物をタップして成長を確認。属性ごとの習慣を合計1・7・21・50回達成すると発展します。</small>`;
+        function pick(i){
+          box.querySelectorAll("[data-place]").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.place)===i));
+          const lv=levels[i],next=buildAt[lv],n=counts[i];
+          $("placeInfo").innerHTML=`<strong style="color:${tones[i]}">${traits[i]}　${places[i][0]}　${lv?"Lv."+lv:"建設予定地"}</strong>
+          <div>${lv?places[i][3]:traits[i].slice(0,3)+" の習慣を1回達成して建設"}</div>
+          <progress max="${next||50}" value="${Math.min(n,50)}"></progress><small>累計 ${n} 回　${next?"あと"+(next-n)+"回で"+(lv?"増築":"建設"):"最大発展"}</small>`;
+        }
+        box.querySelectorAll("[data-place]").forEach(b=>b.onclick=()=>pick(Number(b.dataset.place)));
+        pick(counts.indexOf(Math.max(...counts)));
+        $("leaveTown").onclick=()=>box.close();
+        box.showModal();
+      }
       const gear=[
         ["旅立ちの羅針盤","#e6c676","ATK",2,"M19 35L37 14 32 38 14 53Z"],
         ["黎明の剣","#ffdc84","通常攻撃",10,"M10 51L21 40 15 30 25 34 47 6 57 4 56 15 30 39 33 49 24 43 14 55Z"],
@@ -2269,6 +2372,7 @@
         state.xp??=totalDone(state)*10+state.habits.reduce((a,h)=>a+rank(count(h))*50+(count(h)>=50?300:0),0);
         state.title??=titles()[0];
         state.last??="";
+        state.retired??=traits.map(()=>0);
         state.gearXP??=gear.map(()=>0);state.relic??=null;
         state.jobs??=[0];state.job??=0;state.seals??=[];
         learnJobs();
@@ -2337,6 +2441,9 @@
         if(!staged)renderBattle();
         presentSkill(h,hit,blast,kills);
         const lines=[h.title+" 発動！  +"+gain+" EXP"];
+        const city=townAt.indexOf(totalDone(state)),building=buildAt.indexOf(districtCount(Number(h.trait)));
+        if(city>0)lines.push("拠点発展　"+townNames[city]);
+        if(building>=0)lines.push(places[h.trait][0]+(building?" 増築　Lv."+(building+1):" が完成！"));
         if(totalDone(state)===1)lines.push("装備入手　"+gear[0][0]+"（キャラ画面）");
         if(upgrade)lines.push(upgrade);
         for(const id of state.seals.slice(priorSeals))lines.push("装備入手　"+gear[id+1][0]);
@@ -2416,13 +2523,14 @@
           <small>${state.title}　冒険 ${days} 日目</small><div class="evolved" style="${auraStyle()}"><img class="portrait" alt="主人公"></div>
           HP　${battle.heroHp} / ${p.maxHp}<progress max="${p.maxHp}" value="${battle.heroHp}"></progress>
           EXP　${lv===99?"MAX":xp+" / "+next}<progress max="${next}" value="${lv===99?next:xp}"></progress>
-          ATK ${p.atk}　DEF ${p.def}${gearButton()}</div>
+          ATK ${p.atk}　DEF ${p.def}${gearButton()}<button id="townBtn">拠点　${townNames[stageOf(totalDone(state),townAt)-1]}　›</button></div>
           ${jobPanel()}
           <div class="panel rq"><strong>能力値　残り ${free} pt</strong><small>レベルごとに3 pt。配分は確定後に変更できません。</small>
           ${stats().map((n,i)=>`<div class="attr">${traits[i]}<b>${n}</b><button data-plus="${i}" ${free?"":"disabled"} aria-label="${traits[i]}を上げる">＋</button></div>`).join("")}</div>
           <div class="panel rq"><strong>育成中　${training()} / ${capacity()} 枠</strong><p>${state.habits.filter(h=>count(h)<50).map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"なし"}</p>
           <strong>習得アビリティ</strong><p>${masters().map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"未習得"}</p></div>`;
         box.querySelector("img").src=sprites.get("hero")||hero.image;
+        $("townBtn").onclick=visitTown;
         $("openGear").onclick=()=>openGear();
         box.onclick=e=>{
           const job=e.target.closest("[data-job]");
@@ -2513,6 +2621,7 @@
           check(date(k)&&obj(l)&&Array.isArray(l.completedHabitIds)&&l.completedHabitIds.every(x=>typeof x==="string"));
           check(new Set(l.completedHabitIds).size===l.completedHabitIds.length&&(l.sleep===null||SLEEP_STEPS.includes(l.sleep))&&[null,1,2,3,4,5].includes(l.mood));
         }
+        if(s.retired!==undefined)check(Array.isArray(s.retired)&&s.retired.length===7&&s.retired.every(num));
         if(s.gearXP!==undefined||s.relic!==undefined){
           check(Array.isArray(s.seals)&&Array.isArray(s.gearXP)&&s.gearXP.length===gear.length&&s.gearXP.every(n=>num(n)&&n<=21));
           check(s.relic===null||(num(s.relic)&&s.relic<gear.length&&gearOwned(s.relic,s)));
@@ -2712,7 +2821,7 @@
         if (busy || document.hidden || away) return;
         rollover();
         if (!$("viewBattle").classList.contains("active")) return;
-        if($("atlas").open||Date.now()<holdUntil)return;
+        if($("town").open||$("atlas").open||Date.now()<holdUntil)return;
         stepBattle();
         if (battle.wave !== state.fight?.wave || battle.turn%10===0) saveState();
       }, 1700);
