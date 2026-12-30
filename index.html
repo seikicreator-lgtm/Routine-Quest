@@ -1099,7 +1099,21 @@
 #town button.trade{width:100%;margin-top:5px}
 @media(prefers-reduced-motion:no-preference){.shineBox{animation:shine .6s}}
 </style>
-</head>
+<style>#evolution .lineage{margin-top:12px;padding-top:12px;border-top:1px solid #694c2c}
+.lineage progress{height:7px;accent-color:var(--ink);margin:4px 0}
+.lineage .row b,.jobGrid b{color:var(--ink)}
+#evolution .jobGrid button{min-width:0;font-size:13px;padding:7px 2px;position:relative}
+#evolution .jobGrid button[aria-pressed=true]{border-color:var(--ink);background:#42271b}
+#evolution .jobGrid img{height:88px;max-width:100%;display:block;margin:auto;object-fit:contain;filter:drop-shadow(0 1px 4px #100707)}
+#evolution button:disabled img{filter:grayscale(.85);opacity:.75}
+#evolution small{line-height:1.6}
+#impact.roar svg{position:absolute;width:min(77cqw,58cqh);filter:drop-shadow(0 0 6px var(--tone));opacity:.82}
+#impact.roar span{z-index:1;text-shadow:0 2px 5px #000,0 0 10px var(--tone);color:white}
+#impact.roar::before{border-color:var(--tone)}
+@keyframes inscribe{from{stroke-dashoffset:1;transform:scale(.65)}55%{stroke-dashoffset:0;opacity:1}to{transform:scale(1.12);opacity:0}}
+@media(prefers-reduced-motion:no-preference){#impact.roar path{transform-origin:center;stroke-dasharray:1;animation:inscribe 1.2s both}}
+#evolution .crest{color:var(--ink);height:88px;width:72px;display:block;margin:auto;filter:drop-shadow(0 0 5px #ebb57044)}
+</style></head>
 <body>
   <dialog id="supply" aria-label="旅の道具袋"></dialog>
   <dialog id="journal" aria-label="冒険日誌"></dialog>
@@ -1152,7 +1166,7 @@
         </div>
 
         <div class="battle-log" id="battleLog">
-          <div>今日の習慣を選んで攻撃</div><div class="sub">3回で竜の咆哮</div>
+          <div>今日の習慣を選んで攻撃</div><div class="sub">3回で<span id="firstMove">竜の咆哮</span></div>
         </div>
         <div id="commands" aria-label="今日のスキル"></div>
       </section>
@@ -1454,8 +1468,8 @@
         const moodBonus = log.mood ? log.mood * 2 : 0;
         return {
           criticalChance: Math.min(0.35, v[6] / 100+buff[3]/100),
-          atk: v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus+gearBonus(0)+state.seals.length*2+(state.job===0?2:0)+buff[1]*bonds[1][3],
-          def: v[2] + v[5] + 5 + equipped + done * 2 + sleepBonus+gearBonus(3)+buff[2]*bonds[2][3],
+          atk: v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus+gearBonus(0)+state.seals.length*2+(state.job===0?2:talent()===1?5:0)+buff[1]*bonds[1][3],
+          def: (talent()===2?5:0)+v[2] + v[5] + 5 + equipped + done * 2 + sleepBonus+gearBonus(3)+buff[2]*bonds[2][3],
           maxHp: v[0]*5 + 100 + equipped * 10 + sleepBonus * 5+buff[0]*bonds[0][3]
         };
       }
@@ -1568,7 +1582,7 @@
           fx.id="impact";
           fx.style.setProperty("--tone",roar?"#ffbf32":tones[h.trait]);
           if(!roar)art(fx,h);
-          if(roar){fx.className="roar";fx.textContent="竜の咆哮";cue("roar")}
+          if(roar){finisherArt(fx)}
           const label=document.createElement("strong");
           label.textContent=amount;fx.append(label);stage.append(fx);
           if(!reduced){
@@ -1583,7 +1597,7 @@
         if(blast)setTimeout(()=>{
           renderBattle();
           impact(blast,true);
-          setBattleLog("竜の咆哮！ "+blast+" ダメージ",kills?kills+"体討伐":"共鳴解放");
+          setBattleLog(finish()+"！ "+blast+" ダメージ",kills?kills+"体討伐":"共鳴解放");
         },820);
       }
       function bladeStrike(target,critical){
@@ -1651,7 +1665,7 @@
           if (kills) {
             setBattleLog(`敵を討伐した！ Wave ${battle.wave} へ進む`, lootSummary(beforeLoot));
           } else {
-            setBattleLog(`${escapeHtml(state.name)}の攻撃！ ${dmg} ダメージ`, `3回達成で竜の咆哮`);
+            setBattleLog(`${escapeHtml(state.name)}の攻撃！ ${dmg} ダメージ`, `3回達成で${finish()}`);
           }
         } else {
           const rawEnemyAtk = 5 + Math.floor(Math.sqrt(battle.wave)*2);
@@ -2160,7 +2174,7 @@
 
       function displaySprite(side, character) {
         const img = document.getElementById(side + "Img");
-        const src = sprites.get(character.id) || character.image;
+        const src = side==="hero"?heroSource():sprites.get(character.id)||character.image;
         img.alt = character.name;
         if (src && img.getAttribute("src") !== src) img.src = src;
         img.style.display = src ? "block" : "none";
@@ -2183,7 +2197,7 @@
             if (busy) return;
             sprites.set(character.id, reader.result);
             refreshPreviews();
-            if (side === "hero") displaySprite(side, hero);
+            if (side === "hero"){state.useDragon=false;displaySprite(side,hero);saveState();renderProfile()}
             else renderBattle();
             try {
               localStorage.setItem(character.key, reader.result);
@@ -2344,27 +2358,65 @@
         ["天空の塔","時を喰らう者","time","#ccacff","永遠"]
       ];
       const jobs=[
-        ["旅人","ATK +2","#e9c176",[]],
-        ["剣士","通常攻撃 +30%","#ff9265",[0,1,2]],
-        ["魔導士","必殺技 +25%","#c69aff",[3,5]],
-        ["遊撃手","スキル攻撃 +20%","#74e1d4",[4,6]]
+        ["旅人","ATK +2","#e9c176",[],"竜の咆哮"],
+        ["剣士","通常攻撃 +30%","#ff9265",[0,1,2],"烈火斬"],
+        ["魔導士","必殺技 +25%","#c69aff",[3,5],"星光陣"],
+        ["遊撃手","スキル攻撃 +20%","#74e1d4",[4,6],"疾風の矢"],
+        ["紅蓮の竜騎士","通常攻撃 +45%","#ff7552",[],"炎竜一閃","ember"],
+        ["星詠みの賢者","必殺技 +45%","#cda1ff",[],"星竜の天罰","astral"],
+        ["翠嵐の狩人","スキル攻撃 +35%","#60efd3",[],"翠竜連射","gale"],
+        ["天翔の竜王","全攻撃 +25%","#ffe18a",[],"天竜の審判","crown"]
       ];
+      const lineages=[1,2,3];
+      const finish=()=>jobs[state.job][4];
+      const heroArt=i=>jobs[i][5]?"assets/dragon-"+jobs[i][5]+".webp":hero.image;
+      function heroSource(){
+        return sprites.get("hero")&&!state.useDragon?sprites.get("hero"):heroArt(state.job);
+      }
+      function learnJobs(){
+        const fresh=[];
+        function grant(i){
+          if(!state.jobs.includes(i)){state.jobs.push(i);fresh.push(jobs[i][0])}
+        }
+        state.mastery.forEach((n,k)=>{
+          if(n>=3)grant(k+1);
+          if(n>=21)grant(k+4);
+        });
+        if(state.mastery.every(n=>n>=21))grant(7);
+        return fresh;
+      }
+      function talent(){
+        const k=state.job-4;
+        return state.mastery[k]>=50?state.talents[k]:0;
+      }
+      function jobFactor(type){
+        const i=state.job;
+        return i===7?1.25:i===type?[1,1.3,1.25,1.2][type]:i===type+3?[1,1.45,1.45,1.35][type]:1;
+      }
+      function finisherArt(fx){
+        const i=state.job,c=jobs[i][2];
+        fx.className="roar";
+        fx.style.setProperty("--tone",c);
+        const mark=jobMark(i);
+        fx.innerHTML=`<svg aria-hidden="true" viewBox="0 0 100 100"><path d="${mark}" pathLength="1" fill="none" stroke="${c}" stroke-width="2"/></svg><span>${finish()}</span>`;
+        cue("roar");
+      }
+      function jobMark(i){
+        return [
+          "M6 50L31 39L50 12 69 39 94 50 72 55 50 87 28 55Z",
+          "M10 90L84 6 94 5 92 17 10 90ZM10 9L90 91",
+          "M50 5L89 73H11ZM11 27H89L50 95Z",
+          "M9 68L65 9 61 24M10 89L87 9 82 26M34 91L91 33 87 49",
+          "M8 24L34 43 50 14 66 43 92 24 74 69 26 69ZM29 78H71M50 7V94"
+        ][i===7?4:i>3?i-3:i];
+      }
       const forms=["旅立ち","覚醒","昇華","超越"],thresholds=[1,5,10,20];
       const form=()=>thresholds.filter(v=>level().lv>=v).length-1;
       const landAt=w=>Math.floor((w-1)/10)%lands.length;
       const isBoss=w=>w%10===0;
       const normalHp=w=>1500+250*w;
       const hpFor=w=>normalHp(w)*(isBoss(w)?3:1);
-      const basicHit=atk=>Math.round(atk*(state.job===1?1.3:1)*(1+gearBonus(1)/100));
-      function learnJobs(){
-        const best=traitPeaks(),fresh=[];
-        jobs.forEach(([name,,,group],i)=>{
-          if(!state.jobs.includes(i)&&group.some(j=>best[j]>=3)){
-            state.jobs.push(i);fresh.push(name);
-          }
-        });
-        return fresh;
-      }
+      const basicHit=atk=>Math.round(atk*jobFactor(1)*(1+gearBonus(1)/100));
       function auraStyle(){
         const color=jobs[state.job][2],f=form();
         return "--aura:"+color+";--rim:"+[1,2,2.6,3][f]+"px;--bloom:"+
@@ -2516,6 +2568,8 @@
         }
         stage.style.setProperty("--land",land[3]);
         $("atlasBtn").textContent="✧ "+land[0]+"  ›";
+        if($("firstMove"))$("firstMove").textContent=finish();
+        displaySprite("hero",hero);
         const h=$("heroSprite"),key=state.job+"-"+form();
         if(h.dataset.form!==key){
           h.dataset.form=key;
@@ -2552,7 +2606,7 @@
         $("atlasClose").onclick=()=>map.close();
         $("mapGuide").onclick=()=>{map.close();openGuide()};
         $("mapTown").onclick=()=>{map.close();visitTown()};
-        $("jobsBtn").onclick=()=>{map.close();page=0;document.querySelector('[data-tab="status"]').click()};
+        $("jobsBtn").onclick=()=>{map.close();page=0;document.querySelector('[data-tab="status"]').click();$("evolution")?.scrollIntoView({block:"start"})};
         if(!map.open)map.showModal();
       }
       $("atlasBtn").onclick=()=>{if(Date.now()>=roarUntil)showAtlas()};
@@ -2872,13 +2926,34 @@
         if(!d.open)d.showModal();
       }
       function jobPanel(){
-        const f=form();
-        return `<div class="panel rq"><strong>職業　${jobs[state.job][0]} ・ ${forms[f]}</strong>
-        <small>${f===3?"最終形態":"Lv."+thresholds[f+1]+"で「"+forms[f+1]+"」のオーラに進化"}　／　転職は自由</small>
-        <div class="jobGrid">${jobs.map(([name,desc,c,group],i)=>{
-          const open=state.jobs.includes(i);
-          return `<button data-job="${i}" aria-pressed="${state.job===i}" ${open?"":"disabled"}><b style="color:${c}">${state.job===i?"◆ ":""}${name}</b><small>${desc}</small>${open?"":'<small>'+group.map(j=>traits[j].slice(0,3)).join("/")+' のどれかで3回</small>'}</button>`;
-        }).join("")}</div></div>`;
+        const f=form(),j=state.job;
+        const card=i=>{
+          const [name,desc,color,,,key]=jobs[i],open=state.jobs.includes(i);
+          return `<button data-job="${i}" aria-pressed="${j===i}" ${open?"":"disabled"} style="--ink:${color}">
+            ${key?`<img alt="" src="${heroArt(i)}">`:`<svg class="crest" aria-hidden="true" viewBox="0 0 120 120">
+              <path d="M60 3L108 26V74L60 117L12 74V26Z" fill="#160f11" stroke="currentColor"/>
+              <path d="M60 10L101 30V71L60 108L19 71V30Z" fill="none" stroke="currentColor" stroke-dasharray="2 4"/>
+              <path d="${jobMark(i)}" transform="translate(25 22) scale(.7)" fill="none" stroke="currentColor" stroke-width="4"/>
+            </svg>`}<b>${j===i?"◆ ":""}${name}</b>
+            <small>${desc}<br>${jobs[i][4]}</small>
+            <small>${open?j===i?"現在の職業":"転職する":i===7?"全3系統を各21回":i<4?"3回で解放":"21回で解放"}</small></button>`;
+        };
+        return `<div id="evolution" class="panel rq"><strong>職業　${jobs[j][0]} ・ ${forms[f]}</strong>
+          <small>必殺技　${finish()}　／　${f===3?"最終オーラ":"次のオーラは Lv."+thresholds[f+1]}</small>
+          <small>属性ごとに達成を合算。転職しても熟練度は残ります。</small>
+          ${sprites.has("hero")?`<button id="switchArt">${state.useDragon?"自分の画像に戻す":"職業の姿を表示する"}</button>`:""}
+          ${lineages.map((i,k)=>{
+            const n=state.mastery[k],goal=n<3?3:n<21?21:50;
+            return `<div class="lineage" style="--ink:${jobs[i][2]}">
+              <div class="row"><b>${jobs[i][3].map(v=>traits[v].slice(0,3)).join("・")}</b><small>熟練度　${n} 回</small></div>
+              <progress value="${Math.min(n,goal)}" max="${goal}"></progress>
+              <small>${n>=50?"奥義解放済み":(goal===50?"奥義":jobs[goal===3?i:i+3][0])+"まであと "+(goal-n)+" 回"}</small>
+              <div class="jobGrid">${card(i)}${card(i+3)}</div>
+              ${n>=50?`<small>${jobs[i+3][0]}の奥義 ・ この職業のときだけ有効</small><div class="jobGrid">${["剛力 ATK +5","鉄壁 DEF +5"].map((name,v)=>`<button data-path="${k}" data-talent="${v+1}" aria-pressed="${state.talents[k]===v+1}">${name}</button>`).join("")}</div>`:""}
+            </div>`;
+          }).join("")}
+          <div class="lineage"><strong>旅の原点と特別職</strong><div class="jobGrid">${card(0)}${card(7)}</div></div>
+        </div>`;
       }
       function migrate(){
         state.audio??={enabled:false,music:35,fx:40};
@@ -2903,6 +2978,8 @@
         }
         delete state.relic;
         state.jobs??=[0];state.job??=0;state.seals??=[];
+        state.mastery??=lineages.map(i=>jobs[i][3].reduce((n,v)=>n+districtCount(v),0));
+        state.talents??=[0,0,0];
         learnJobs();
         if(state.fight){
           Object.assign(battle,state.fight);
@@ -2944,6 +3021,8 @@
         const previous=activeBonds();
         const before=level().lv,old=titles(),first=!log.completedHabitIds.length;
         log.completedHabitIds.push(h.id);
+        const path=lineages.findIndex(i=>jobs[i][3].includes(Number(h.trait)));
+        const trained=++state.mastery[path];
         const n=count(h),run=streak(state).run,up=rank(n)>rank(n-1);
         const all=!log.bonus && due().every(x=>log.completedHabitIds.includes(x.id));
         const beforeLoot={...state.bag};
@@ -2964,8 +3043,8 @@
         const p=calcParams();
         battle.heroMaxHp=p.maxHp;
         battle.heroHp=Math.min(p.maxHp,battle.heroHp+Math.ceil(p.maxHp*(15+gearBonus(2))/100));
-        const hit=Math.round(p.atk*powers[rank(n)]*(state.job===3?1.2:1)*(1+gearBonus(4)/100));
-        const blast=ultimate?Math.round(p.atk*(state.job===2?62.5:50)*(1+gearBonus(5)/100)):0;
+        const hit=Math.round(p.atk*powers[rank(n)]*jobFactor(3)*(1+gearBonus(4)/100));
+        const blast=ultimate?Math.round(p.atk*50*jobFactor(2)*(1+gearBonus(5)/100)):0;
         const startRegion=region(battle.wave);
         let kills=damage(hit);
         // Save both hits together, but display the second HP change with the roar.
@@ -2989,10 +3068,11 @@
         if(totalDone(state)===1)lines.push("装備入手　"+gear[0][0]+"（キャラ画面）");
         if(upgrade)lines.push(upgrade);
         for(const id of state.seals.slice(priorSeals))lines.push("装備入手　"+gear[id+1][0]);
+        if(trained===50)lines.push(jobs[path+4][0]+"の奥義解放　キャラ画面で選択");
         if(freshJobs.length)lines.push("転職解放　"+freshJobs.join("・"));
         if(thresholds.some(t=>before<t&&after>=t))lines.push("オーラ進化　"+forms[form()]);
         if(all)lines.push("本日全達成！");
-        if(ultimate)lines.push("共鳴！ 竜の咆哮　"+blast+" ダメージ");
+        if(ultimate)lines.push("共鳴！ "+finish()+"　"+blast+" ダメージ");
         if(up)lines.push(n===50?"虹の結晶　★ 完全習得！":gemNames[rank(n)]+" に進化　Rank "+letters[rank(n)]);
         if(milestones.includes(n))activeBonds().forEach((lv,i)=>{
           if(lv>previous[i])lines.push((lv===1?"加護発動":"加護強化")+"　"+bonds[i][1]+" "+lv+"/5　"+effect(i,lv));
@@ -3161,6 +3241,7 @@
         box.innerHTML=`<div class="panel rq">
           <div class="row"><strong>${escapeHtml(state.name)}</strong>Lv.${lv}</div>
           <small>${state.title}　冒険 ${days} 日目</small><div class="evolved" style="${auraStyle()}"><img class="portrait" alt="主人公"></div>
+          <button id="jobJump" style="color:${jobs[state.job][2]}">${jobs[state.job][0]}　／　${finish()}　›</button>
           HP　${battle.heroHp} / ${p.maxHp}<progress max="${p.maxHp}" value="${battle.heroHp}"></progress>
           EXP　${lv===99?"MAX":xp+" / "+next}<progress max="${next}" value="${lv===99?next:xp}"></progress>
           ATK ${p.atk}　DEF ${p.def}${gearButton()}<button id="bagBtn">道具袋　${state.bag.gold}G ・ 宝箱 ${state.bag.chest}個　›</button><button id="townBtn">拠点　${townNames[stageOf(totalDone(state),townAt)-1]}　›</button></div>
@@ -3169,15 +3250,33 @@
           ${stats().map((n,i)=>`<div class="attr">${traits[i]}<b>${n}</b><button data-plus="${i}" ${free?"":"disabled"} aria-label="${traits[i]}を上げる">＋</button></div>`).join("")}</div>
           <div class="panel rq"><strong>育成中　${training()} / ${capacity()} 枠</strong><p>${state.habits.filter(h=>count(h)<50).map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"なし"}</p>
           <strong>習得アビリティ</strong><p>${masters().map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"未習得"}</p></div>`;
-        box.querySelector("img").src=sprites.get("hero")||hero.image;
+        box.querySelector(".portrait").src=heroSource();
+        $("jobJump").onclick=()=>$("evolution").scrollIntoView({block:"start"});
         $("bagBtn").onclick=()=>workshop();
         $("townBtn").onclick=visitTown;
         $("openGear").onclick=()=>openGear();
         box.onclick=e=>{
+          if(busy)return;
+          const perk=e.target.closest("[data-talent]");
+          if(perk||e.target.id==="switchArt"){
+            const prev=state.useDragon,old=state.talents.slice();
+            if(perk){
+              const k=Number(perk.dataset.path);
+              if(state.mastery[k]<50)return;
+              state.talents[k]=Number(perk.dataset.talent);
+            }else state.useDragon=!state.useDragon;
+            if(!saveState()){state.useDragon=prev;state.talents=old;return}
+            renderBattle();renderProfile();cue("select");
+            return;
+          }
           const job=e.target.closest("[data-job]");
           if(job&&state.jobs.includes(Number(job.dataset.job))){
+            const prev=state.job;
             state.job=Number(job.dataset.job);
-            saveState();renderBattle();renderProfile();showToast(jobs[state.job][0]+" に転職しました");
+            if(!saveState()){state.job=prev;return}
+            renderBattle();renderProfile();cue("level");
+            box.querySelector(".portrait").scrollIntoView({block:"center"});
+            showToast(jobs[state.job][0]+" に転職しました\n必殺技　"+finish());
             return;
           }
           const i=e.target.dataset.plus;
@@ -3269,6 +3368,11 @@
           check(l.note===undefined||(typeof l.note==="string"&&l.note.length<=500));
           check(new Set(l.completedHabitIds).size===l.completedHabitIds.length&&(l.sleep===null||SLEEP_STEPS.includes(l.sleep))&&[null,1,2,3,4,5].includes(l.mood));
         }
+        if(s.mastery!==undefined||s.talents!==undefined){
+          check(Array.isArray(s.mastery)&&s.mastery.length===3&&s.mastery.every(num));
+          check(Array.isArray(s.talents)&&s.talents.length===3&&s.talents.every((v,i)=>num(v)&&v<=2&&(!v||s.mastery[i]>=50)));
+        }
+        if(s.useDragon!==undefined)check(typeof s.useDragon==="boolean");
         if(s.retired!==undefined)check(Array.isArray(s.retired)&&s.retired.length===7&&s.retired.every(num));
         if(s.gearXP!==undefined||s.relic!==undefined||s.loadout!==undefined){
           const modern=s.loadout!==undefined;
