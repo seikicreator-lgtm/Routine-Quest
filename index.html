@@ -1291,6 +1291,23 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 #valley span{border-radius:2px;background:#231910f2;border-color:#ac8248}
 #valley [aria-pressed=true] span{background:#ebce90;box-shadow:0 2px 1px #36200cb3}
 @media(max-width:355px){#valley span{padding:1px 2px;letter-spacing:-.4px}}
+
+#inn{position:absolute;inset:0;z-index:55;background:linear-gradient(#110a07ae,transparent 21% 56%,#100806ab),url(assets/inn.webp) center 49%/cover;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:3cqh 3%;text-shadow:1px 2px 2px #120804;color:#ffe1a4}
+#inn[hidden]{display:none}
+#innTitle{font-size:clamp(15px,4cqh,21px);letter-spacing:.09em}
+.innCard{width:min(100%,330px);border:3px double #ac8451;background:#1d100ce8;text-align:center;padding:1.7cqh 8px;color:#fff0cf;font-size:clamp(13px,3cqh,17px)}
+#innRate,#restInfo small{font-size:13px;color:#d9be98}
+#innBar{display:block;width:94%;margin:1.5cqh auto;height:9px}
+#innPotion{padding:5px 12px;margin:1.6cqh auto 0;min-height:36px;color:#f8d694;background:#422517;border:1px solid #b48a51}
+#innPotion:disabled{opacity:.65}
+#restInfo{line-height:1.7}
+#restInfo strong{color:#eec47d}
+.wound{position:absolute;pointer-events:none;z-index:50;width:0;height:0;filter:drop-shadow(0 2px 1px #4d1006)}
+.wound b{position:absolute;left:0;bottom:12px;translate:-50% 0;font:900 36px Georgia,serif;color:#ff6b32;-webkit-text-stroke:4px #480d05;paint-order:stroke fill;text-shadow:0 -2px #ffcd83,0 3px #9c1e07;animation:loss 1.15s both;white-space:nowrap}
+.wound i{position:absolute;inset:-58px;width:116px;height:116px;background:radial-gradient(#ffefb0 3%,#ff722c 18%,#d73309 39%,#861407 67%);clip-path:polygon(50% 34%,80% 0,62% 39%,100% 28%,65% 52%,88% 80%,56% 65%,42% 94%,40% 64%,0 91%,31% 55%,8% 36%,40% 41%,34% 7%);animation:burst .44s both}
+@keyframes loss{0%{transform:scale(.5)}18%{transform:translateY(-25px) scale(1.22)}42%,72%{transform:translateY(-16px)}100%{transform:translateY(-42px);opacity:0}}
+@keyframes burst{from{transform:scale(.3)}35%{transform:scale(1)}to{transform:scale(1.3);opacity:0}}
+@media(prefers-reduced-motion:reduce){.wound i{display:none}.wound b{animation:none}}
 </style></head>
 <body>
   <dialog id="supply" aria-label="旅の道具袋"></dialog>
@@ -1305,7 +1322,15 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
     <main class="app-main">
       <!-- 1. バトル画面（ゲームビュー） -->
       <section class="view active" id="viewBattle">
-        <div class="battle-stage"><div id="light" aria-hidden="true"></div>
+        <div class="battle-stage"><div id="inn" hidden>
+          <strong id="innTitle"></strong>
+          <div class="innCard">
+            <div id="innTime"></div>
+            <progress id="innBar"></progress>
+            <div id="innRate"></div>
+            <button id="innPotion">回復薬で復帰</button>
+          </div>
+        </div><div id="light" aria-hidden="true"></div>
           <button id="atlasBtn" aria-label="冒険地図を開く">冒険地図</button>
 
           <!-- 敵HUD（左上） -->
@@ -1403,7 +1428,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           </div>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="restInfo"></div><div class="panel">
           <h2 class="panel-title">
             <span>睡眠・気分の曲線グラフ</span>
             <div class="range-switch">
@@ -1676,7 +1701,65 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         };
       }
 
+      function recoveryPlan(){
+        const log=getTodayLog(),lv=stageOf(districtCount(0),buildAt);
+        const sleep=log.sleep==null?40:[45,50,60,70,75][Math.floor(log.sleep)-4];
+        const mood=[0,0,3,5,10,15][log.mood||0],inn=[0,3,5,10,15][lv];
+        const rate=Math.min(100,sleep+mood+inn);
+        const title=["静寂の朝","休息の刻","平穏の加護","充実の加護","生命の祝福"][[50,60,75,90].filter(n=>rate>=n).length];
+        return {sleep,mood,inn,rate,title,minutes:5-lv,lv};
+      }
+      function recordCondition(){
+        const log=getTodayLog(),max=calcParams().maxHp;
+        if(state.rest)state.rest.rate=recoveryPlan().rate;
+        if(log.sleep!=null&&log.mood&&!log.restGift){
+          log.restGift=true;
+          if(state.rest)state.rest.extra=true;
+          else battle.heroHp=Math.min(max,battle.heroHp+Math.ceil(max*.1));
+          showToast("今日の記録が揃いました　HP 10%回復");
+        }
+      }
+      function restHP(max,full=false){
+        const r=state.rest;
+        if(!r)return battle.heroHp;
+        const progress=full?1:Math.max(0,Math.min(1,(Date.now()-r.from)/(r.until-r.from)));
+        return Math.min(max,Math.round(max*r.rate/100*progress)+(r.extra?Math.ceil(max*.1):0));
+      }
+      function showRest(){
+        const r=state.rest,box=$("inn");
+        box.hidden=!r||Date.now()<r.from+850;
+        box.parentNode.querySelectorAll("button:not(#innPotion)").forEach(btn=>btn.inert=!box.hidden);
+        if(!r)return;
+        const max=calcParams().maxHp,seconds=Math.max(0,Math.ceil((r.until-Date.now())/1000));
+        $("innTitle").textContent="✦　宿屋で休息中　✦";
+        $("innTime").textContent="復帰まで "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")+"　 HP "+restHP(max)+" / "+max;
+        if($("restProfile")){
+          $("restProfile").textContent="休息中　HP "+restHP(max)+" / "+max;
+          $("restProfile").nextElementSibling.value=restHP(max);
+        }
+        $("innBar").max=max;$("innBar").value=restHP(max);
+        $("innRate").textContent="復帰時 HP "+restHP(max,true)+"　（休息 "+r.rate+"%"+(r.extra?" ＋ 記録 10%":"")+"）";
+        $("innPotion").disabled=!state.bag.potion;
+        $("innPotion").textContent="回復薬で即復帰　× "+state.bag.potion;
+      }
+      function wake(){
+        battle.heroHp=restHP(calcParams().maxHp,true);
+        state.rest=null;
+        setBattleLog("休息を終えて戦線に復帰！","HP "+battle.heroHp+" で戦闘再開");
+        holdUntil=Date.now()+2300;
+      }
+      $("innPotion").onclick=()=>{
+        if(!state.rest||busy||!state.bag.potion)return;
+        if(Date.now()>=state.rest.until){wake();saveState();renderBattle();return}
+        const r=state.rest,max=calcParams().maxHp;
+        battle.heroHp=Math.min(max,restHP(max)+Math.ceil(max*.3));
+        state.rest=null;state.bag.potion--;
+        if(!saveState()){state.rest=r;battle.heroHp=0;state.bag.potion++;return}
+        setBattleLog("回復薬で戦線に復帰！","HP "+battle.heroHp+" で戦闘再開");
+        holdUntil=Date.now()+2200;renderBattle();
+      };
       function renderBattle() {
+        showRest();
         const p = calcParams();
         $("identity").textContent = state.name+" Lv."+level().lv;
         battle.heroMaxHp = p.maxHp;
@@ -1736,7 +1819,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           const weak=!b.disabled&&Number(b.dataset.trait)===affinities[targetId()];
           changed ||= b.classList.contains("advantage")!==weak;
           b.classList.toggle("advantage",weak);
-          b.title=b.dataset.tip+(weak?" ・ 弱点攻撃 +20%":"");b.setAttribute("aria-label",b.title);
+          b.title=b.dataset.tip+(weak?" ・ 弱点攻撃 +30%":"");b.setAttribute("aria-label",b.title);
         });
         if(changed)fitBattle();
       }
@@ -1776,6 +1859,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           if(battle.enemyHp){battle.focus=battle.pack.findIndex(v=>v>0);continue}
           if(isBoss(battle.wave))enterRegion(region(battle.wave)+1);
           else {battle.enemyHp=battle.enemyMaxHp=hpFor(++battle.wave);restorePack()}
+          if(isBoss(battle.wave))battle.turn=0;
           encounter(battle.wave);
           state.trail.peak=Math.max(state.trail.peak,battle.wave);
           battle.heroHp=Math.min(battle.heroMaxHp,battle.heroHp+20);
@@ -1784,7 +1868,16 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       }
       function offline(){
         // One ordinary hit per ten minutes, at most eight hours per absence.
-        const minutes=Math.floor((Date.now()-state.savedAt)/60000);
+        let since=state.savedAt;
+        if(state.rest){
+          if(Date.now()<state.rest.until){
+            setBattleLog("宿屋で休息中　敵のHPはそのまま","習慣達成か回復薬ですぐに復帰");
+            return;
+          }
+          since=Math.max(since,state.rest.until);
+          wake();saveState();
+        }
+        const minutes=Math.floor((Date.now()-since)/60000);
         const hits=Math.min(48,Math.floor(minutes/10));
         if(!(hits>0))return;
         const p=calcParams();
@@ -1983,15 +2076,49 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         ],{duration:260+i*17%155,delay:83,easing:"ease-out",fill:"both"}));
         setTimeout(()=>fx.remove(),520);
       }
+      function bloodImpact(amount){
+        const hero=$("heroSprite"),a=aimPosition(hero),fx=document.createElement("div");
+        fx.className="wound";
+        fx.style.left=a.x+"px";fx.style.top=a.y+"px";
+        fx.innerHTML="<i></i><b>−"+amount+"</b>";
+        hero.parentNode.append(fx);
+        if(!motionOff.matches){
+          hero.animate([{translate:"0 0"},{translate:"-6px 3px",filter:"sepia(1) saturate(7) hue-rotate(-37deg)"},{translate:"2px -1px"},{translate:"0 0"}],300);
+          for(let j=0;j<11;j++){
+            const c=document.createElement("span"),angle=j*2.4;
+            c.style.cssText="position:absolute;width:5px;height:3px;background:"+(j%2?"#f3410f":"#ffa13e");
+            fx.append(c);
+            c.animate([{transform:"translate(0,0)"},{transform:"translate("+Math.cos(angle)*68+"px,"+Math.sin(angle)*62+"px) rotate(130deg)",opacity:0}],{duration:380+j*22,fill:"forwards"});
+          }
+        }
+        setTimeout(()=>fx.remove(),1150);
+      }
+      const bossArts=["天墜の羽撃","怠惰の侵食","破砕の鉄槌","永久凍結","終刻の審判"];
+      function counter(p,id,index){
+        const w=battle.wave,boss=isBoss(w),area=landAt(w),ratio=battle.enemyHp/battle.enemyMaxHp;
+        const special=boss&&index%5===4;
+        const phase=boss?(ratio<=.3?1.45:ratio<=.7?1.18:1):1;
+        const kind=id<10?1:[1,1.35,1.55,1.85][(id-10)%4];
+        const raw=(3+1.65*Math.sqrt(w))*(boss?1.85:kind)*phase;
+        const def=special&&area===2?Math.floor(p.def/2):p.def;
+        const hit=Math.round(raw*100/(100+def*2));
+        const dmg=special&&area===4?Math.ceil(p.maxHp*.2):Math.max(2,Math.round(hit*(special?[2.6,1.6,2,1.9,1][area]:1)));
+        const note=special?["強烈な一撃","次の反撃に追撃","防御を半分無視","凍結で攻撃が遅れる","最大HPの20%"][area]:"DEF "+def+" で軽減";
+        const extra=boss&&area===1&&index>0&&index%5===0?Math.ceil(hit*.7):0;
+        return {dmg:dmg+extra,title:special?bossArts[area]:extra?"侵食の追撃":foeName(id)+"の反撃",note,freeze:special&&area===3};
+      }
       function stepBattle() {
+        if(state.rest)return;
         const p = calcParams();
         const heroEl = document.getElementById("heroSprite");
         const startWave=battle.wave;
         const alive=battle.pack.map((v,i)=>v?i:-1).filter(i=>i>=0);
-        const attacker=alive[Math.floor(battle.turn/2)%alive.length];
-        const enemyEl=battle.turn%2&&!isBoss(startWave)?$("unit"+attacker):focusNode();
+        const interval=isBoss(startWave)?8:7,index=Math.floor(battle.turn/interval);
+        const incoming=battle.turn%interval===interval-1;
+        const attacker=alive[index%alive.length];
+        const enemyEl=incoming&&!isBoss(startWave)?$("unit"+attacker):focusNode();
 
-        if (battle.turn % 2 === 0) {
+        if (!incoming) {
           const critical=Math.random()<p.criticalChance;
           const dmg = Math.max(5, Math.round((critical ? 2 : 1) * basicHit(p.atk) * (0.9 + Math.random() * 0.3)));
           const beforeLoot={...state.bag},startRegion=region(battle.wave);
@@ -2024,9 +2151,10 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             setBattleLog(`${escapeHtml(state.name)}の攻撃！ ${dmg} ダメージ`, `3回達成で${finish()}`);
           }
         } else {
-          const rawEnemyAtk = 5 + Math.floor(Math.sqrt(battle.wave)*2);
-          const dmg = Math.max(2, rawEnemyAtk - Math.floor(p.def * 0.6));
-          battle.heroHp = Math.max(0, battle.heroHp - dmg);
+          const {dmg,title,note,freeze}=counter(p,lineup(startWave)[attacker],index);
+          if(freeze)holdUntil=Date.now()+4800;
+          battle.heroHp=Math.max(0,battle.heroHp-dmg);
+          bloodImpact(dmg);
           cue("hit");
           enemyEl.classList.add("attack-enemy");
           heroEl.classList.add("hit-flash");
@@ -2036,14 +2164,16 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           }, 220);
 
           if (battle.heroHp <= 0) {
-            battle.heroHp = battle.heroMaxHp;
-            setBattleLog(`一時撤退……体勢を立て直した`, `睡眠・習慣を整えて再挑戦しよう`);
+            const plan=recoveryPlan(),from=Date.now();
+            state.rest={from,until:from+plan.minutes*60000,rate:plan.rate,extra:false};
+            setBattleLog(`${title}！ ${dmg} ダメージ　宿屋へ`,"習慣達成か回復薬ですぐに復帰");
+            setTimeout(showRest,860);
           } else {
-            setBattleLog(`${foeName(lineup(startWave)[attacker])}の反撃！ ${dmg} ダメージを受けた`, `DEF ${p.def} でダメージを軽減`);
+            setBattleLog(`${title}！ ${dmg} ダメージ`,note);
           }
         }
-
-        battle.turn += 1;
+        if(startWave===battle.wave||!isBoss(battle.wave))battle.turn++;
+        if(incoming)saveState();
         renderBattle();
       }
 
@@ -2269,7 +2399,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           else if (isMajor) label = `${val}h`;
           btn.innerHTML = `<span class="bar"></span><span>${label}</span>`;
           btn.addEventListener("click", () => {
-            log.sleep = val;
+            log.sleep = val;recordCondition();
             saveState();
             renderStatus();
             renderBattle();
@@ -2285,6 +2415,11 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         });
         document.getElementById("moodValueLabel").textContent = log.mood == null ? "未入力" : `${log.mood} / 5`;
 
+        const plan=recoveryPlan();
+        $("restInfo").innerHTML=`<strong>✦ ${plan.title}　復帰時 HP ${plan.rate}%</strong><br>
+          睡眠 ${plan.sleep}% ＋ 気分 ${plan.mood}% ＋ 宿屋 ${plan.inn}%<br>
+          <small>戦闘不能時は宿屋で ${plan.minutes} 分休息。習慣達成か回復薬ですぐに復帰できます。<br>
+          ${log.restGift?"◆ 本日の記録ボーナス獲得済み":"睡眠と気分を両方記録すると HP 10%回復（1日1回）"}</small>`;
         renderGraph();
       }
 
@@ -2432,7 +2567,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 
         document.querySelectorAll(".mood-btn").forEach(btn => {
           btn.addEventListener("click", () => {
-            getTodayLog().mood = Number(btn.dataset.mood);
+            getTodayLog().mood = Number(btn.dataset.mood);recordCondition();
             saveState();
             renderStatus();
             renderBattle();
@@ -2601,7 +2736,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       const gemColors=["#a09c94","#57d8d4","#51da77","#5096ff","#ba70ff","#ffc139","#ffafde"];
       const gemNames=["原石","水晶","翠玉","蒼玉","紫水晶","黄金石","虹の結晶"];
       const arts=["生命の波紋","紅蓮斬","鋼の盾","星の魔法陣","疾風連撃","光の柱","流星群"];
-      const powers=[5,6,7,8,10,12,15];
+      const powers=[8,9,10,12,14,17,20];
       const milestones=[3,7,14,30,50];
       const bonds=[
         [[0,1],"不屈の肉体","HP",6],
@@ -2781,6 +2916,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         delete state.trail.stops[index];
       }
       function travel(index){
+        if(state.rest)return showToast("宿屋で休息中です");
         if(busy||!Number.isSafeInteger(index)||index<0||index>region(state.trail.peak))return;
         const from=region(battle.wave);
         if(index!==from){
@@ -2884,7 +3020,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         $("enemyName").textContent=(boss?"BOSS ":"")+foeName(ids[k]);
         $("enemyHpText").textContent=hp+"/"+max[k];
         $("enemyHpFill").style.width=percent+"%";
-        $("remaining").textContent=(boss?"":"残り "+survivors()+"体 ・ ")+"弱点 "+weakTag(ids[k]);
+        $("remaining").textContent=(boss?(percent<=30?"激昂 ・ ":percent<=70?"強攻 ・ ":""):"残り "+survivors()+"体 ・ ")+"弱点 "+weakTag(ids[k]);
         markSkills();
         if(stage.dataset.packWave!==String(w)){
           stage.querySelectorAll(".unit").forEach(b=>b.remove());
@@ -2940,7 +3076,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         d.innerHTML=`<div class="row"><strong>魔物図鑑　${seen.length} / ${fauna.length}</strong><button id="closeGuide" aria-label="閉じる">×</button></div>
           <div id="specimen"><img alt=""><div><small>${boss?"BOSS":"魔物"}　No.${String(i+1).padStart(2,"0")}</small><strong>${known?foeName(i):"未遭遇"}</strong><small>${origin}</small><p>${known?fauna[i]:"冒険を進めて遭遇すると記録されます。"}</p></div></div>
           <div class="row"><b>討伐　${tally[i]} 体</b><small>${boss?lands[i-4][4]+"の印"+(state.seals.includes(i-4)?"　取得済み":""):""}</small></div>
-          <div class="weakLore" style="color:${known?tones[affinities[i]]:"#cab9a3"}">${known?"弱点　"+traits[affinities[i]]+" ・ スキル威力 +20%":"弱点　？？？"}</div>
+          <div class="weakLore" style="color:${known?tones[affinities[i]]:"#cab9a3"}">${known?"弱点　"+traits[affinities[i]]+" ・ スキル威力 +30%":"弱点　？？？"}</div>
           <button id="claimHunt" ${unclaimed(area)?"":"disabled"}>${lands[area][0]}　討伐 ${cleared(area)}/6 種　${claimed?"受取済み":unclaimed(area)?"報酬を受け取る":"全種討伐で解放"}<br>宝箱 ×2　星晶石 ×3　／　各地で一度</button>
           <div class="huntTabs">${["全て","回廊","森","古城","雪原","塔"].map((name,j)=>`<button data-zone="${j-1}" aria-pressed="${(filter??-1)===j-1}" class="${j&&unclaimed(j-1)?"ready":""}">${name}</button>`).join("")}</div>
           <div id="entries">${list.map(j=>`<button class="${tally[j]?"done":""}" data-foe="${j}" aria-pressed="${j===i}" aria-label="No.${j+1} ${seen.includes(j)?foeName(j):'未遭遇'}"><img alt=""><span>${seen.includes(j)?foeName(j):"？？？"}</span>${bossEntry(j)?"<b>BOSS</b>":""}</button>`).join("")}</div>
@@ -3132,6 +3268,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           $("placeInfo").innerHTML=`<strong style="color:${tones[i]}">${traits[i]}　${places[i][0]}　${lv?"Lv."+lv:"建設予定地"}</strong>
           <div>${lv?places[i][3]:traits[i].slice(0,3)+" の習慣を1回達成して建設"}</div>
           <progress max="${next||50}" value="${Math.min(n,50)}"></progress><small>累計 ${n} 回　${next?"あと"+(next-n)+"回で"+(lv?"増築":"建設"):"最大発展"}</small>`;
+          if(i===0)$("placeInfo").insertAdjacentHTML("beforeend",`<small>休息 ${5-lv}分 ・ 復帰時の回復量 +${recoveryPlan().inn}%</small>`);
           const f=state.frontier,k=f.levels[i],price=30*(k+1),ore=3*(k+1),bag=state.bag;
           const unit=i===4||i===5?"%":"",gain=[10,2,2,2,3,3,3][i];
           const allowed=k<3&&lv>k&&bag.gold>=price&&bag.ore>=ore;
@@ -3292,7 +3429,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         d.querySelectorAll("[data-forge]").forEach(el=>el.onclick=()=>workshop(2,Number(el.dataset.forge)));
         d.querySelectorAll("[data-buy]").forEach(el=>el.onclick=()=>{
           if(busy||el.disabled||!el.isConnected||state.bag!==b)return;
-          const next={...b,forge:[...b.forge]},hp=battle.heroHp;
+          const next={...b,forge:[...b.forge]},hp=battle.heroHp,rest=state.rest;
           let text="",opened=null;
           switch(el.dataset.buy){
             case "open":{
@@ -3304,7 +3441,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             }
             case "heal":
               if(hp>=max)return;
-              next.potion--;battle.heroHp=Math.min(max,hp+Math.ceil(max*.3));text="HPが"+(battle.heroHp-hp)+"回復しました";break;
+              next.potion--;battle.heroHp=Math.min(max,restHP(max)+Math.ceil(max*.3));state.rest=null;text="HPが"+(battle.heroHp-hp)+"回復しました";break;
             case "ore":next.gold-=cost;next.ore++;text="鉄鉱石を購入しました";break;
             case "potion":next.gold-=potion;next.potion++;text="回復薬を購入しました";break;
             case "star":next.gold-=price(80);next.star++;text="星晶石を購入しました";break;
@@ -3315,12 +3452,13 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
               text=gear[selected][0]+" を ＋"+step+" に鍛造しました";break;
             default:return;
           }
-          if(!validBag(next)){battle.heroHp=hp;return}
+          if(!validBag(next)){battle.heroHp=hp;state.rest=rest;return}
           state.bag=next;
           if(!saveState()){
-            state.bag=b;battle.heroHp=hp;
+            state.bag=b;battle.heroHp=hp;state.rest=rest;
             $("bagMessage").textContent="保存できないため取り消しました";return;
           }
+          if(rest&&!state.rest)setBattleLog("回復薬で戦線に復帰！","HP "+battle.heroHp);
           if($("town").open)visitTown(Number($("town").querySelector('[data-place][aria-pressed=true]').dataset.place));
           cue(text.startsWith("宝箱")?"done":"select");renderBattle();renderProfile();workshop(tab,selected,text,opened);
         });
@@ -3470,6 +3608,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(!due().includes(h))return showToast("今日は休息日です");
         const previous=activeBonds();
         const before=level().lv,old=titles(),first=!log.completedHabitIds.length;
+        if(state.rest){battle.heroHp=restHP(calcParams().maxHp);state.rest=null}
         log.completedHabitIds.push(h.id);
         const path=lineages.findIndex(i=>jobs[i][3].includes(Number(h.trait)));
         const trained=++state.mastery[path];
@@ -3495,8 +3634,8 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         battle.heroMaxHp=p.maxHp;
         battle.heroHp=Math.min(p.maxHp,battle.heroHp+Math.ceil(p.maxHp*(15+gearBonus(2)+boost(5))/100));
         const weak=Number(h.trait)===affinities[targetId()];
-        const hit=Math.round((weak?1.2:1)*p.atk*powers[rank(n)]*jobFactor(3)*(1+gearBonus(4)/100));
-        const blast=ultimate?Math.round(p.atk*50*jobFactor(2)*(1+gearBonus(5)/100)):0;
+        const hit=Math.round((weak?1.3:1)*p.atk*powers[rank(n)]*jobFactor(3)*(1+gearBonus(4)/100));
+        const blast=ultimate?Math.round(p.atk*65*jobFactor(2)*(1+gearBonus(5)/100)):0;
         const startRegion=region(battle.wave);
         const aim=!isBoss(battle.wave)?aimPosition(focusNode()):null;
         let kills=damage(hit);
@@ -3515,7 +3654,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         saveState();renderQuest();
         if(!staged)renderBattle();
         presentSkill(h,hit,blast,kills,aim,sweep.marks,weak);
-        const lines=[h.title+(weak?" 弱点攻撃 +20%！  +":" 発動！  +")+gain+" EXP",lootSummary(beforeLoot)];
+        const lines=[h.title+(weak?" 弱点攻撃 +30%！  +":" 発動！  +")+gain+" EXP",lootSummary(beforeLoot)];
         if(clearedMissions.length)lines.push("依頼達成　"+clearedMissions.join("・"));
         if(routeNote)lines.push(routeNote);
         const city=townAt.indexOf(totalDone(state)),building=buildAt.indexOf(districtCount(Number(h.trait)));
@@ -3798,7 +3937,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           <div class="row"><strong>${escapeHtml(state.name)}</strong>Lv.${lv}</div>
           <small>${state.title}　冒険 ${days} 日目</small><div class="evolved" style="${auraStyle()}"><img class="portrait" alt="主人公"></div>
           <button id="jobJump" style="color:${jobs[state.job][2]}">${jobs[state.job][0]}　／　${finish()}　›</button>
-          HP　${battle.heroHp} / ${p.maxHp}<progress max="${p.maxHp}" value="${battle.heroHp}"></progress>
+          <span ${state.rest?'id="restProfile"':""}>${state.rest?"休息中　":""}HP　${restHP(p.maxHp)} / ${p.maxHp}</span><progress max="${p.maxHp}" value="${restHP(p.maxHp)}"></progress>
           EXP　${lv===99?"MAX":xp+" / "+next}<progress max="${next}" value="${lv===99?next:xp}"></progress>
           ATK ${p.atk}　DEF ${p.def}${gearButton()}<button id="bagBtn">道具袋　${state.bag.gold}G ・ 宝箱 ${state.bag.chest}個　›</button><button id="townBtn">拠点　${townNames[stageOf(totalDone(state),townAt)-1]}　›</button></div>
           ${jobPanel()}
@@ -3892,8 +4031,12 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         check(Array.isArray(s.points)&&s.points.length===7&&s.points.every(num)&&level(s).free>=0);
         check(obj(s.fight)&&num(s.fight.wave)&&s.fight.wave>0&&validPack(s.fight)&&["enemyHp,heroHp,turn,wave","enemyHp,focus,heroHp,pack,turn,wave"].includes(Object.keys(s.fight).sort().join()));
         const {wave,heroHp,enemyHp,turn}=s.fight;
-        check([wave,heroHp,enemyHp,turn].every(num)&&wave&&heroHp&&enemyHp&&enemyHp<=(s.combatVersion===2?(s.atlasVersion?hpFor(wave):normalHp(wave)):100+25*wave));
+        check([wave,heroHp,enemyHp,turn].every(num)&&wave&&(s.rest?heroHp===0:heroHp>0)&&enemyHp&&enemyHp<=(s.combatVersion===2?(s.atlasVersion?hpFor(wave):normalHp(wave)):100+25*wave));
         if(s.combatVersion!==undefined)check(s.combatVersion===2 && num(s.charge)&&s.charge<3&&num(s.savedAt));
+        if(s.rest!=null){
+          const {from,until,rate,extra}=s.rest;
+          check(obj(s.rest)&&[from,until,rate].every(num)&&until>from&&until-from<=300000&&from<=s.savedAt&&rate>=40&&rate<=100&&typeof extra==="boolean");
+        }
         if(s.bag!==undefined)check(validBag(s.bag));
         if(s.frontier!==undefined){
           const f=s.frontier;
@@ -3935,6 +4078,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         }
         for(const [k,l] of Object.entries(s.dailyLogs)){
           check(date(k)&&obj(l)&&Array.isArray(l.completedHabitIds)&&l.completedHabitIds.every(x=>typeof x==="string"));
+          check(l.restGift===undefined||typeof l.restGift==="boolean");
           check(l.note===undefined||(typeof l.note==="string"&&l.note.length<=500));
           check(new Set(l.completedHabitIds).size===l.completedHabitIds.length&&(l.sleep===null||SLEEP_STEPS.includes(l.sleep))&&[null,1,2,3,4,5].includes(l.mood));
         }
@@ -4031,7 +4175,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       }
       function resume(){
         if(busy||!away||document.hidden)return;
-        away=false;rollover();offline();renderBattle();if($("atlas").open)showAtlas();
+        away=false;rollover();offline();renderBattle();renderProfile();if($("atlas").open)showAtlas();
       }
       window.addEventListener("pagehide",pause);
       window.addEventListener("pageshow",resume);
@@ -4308,10 +4452,15 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       renderBattle();
       renderQuest();
       renderStatus();
+      setInterval(()=>{
+        if(!state.rest||busy||away||document.hidden)return;
+        if(Date.now()>=state.rest.until){rollover();wake();saveState();renderBattle();renderProfile()}
+        else showRest();
+      },500);
       battle.timer = setInterval(() => {
         if (busy || document.hidden || away) return;
         rollover();
-        if (!$("viewBattle").classList.contains("active")) return;
+        if (state.rest||!$("viewBattle").classList.contains("active")) return;
         daylight();
         if(document.querySelector("dialog[open]")||Date.now()<holdUntil)return;
         stepBattle();
