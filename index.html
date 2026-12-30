@@ -1055,8 +1055,36 @@
 #journal progress{width:100%;height:8px;display:block;accent-color:#59aa96}
 #journal .noteLine{display:block;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;width:100%;margin-top:6px}
 </style>
+<style>
+#supply{width:min(94vw,390px);padding:14px;max-height:93dvh;overflow:auto;background:linear-gradient(#352217,#160e0a);color:#ffe2a2;border:3px double #ba9554;border-radius:6px;font:inherit;font-size:14px}
+#supply::backdrop{background:#100805d9}
+#supply button,#town button.trade{color:#ffdfa0;background:#362215;border:1px solid #966e38;border-radius:4px;min-height:40px;padding:6px 9px;font:inherit;cursor:pointer}
+#supply button:disabled{opacity:.46;cursor:default}
+#supply header,.offer,.bagTabs,.purse,.forgeItems{display:flex;gap:5px;align-items:center;justify-content:space-between}
+#supply header{font-size:17px}
+#supply #bagExit{width:40px}
+#supply small{display:block;color:#cbb399;line-height:1.65;font-size:12px}
+.purse{padding:10px 0;background:#170e0a;margin:10px 0;border-block:1px solid #745631}
+.purse span{flex:1;text-align:center;color:#cab497;font-size:12px}
+.purse b{display:block;font-size:16px;color:#ffdc80}
+.purse span:nth-child(2) b{color:#b9d9e6}
+.purse span:last-child b{color:#e5bcff}
+.bagTabs button,.forgeItems button{flex:1;min-width:0}
+#supply [aria-pressed=true],#supply .chestBox button{background:#e4bf75;color:#241308}
+.chestBox{padding:14px 5px;text-align:center;margin:8px 0;background:radial-gradient(ellipse at top,#5d4124,#180e0b 80%);border:1px solid #805a31;line-height:1.95}
+.chestBox svg{display:block;margin:0 auto 8px;width:95px;filter:drop-shadow(0 0 9px #fbb43255)}
+.chestBox button{margin:9px 0 0;width:90%}
+.offer{padding:12px 0;border-bottom:1px solid #79592f;margin-bottom:6px}
+#supply .forgeItems button{padding:5px 0;font-size:12px}
+.forgeItems svg{display:block;width:100%;max-width:55px;margin:auto}
+.forgeItems{margin-top:10px}
+#bagMessage{color:#95deb9;text-align:center;font-size:13px;margin:8px 0}
+#town button.trade{width:100%;margin-top:5px}
+@media(prefers-reduced-motion:no-preference){.shineBox{animation:shine .6s}}
+</style>
 </head>
 <body>
+  <dialog id="supply" aria-label="旅の道具袋"></dialog>
   <dialog id="journal" aria-label="冒険日誌"></dialog>
   <dialog id="guide" aria-label="魔物図鑑"></dialog>
   <dialog id="awayBook" aria-label="留守中の冒険"></dialog>
@@ -1439,6 +1467,8 @@
         while(amount>=battle.enemyHp){
           state.hunts.tally[foeIndex(battle.wave)]++;
           amount-=battle.enemyHp;
+          if(isBoss(battle.wave)){state.bag.gold+=30;state.bag.chest++}
+          else {state.bag.gold+=2;state.bag.ore++}
           if(isBoss(battle.wave)){
             const id=landAt(battle.wave),fresh=!state.seals.includes(id);
             if(fresh)state.seals.push(id);
@@ -1465,11 +1495,12 @@
         const p=calcParams();
         battle.heroMaxHp=p.maxHp;
         const before=battle.wave,oldHp=battle.enemyHp,previous=state.hunts.tally.slice(),priorSeals=state.seals.length;
+        const beforeLoot={...state.bag};
         const amount=hits*basicHit(p.atk),kills=damage(amount,true);
         saveState();
         setBattleLog("留守中に "+amount+" ダメージ",kills? kills+"体討伐":"自動攻撃 "+hits+"回");
         holdUntil=Date.now()+4800;
-        showAway(minutes,hits,amount,before,oldHp,previous,priorSeals);
+        showAway(minutes,hits,amount,before,oldHp,previous,priorSeals,lootSummary(beforeLoot));
       }
       function commands(){
         const box=$("commands"),done=getTodayLog().completedHabitIds;
@@ -1539,6 +1570,7 @@
         if (battle.turn % 2 === 0) {
           const critical=Math.random()<p.criticalChance;
           const dmg = Math.max(5, Math.round((critical ? 2 : 1) * basicHit(p.atk) * (0.9 + Math.random() * 0.3)));
+          const beforeLoot={...state.bag};
           const kills=damage(dmg);
           if(!kills){
             const label=document.createElement("div");
@@ -1556,7 +1588,7 @@
 
           cue(kills?"win":"slash");
           if (kills) {
-            setBattleLog(`敵を討伐した！ Wave ${battle.wave} へ進む`, `HPが20回復した`);
+            setBattleLog(`敵を討伐した！ Wave ${battle.wave} へ進む`, lootSummary(beforeLoot));
           } else {
             setBattleLog(`${escapeHtml(state.name)}の攻撃！ ${dmg} ダメージ`, `3回達成で竜の咆哮`);
           }
@@ -2377,7 +2409,7 @@
           stage.append(title);setTimeout(()=>title.remove(),1750);
         }
       }
-      function showAway(minutes,hits,amount,before,oldHp,previous,priorSeals){
+      function showAway(minutes,hits,amount,before,oldHp,previous,priorSeals,loot){
         const d=$("awayBook"),won=state.hunts.tally.map((v,i)=>v-previous[i]);
         const kills=won.reduce((a,b)=>a+b,0);
         const rewards=state.seals.slice(priorSeals).map(i=>lands[i][4]+"の印 ・ "+gear[i+1][0]);
@@ -2386,12 +2418,14 @@
           <div class="awayScore"><strong>${amount.toLocaleString("ja-JP")}</strong> ダメージ</div>
           <p>${lands[landAt(before)][0]} W${before} → ${lands[landAt(battle.wave)][0]} W${battle.wave}</p>
           <div class="awayLedger">討伐　${kills} 体<br>${won.map((v,i)=>v?foeName(i)+" × "+v+"<br>":"").join("")}
+          ${loot?loot+"<br>":""}
           ${rewards.map(x=>"★ "+x+"<br>").join("")}
           ${foeName(foeIndex(battle.wave))}　HP ${kills?"":oldHp+" → "}${battle.enemyHp} / ${battle.enemyMaxHp}
           <progress max="${battle.enemyMaxHp}" value="${battle.enemyHp}"></progress></div>
           <small>10分につき1回、最大8時間分。戦闘に反映済みです。</small>
           <button id="returnGame">冒険を続ける</button>`;
         $("returnGame").onclick=()=>d.close();
+        if($("supply").open)workshop();
         if(!d.open)d.showModal();
       }
       function field(){
@@ -2525,7 +2559,7 @@
         box.innerHTML=`<div class="row"><strong>拠点　${townNames[tier]}</strong><button id="leaveTown" aria-label="閉じる">×</button></div>
           <small>累計 ${total} 回　${tier===5?"最大発展":"「"+townNames[tier+1]+"」まであと"+(townAt[tier+1]-total)+"回"}</small>
           <div id="valley">${valley(levels,tier)}${places.map(([name,x,y],i)=>`<button data-place="${i}" style="left:${x/3.6}%;top:${y/3.6}%" aria-label="${traits[i]} ${name}"><span>${name}</span></button>`).join("")}</div>
-          <div id="placeInfo" aria-live="polite"></div>
+          <div id="placeInfo" aria-live="polite"></div><button class="trade" id="townBag">道具袋 ・ 市場 ・ 鍛冶場</button>
           <small>建物をタップして成長を確認。属性ごとの習慣を合計1・7・21・50回達成すると発展します。</small>`;
         function pick(i){
           box.querySelectorAll("[data-place]").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.place)===i));
@@ -2533,7 +2567,14 @@
           $("placeInfo").innerHTML=`<strong style="color:${tones[i]}">${traits[i]}　${places[i][0]}　${lv?"Lv."+lv:"建設予定地"}</strong>
           <div>${lv?places[i][3]:traits[i].slice(0,3)+" の習慣を1回達成して建設"}</div>
           <progress max="${next||50}" value="${Math.min(n,50)}"></progress><small>累計 ${n} 回　${next?"あと"+(next-n)+"回で"+(lv?"増築":"建設"):"最大発展"}</small>`;
+          if(i===1||i===6){
+            const btn=document.createElement("button");
+            btn.className="trade";btn.textContent=places[i][0]+"を利用する";
+            btn.onclick=()=>workshop(i===1?2:1);
+            $("placeInfo").append(btn);
+          }
         }
+        $("townBag").onclick=()=>workshop();
         box.querySelectorAll("[data-place]").forEach(b=>b.onclick=()=>pick(Number(b.dataset.place)));
         pick(counts.indexOf(Math.max(...counts)));
         $("leaveTown").onclick=()=>box.close();
@@ -2549,8 +2590,9 @@
       ];
       const gearOwned=(i,s=state)=>i===0?totalDone(s)>0:s.seals.includes(i-1);
       const gearLevel=i=>1+Number(state.gearXP[i]>=7)+Number(state.gearXP[i]>=21);
-      const gearBonus=i=>state.relic===i?gear[i][3]*gearLevel(i):0;
-      const gearEffect=i=>gear[i][2]+" +"+gear[i][3]*gearLevel(i)+([0,3].includes(i)?"":i===2?"%分":"%");
+      const gearPower=(i,plus=state.bag.forge[i])=>gear[i][3]*gearLevel(i)+plus*[1,3,2,2,3,4][i];
+      const gearBonus=i=>state.relic===i?gearPower(i):0;
+      const gearEffect=(i,plus)=>gear[i][2]+" +"+gearPower(i,plus)+([0,3].includes(i)?"":i===2?"%分":"%");
       function gearIcon(i){
         const [,color,,,shape]=gear[i];
         const detail=[
@@ -2568,9 +2610,101 @@
           <path d="${detail}" fill="none" stroke="#563719" stroke-width="2.6"/>
           <path d="M32 25L37 32 32 39 27 32Z" fill="#fffada" stroke="#835829"/></svg>`;
       }
+      function lootSummary(before){
+        const b=state.bag;
+        return [["gold","G"],["ore","鉄鉱石"],["chest","宝箱"]].map(([k,name])=>{
+          const n=b[k]-before[k];
+          return n>0?(k==="gold"?"+"+n+"G":name+" ×"+n):"";
+        }).filter(Boolean).join("　");
+      }
+      function workshop(tab=0,selected=state.relic??0,message=""){
+        const d=$("supply"),b=state.bag;
+        const facility=tab===1?6:1,lv=stageOf(districtCount(facility),buildAt);
+        const price=n=>Math.ceil(n*(100-lv*5)/100);
+        const owned=gear.map((_,i)=>i).filter(i=>gearOwned(i));
+        if(!owned.includes(selected))selected=owned[0]??0;
+        const rank=b.forge[selected],step=rank+1,fee=price(40*step),ore=step*3;
+        const action=(id,label,ok=true)=>`<button data-buy="${id}" ${ok?"":"disabled"}>${label}</button>`;
+        const offer=(name,info,btn)=>`<div class="offer"><div>${name}<small>${info}</small></div>${btn}</div>`;
+        const caption=lv?places[facility][0]+" Lv."+lv+"　"+lv*5+"%割引済み":"仮設店 ・ "+traits[facility].slice(0,3)+"の習慣を1回達成すると5%引き";
+        const cost=price(20),potion=price(30);
+        const max=calcParams().maxHp;
+        let view;
+        if(tab===0){
+          view=`<div class="chestBox">
+          <svg viewBox="0 0 120 88" width="118" aria-hidden="true" class="${message.startsWith("宝箱")?"shineBox":""}">
+          <ellipse cx="60" cy="79" rx="50" ry="6" fill="#100b0b"/>
+          <g stroke="#441f13" stroke-width="2" stroke-linejoin="round">
+          <path fill="#8f4025" d="M12 37Q12 9 33 9H87Q108 9 108 37V76H12Z"/>
+          <path d="M12 24H108M12 52H108M12 65H108" stroke="#5d2a1a"/>
+          <path fill="#e8ac4d" d="M23 10H33V75H23ZM87 10H97V75H87ZM10 32H110V42H10ZM10 70H110V78H10Z"/>
+          <path fill="#ffda84" d="M44 34L60 23 76 34V49L60 59 44 49Z"/>
+          <path fill="#33968d" d="M51 40L60 31 69 40 60 51Z"/></g>
+          <path fill="#fff6b5" d="M93 0L95 11 105 14 95 16 93 27 91 16 80 14 91 11Z"/></svg>
+          <strong>冒険の宝箱　× ${b.chest}</strong>
+          <small>中身　20G ・ 鉄鉱石2個 ・ 星晶石1個</small>
+          ${action("open","宝箱を1個開ける",b.chest>0)}</div>
+          ${offer("回復薬　× "+b.potion,"HP "+battle.heroHp+" / "+max+"　最大HPの30%回復",action("heal","使う",b.potion>0&&battle.heroHp<max))}
+          <small>習慣達成で10Gと鉄鉱石1個。今日の予定をすべて達成すると宝箱1個。通常の敵は2Gと鉄鉱石1個、ボスは30Gと宝箱1個を落とします。</small>`;
+        }else if(tab===1){
+          view=`<small>${caption}</small>
+          ${offer("鉄鉱石","鍛造用の素材 1個",action("ore",cost+"G で買う",b.gold>=cost))}
+          ${offer("回復薬","道具袋から使用 1個",action("potion",potion+"G で買う",b.gold>=potion))}
+          ${offer("星晶石","鍛造用の結晶 1個",action("star",price(80)+"G で買う",b.gold>=price(80)))}
+          ${offer("鉄鉱石を売る","1個につき 5G",action("sell","1個売る",b.ore>0))}`;
+        }else{
+          view=`<small>${caption}</small>`+(owned.length?`
+          <div class="forgeItems">${owned.map(i=>`<button data-forge="${i}" aria-label="${gear[i][0]}" aria-pressed="${selected===i}">${gearIcon(i)}+${b.forge[i]}</button>`).join("")}</div>
+          <div class="chestBox">${gearIcon(selected)}<strong>${gear[selected][0]}　+${rank}</strong>
+          <div>${gearEffect(selected)}${rank<3?" → "+gearEffect(selected,step):""}</div>
+          ${rank===3?"最大鍛造":`<small>${fee}G ・ 鉄鉱石 ${ore}個 ・ 星晶石 ${step}個</small>
+          ${action("forge","鍛造する ＋"+step,step<=gearLevel(selected)&&b.gold>=fee&&b.ore>=ore&&b.star>=step)}
+          <small>${step>gearLevel(selected)?"装備をLv."+step+"まで育ててください。":b.gold<fee||b.ore<ore||b.star<step?"費用または素材が足りません。":""}</small>`}</div>
+          <small>装備レベルと同じ段階まで鍛造可能。鍛造した効果は装備中だけ発動します。</small>`:"<p>習慣を1回達成して、最初の装備を入手しましょう。</p>");
+        }
+        d.innerHTML=`<header><strong>旅の道具袋</strong><button id="bagExit" aria-label="閉じる">×</button></header>
+          <div class="purse"><span>金貨<b>${b.gold} G</b></span><span>鉄鉱石<b>${b.ore}</b></span><span>星晶石<b>${b.star}</b></span></div>
+          <div class="bagTabs">${["道具袋","市場","鍛冶場"].map((s,i)=>`<button data-shop="${i}" aria-pressed="${i===tab}">${s}</button>`).join("")}</div>
+          <div id="bagMessage" role="status">${message}</div>${view}`;
+        $("bagExit").onclick=()=>d.close();
+        d.querySelectorAll("[data-shop]").forEach(el=>el.onclick=()=>workshop(Number(el.dataset.shop),selected));
+        d.querySelectorAll("[data-forge]").forEach(el=>el.onclick=()=>workshop(2,Number(el.dataset.forge)));
+        d.querySelectorAll("[data-buy]").forEach(el=>el.onclick=()=>{
+          if(busy||el.disabled||!el.isConnected||state.bag!==b)return;
+          const next={...b,forge:[...b.forge]},hp=battle.heroHp;
+          let text="";
+          switch(el.dataset.buy){
+            case "open":next.chest--;next.ore+=2;next.star++;next.gold+=20;text="宝箱開封！ 20G・鉄鉱石×2・星晶石×1";break;
+            case "heal":
+              if(hp>=max)return;
+              next.potion--;battle.heroHp=Math.min(max,hp+Math.ceil(max*.3));text="HPが"+(battle.heroHp-hp)+"回復しました";break;
+            case "ore":next.gold-=cost;next.ore++;text="鉄鉱石を購入しました";break;
+            case "potion":next.gold-=potion;next.potion++;text="回復薬を購入しました";break;
+            case "star":next.gold-=price(80);next.star++;text="星晶石を購入しました";break;
+            case "sell":next.ore--;next.gold+=5;text="鉄鉱石を売却　+5G";break;
+            case "forge":
+              if(!owned.includes(selected)||step>gearLevel(selected))return;
+              next.gold-=fee;next.ore-=ore;next.star-=step;next.forge[selected]=step;
+              text=gear[selected][0]+" を ＋"+step+" に鍛造しました";break;
+            default:return;
+          }
+          if(!validBag(next)){battle.heroHp=hp;return}
+          state.bag=next;
+          if(!saveState()){
+            state.bag=b;battle.heroHp=hp;
+            $("bagMessage").textContent="保存できないため取り消しました";return;
+          }
+          cue("select");renderBattle();renderProfile();workshop(tab,selected,text);
+        });
+        if(!d.open)d.showModal();
+      }
+      function validBag(b){
+        return !!b&&["gold","ore","star","potion","chest"].every(k=>Number.isSafeInteger(b[k])&&b[k]>=0)&&
+          Array.isArray(b.forge)&&b.forge.length===gear.length&&b.forge.every(x=>Number.isInteger(x)&&x>=0&&x<=3);
+      }
       function gearButton(){
         const i=state.relic;
-        return `<button id="openGear">${i==null?"◇":gearIcon(i)}<span>${i==null?"装備を選ぶ":gear[i][0]+"　Lv."+gearLevel(i)}<small>${i==null?"装備図鑑　"+gear.filter((_,j)=>gearOwned(j)).length+"/6":gearEffect(i)}</small></span>›</button>`;
+        return `<button id="openGear">${i==null?"◇":gearIcon(i)}<span>${i==null?"装備を選ぶ":gear[i][0]+"　Lv."+gearLevel(i)+(state.bag.forge[i]?" ＋"+state.bag.forge[i]:"")}<small>${i==null?"装備図鑑　"+gear.filter((_,j)=>gearOwned(j)).length+"/6":gearEffect(i)}</small></span>›</button>`;
       }
       function openGear(i=state.relic??0){
         const d=$("gearBook"),own=gearOwned(i),active=state.relic===i;
@@ -2578,7 +2712,7 @@
         d.innerHTML=`<div class="row"><strong>装備図鑑　${gear.filter((_,j)=>gearOwned(j)).length} / 6</strong><button id="closeGear" aria-label="閉じる">×</button></div>
           <div class="cases">${gear.map(([label],j)=>`<button data-gear="${j}" class="${gearOwned(j)?"":"sealed"}" aria-pressed="${i===j}">${gearIcon(j)}<span>${label}</span><small>${state.relic===j?"◆ 装備中":gearOwned(j)?"Lv."+gearLevel(j):"未入手"}</small></button>`).join("")}</div>
           <section style="--metal:${color}"><strong>${name}　${own?"Lv."+lv:""}</strong><p>${gearEffect(i)}</p>
-          ${own?`<progress value="${n}" max="${next}"></progress><small>${lv===3?"最大強化　21回達成":n+" / "+next+" 回　次の強化まであと"+(next-n)+"回"}</small>`:
+          ${own?`<progress value="${n}" max="${next}"></progress><small>${lv===3?"最大Lv.　21回達成":n+" / "+next+" 回　次の強化まであと"+(next-n)+"回"}</small>`:
           `<small>${i?lands[i-1][0]+"のボス「"+lands[i-1][1]+"」を倒して入手":"習慣を初めて達成すると入手"}</small>`}</section>
           <small>装備できるのは1点。装備中に習慣を累計7回、21回達成すると強化。外しても成長は残ります。</small>
           <button id="wear" ${own?"":"disabled"}>${own?active?"装備を外す":"装備する":"未入手"}</button>`;
@@ -2615,6 +2749,7 @@
         state.title??=titles()[0];
         state.last??="";
         state.retired??=traits.map(()=>0);
+        state.bag??={gold:0,ore:0,star:0,chest:0,potion:0,forge:gear.map(()=>0)};
         state.gearXP??=gear.map(()=>0);state.relic??=null;
         state.jobs??=[0];state.job??=0;state.seals??=[];
         learnJobs();
@@ -2659,7 +2794,10 @@
         log.completedHabitIds.push(h.id);
         const n=count(h),run=streak(state).run,up=rank(n)>rank(n-1);
         const all=!log.bonus && due().every(x=>log.completedHabitIds.includes(x.id));
-        if(all) log.bonus=true;
+        const beforeLoot={...state.bag};
+        state.bag.gold+=10;
+        state.bag.ore++;
+        if(all){log.bonus=true;state.bag.chest++}
         const gain=10+(up?50:0)+(n===50?300:0)+(all?30:0)+(first?(run===3?20:run===7?50:0):0);
         state.xp+=gain;
         const ultimate=++state.charge===3;
@@ -2688,7 +2826,7 @@
         saveState();renderQuest();
         if(!staged)renderBattle();
         presentSkill(h,hit,blast,kills);
-        const lines=[h.title+" 発動！  +"+gain+" EXP"];
+        const lines=[h.title+" 発動！  +"+gain+" EXP",lootSummary(beforeLoot)];
         const city=townAt.indexOf(totalDone(state)),building=buildAt.indexOf(districtCount(Number(h.trait)));
         if(city>0)lines.push("拠点発展　"+townNames[city]);
         if(building>=0)lines.push(places[h.trait][0]+(building?" 増築　Lv."+(building+1):" が完成！"));
@@ -2869,13 +3007,14 @@
           <small>${state.title}　冒険 ${days} 日目</small><div class="evolved" style="${auraStyle()}"><img class="portrait" alt="主人公"></div>
           HP　${battle.heroHp} / ${p.maxHp}<progress max="${p.maxHp}" value="${battle.heroHp}"></progress>
           EXP　${lv===99?"MAX":xp+" / "+next}<progress max="${next}" value="${lv===99?next:xp}"></progress>
-          ATK ${p.atk}　DEF ${p.def}${gearButton()}<button id="townBtn">拠点　${townNames[stageOf(totalDone(state),townAt)-1]}　›</button></div>
+          ATK ${p.atk}　DEF ${p.def}${gearButton()}<button id="bagBtn">道具袋　${state.bag.gold}G ・ 宝箱 ${state.bag.chest}個　›</button><button id="townBtn">拠点　${townNames[stageOf(totalDone(state),townAt)-1]}　›</button></div>
           ${jobPanel()}
           <div class="panel rq"><strong>能力値　残り ${free} pt</strong><small>レベルごとに3 pt。配分は確定後に変更できません。</small>
           ${stats().map((n,i)=>`<div class="attr">${traits[i]}<b>${n}</b><button data-plus="${i}" ${free?"":"disabled"} aria-label="${traits[i]}を上げる">＋</button></div>`).join("")}</div>
           <div class="panel rq"><strong>育成中　${training()} / ${capacity()} 枠</strong><p>${state.habits.filter(h=>count(h)<50).map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"なし"}</p>
           <strong>習得アビリティ</strong><p>${masters().map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"未習得"}</p></div>`;
         box.querySelector("img").src=sprites.get("hero")||hero.image;
+        $("bagBtn").onclick=()=>workshop();
         $("townBtn").onclick=visitTown;
         $("openGear").onclick=()=>openGear();
         box.onclick=e=>{
@@ -2944,6 +3083,7 @@
         const {wave,heroHp,enemyHp,turn}=s.fight;
         check([wave,heroHp,enemyHp,turn].every(num)&&wave&&heroHp&&enemyHp&&enemyHp<=(s.combatVersion===2?(s.atlasVersion?hpFor(wave):normalHp(wave)):100+25*wave));
         if(s.combatVersion!==undefined)check(s.combatVersion===2 && num(s.charge)&&s.charge<3&&num(s.savedAt));
+        if(s.bag!==undefined)check(validBag(s.bag));
         if(s.hunts!==undefined){
           const {seen,tally}=s.hunts;
           check(Array.isArray(seen)&&seen.every(i=>num(i)&&i<fauna.length)&&new Set(seen).size===seen.length);
