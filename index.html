@@ -406,13 +406,6 @@
       touch-action: pan-y;
     }
 
-    .habit-card.dragging {
-      opacity: 0.85;
-      transform: scale(1.02);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
-      border-color: var(--brass-light);
-    }
-
     .habit-card.done {
       opacity: 0.72;
     }
@@ -446,18 +439,28 @@
       margin-top: 2px;
     }
 
-    .drag-handle {
-      width: 28px;
-      height: 34px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--ink-muted);
-      font-size: 16px;
-      cursor: grab;
-      touch-action: none;
+    .app-main.sorting {overflow-anchor:none;overscroll-behavior:none}
+    #questList {position:relative}
+    .habit-card.movable {position:relative;min-height:156px;padding-right:66px}
+    .move-rail {
+      display:grid;position:absolute;right:8px;top:50%;transform:translateY(-50%);
+      grid-template-rows:44px 48px 44px;width:48px;scroll-margin-block:12px;
+      border-radius:6px;background:#5732160e;border:1px solid #77512e77;
+      box-shadow:inset 0 1px #fff1c875;color:#45290f
     }
-
+    .move-rail button,.drag-handle {
+      display:grid;place-items:center;appearance:none;border:none;background:none;
+      padding:0;color:inherit;cursor:pointer;touch-action:manipulation
+    }
+    .move-rail button:disabled{opacity:.22;cursor:default}
+    .move-rail button:not(:disabled):active{background:#79512940}
+    .move-rail svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+    .drag-handle {touch-action:none;cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;
+      background:#5a341721;border-block:1px solid #77512e55}
+    .habit-card.dragging {z-index:4;opacity:1;box-shadow:0 9px 18px #130803bb;outline:2px solid #efbf60}
+    .habit-card.dragging .drag-handle,.habit-card.reordered .drag-handle {background:#593416;color:#ffe1a2;cursor:grabbing}
+    .habit-card .habit-actions{flex-wrap:wrap}
+    .habit-card .habit-info{overflow-wrap:anywhere}
     .habit-actions {
       display: flex;
       gap: 6px;
@@ -2381,7 +2384,11 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
                 <div class="habit-title">${escapeHtml(h.title)}</div><div class="habit-action">${growth(h)}${h.days?(h.time||"いつでも")+" ・ "+(h.days.length===7?"毎日":[...h.days].map(i=>week[i]).join("")):"休止中"}</div>
                 ${actionText ? `<div class="habit-action">${escapeHtml(actionText)}</div>` : ""}
               </div>
-              <div class="drag-handle" aria-label="長押しで並べ替え">≡</div>
+            </div>
+            <div class="move-rail">
+              <button type="button" class="move-up" aria-label="${escapeHtml(h.title)}を上へ移動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+              <div class="drag-handle" title="上下にドラッグして並べ替え"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
+              <button type="button" class="move-down" aria-label="${escapeHtml(h.title)}を下へ移動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
             </div>
             <div class="habit-actions">
               <button type="button" class="mini-btn toggle-woop">鑑定 / 対策</button>
@@ -2399,58 +2406,113 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 
           card.querySelector(".edit-habit").addEventListener("click", () => openModal(h));
 
-          bindDragReorder(card, card.querySelector(".drag-handle"));
+          card.classList.toggle("movable",state.habits.length>1);
+          bindDragReorder(card, card.querySelector(".move-rail"),idx);
           list.appendChild(card);
         });
       }
 
-      function bindDragReorder(card, handle) {
-        let timer = null;
-        let dragging = false;
-        let startY = 0;
-
-        handle.addEventListener("pointerdown", (e) => {
-          startY = e.clientY;
-          timer = setTimeout(() => {
-            dragging = true;
-            card.classList.add("dragging");
-            try { handle.setPointerCapture(e.pointerId); } catch (_) {}
-          }, 300);
-        });
-
-        handle.addEventListener("pointermove", (e) => {
-          if (!dragging) {
-            if (Math.abs(e.clientY - startY) > 10) clearTimeout(timer);
-            return;
+      let cancelReorder=null;
+      function bindDragReorder(card, rail, index){
+        const list=$("questList"),main=list.closest("main"),handle=rail.querySelector(".drag-handle");
+        const count=state.habits.length;
+        if(count<2){rail.remove();return}
+        const up=rail.querySelector(".move-up"),down=rail.querySelector(".move-down");
+        up.disabled=index===0;down.disabled=index===count-1;
+        function commit(target,button){
+          if(target===index||busy||sleeping||!card.isConnected)return;
+          const old=state.habits,items=old.slice();
+          items.splice(target,0,items.splice(index,1)[0]);
+          state.habits=items.map((h,i)=>({...h,order:i}));
+          if(!saveState()){state.habits=old;return}
+          const opened=new Set([...list.querySelectorAll(".woop-panel.open")].map(el=>el.closest(".habit-card").dataset.id));
+          renderQuest();
+          for(const el of list.children){
+            if(opened.has(el.dataset.id))el.querySelector(".woop-panel").classList.add("open");
           }
-          const list = document.getElementById("questList");
-          const siblings = Array.from(list.querySelectorAll(".habit-card:not(.dragging)"));
-          const next = siblings.find(sib => {
-            const rect = sib.getBoundingClientRect();
-            return e.clientY < rect.top + rect.height / 2;
-          });
-          if (next) list.insertBefore(card, next);
-          else list.appendChild(card);
-        });
-
-        const end = () => {
-          clearTimeout(timer);
-          if (!dragging) return;
-          dragging = false;
-          card.classList.remove("dragging");
-          const ids = Array.from(document.querySelectorAll("#questList .habit-card")).map(el => el.dataset.id);
-          state.habits = ids.map((id, i) => {
-            const h = state.habits.find(x => x.id === id);
-            return { ...h, order: i };
-          });
-          saveState();renderExtra();
-          showToast("順番を保存しました");
+          const moved=list.children[target];
+          if(button){
+            const next=moved.querySelector(button);
+            (next.disabled?moved.querySelector("button:not(:disabled)"):next).focus({preventScroll:true});
+          }
+          moved.querySelector(".move-rail").scrollIntoView({block:"nearest"});
+          moved.classList.add("reordered");
+          setTimeout(()=>moved.classList.remove("reordered"),850);
+          showToast((target+1)+"番目に移動しました");
+        }
+        up.onclick=()=>{if(!cancelReorder)commit(index-1,".move-up")};
+        down.onclick=()=>{if(!cancelReorder)commit(index+1,".move-down")};
+        handle.oncontextmenu=e=>e.preventDefault();
+        handle.onpointerdown=e=>{
+          if(!e.isPrimary||e.button!==0||cancelReorder||busy||sleeping)return;
+          e.preventDefault();
+          const id=e.pointerId,startY=e.clientY,scroll=main.scrollTop;
+          const cards=[...list.children],tops=cards.map(el=>el.offsetTop);
+          const height=card.offsetHeight;
+          let y=startY,target=index,frame=0,last=0,active=false;
+          // Only change visual order during a drag. Moving the captured
+          // element in the DOM can interrupt pointer events on touch devices.
+          function position(){
+            const dy=y-startY+main.scrollTop-scroll;
+            let to=index;
+            while(to<count-1&&dy>tops[to+1]-tops[index]-height/2)to++;
+            while(to>0&&dy<tops[to]-tops[index]-(cards[to-1].offsetHeight+8)/2)to--;
+            if(to!==target){
+              target=to;
+              card.style.order=String(2*target+(target>index?1:-1));
+            }
+            const top=Math.min(tops[count-1]+cards[count-1].offsetHeight-height,Math.max(tops[0],tops[index]+dy));
+            card.style.transform="translateY("+(top-card.offsetTop)+"px)";
+          }
+          function tick(time){
+            if(!card.isConnected||sleeping||document.hidden||!card.offsetHeight)return stop();
+            const rect=main.getBoundingClientRect();
+            const edge=Math.min(86,rect.height*.18);
+            const distance=Math.max(0,y-rect.bottom+edge)-Math.max(0,rect.top+edge-y);
+            const before=main.scrollTop;
+            if(distance)main.scrollTop+=Math.max(-1,Math.min(1,distance/edge))*Math.min(32,time-last)*.68;
+            if(main.scrollTop!==before)position();
+            last=time;
+            frame=requestAnimationFrame(tick);
+          }
+          function move(ev){
+            if(ev.pointerId!==id)return;
+            y=ev.clientY;
+            if(!active){
+              if(Math.abs(y-startY)<4)return;
+              active=true;
+              cards.forEach((el,i)=>el.style.order=String(2*i));
+              card.classList.add("dragging");
+              main.classList.add("sorting");
+              last=performance.now();frame=requestAnimationFrame(tick);
+            }
+            position();
+          }
+          function stop(ev){
+            if(ev?.pointerId!=null&&ev.pointerId!==id)return;
+            const drop=ev?.type==="pointerup";
+            if(drop)move(ev);
+            cancelAnimationFrame(frame);
+            window.removeEventListener("pointermove",move,true);
+            for(const type of ["pointerup","pointercancel","blur"])window.removeEventListener(type,stop,true);
+            handle.onlostpointercapture=null;
+            cancelReorder=null;
+            if(!active)return;
+            cards.forEach(el=>el.style.removeProperty("order"));
+            card.style.removeProperty("transform");
+            card.classList.remove("dragging");
+            main.classList.remove("sorting");
+            if(drop)commit(target);
+          }
+          cancelReorder=stop;
+          try{handle.setPointerCapture(id)}catch{}
+          handle.onlostpointercapture=stop;
+          window.addEventListener("pointermove",move,true);
+          for(const type of ["pointerup","pointercancel","blur"])window.addEventListener(type,stop,true);
         };
-
-        handle.addEventListener("pointerup", end);
-        handle.addEventListener("pointercancel", end);
       }
-
+      document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelReorder?.()});
+      document.addEventListener("keydown",e=>{if(e.key==="Escape")cancelReorder?.()});
       /* ---------- ステータス（睡眠・気分・グラフ） ---------- */
       function renderStatus() {
         const log = getTodayLog();
