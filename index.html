@@ -1346,8 +1346,67 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 #nightWarning{margin:0;right:auto;bottom:auto}
 #sleepScreen.morning #sleepScene{min-height:40dvh}
 #sleepScreen.morning #sleepScene:before{background-position:center 40%}
+#trainingPane{display:flex;flex-direction:column;gap:10px}
+#trainingPane[hidden],#pathPane[hidden]{display:none}
+#skillTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#skillTabs button{border:1px solid #836239;background:#21140e;border-radius:4px;color:#d3b990;font:inherit;font-size:clamp(11px,3.1vw,14px);padding:6px 0}
+#skillTabs button[aria-pressed=true]{border-color:#e3bc75;color:#ffe0a5;background:linear-gradient(#3c291c,#503019);box-shadow:inset 0 -3px #c69c59}
+.sigil{display:block;flex:none;width:50px;aspect-ratio:1;background:url(assets/path.webp) 0 0/200% 200%;border-radius:50%;box-shadow:0 0 0 1px #704628}
+.sigil.s1{background-position:100% 0}.sigil.s2{background-position:0 100%}.sigil.s3{background-position:100% 100%}
+#skillTabs .sigil{width:32px;margin:0 auto 4px}
+#pathPane,#pathModal{line-height:1.65;font-size:14px;color:#ecddc7;overflow-wrap:anywhere}
+#pathPane .panel{margin-bottom:10px}
+#pathModal{background:#20150f;border:3px double #c99e61;border-radius:7px;padding:16px;width:min(93vw,450px);max-height:88dvh;overscroll-behavior:contain}
+#pathModal::backdrop{background:#0f0806cf}
+#pathModal label{display:block;margin:8px 0;color:#d7bd93}
+#pathModal input,#pathModal select,#pathPane input,#pathPane select{min-width:0;max-width:100%;color:#f2e1c7}
+#pathPane small,#pathModal small{font-size:13px;line-height:1.65;color:#bea988}
+#pathPane strong,#pathModal strong{color:#f4d391;font-size:16px;line-height:1.4}
+.pathHead,.pathItem,.pathLine{display:flex;align-items:center;gap:11px}
+.pathHead{margin-bottom:9px}
+.pathHead>div,.pathItem>div,.pathLine>div{flex:1;min-width:0}
+.pathHead .sigil{width:56px}
+.pathItem{border-top:1px solid #624526;padding:12px 0}
+.pathItem .jewel{flex:none;width:36px;height:42px}
+#pathPane .pathItem button,#pathModal .pathItem button{width:auto;padding-inline:12px}
+#pathPane .pathLine button,#pathModal .pathLine button{flex:1;font-size:13px}
+#pathPane .pathLine .compact{flex:0 0 58px}
+#pathPane progress{margin:9px 0 3px;height:8px}
+#pathPane .branch{border-left:1px solid #ac8953;margin:0 0 4px 12px;padding-left:19px}
+#pathPane .branch .pathItem{position:relative;padding:10px 0}
+.branch .pathItem:before{content:"";position:absolute;width:18px;height:1px;left:-19px;background:#ac8953}
+.branch .pathItem.lit .jewel{filter:drop-shadow(0 0 4px #f5bc59)}
+#pathPane .branch .pathItem button{flex:1;text-align:left;background:transparent;min-width:0;color:#ffeed0;padding:0;border:0}
+#pathPane .branch .pathItem button small{color:#d1b894}
+#pathPane .branch .pathItem .jewel{width:28px}
+#pathPane .treeTop{background:radial-gradient(ellipse at top,#354132,#191713 86%);text-align:center}
+.treeTop .sigil{margin:0 auto 9px;width:74px}
+#pathPane .treeTop select{text-align:center;color:#ffe5ae}
+#pathPane .pathGoal{background:linear-gradient(130deg,#392219,#1c120e 75%)}
+#pathPane .victory{border:1px solid #be9251;background:linear-gradient(125deg,#422020,#24170f)}
+#pathPane .pathEmpty{text-align:center;padding:22px 15px}
+.pathEmpty .sigil{margin:0 auto 13px;width:88px}
+#pathModal .stepLine{display:grid;grid-template-columns:56px 1fr;align-items:center;gap:6px;margin:3px 0}
+#pathModal .stepLine b{font-size:12px}
+#pathModal .stepLine.available b{color:#9cd2aa}
+#pathModal .stepLine.used b{color:#f6c96a}
+#pathModal .stepLine input{font-size:16px}
+#pathModal .pathError{color:#ffae89}
+#pathModal button:disabled,#pathPane button:disabled{opacity:.54}
+#pathModal .dismiss{margin:0;width:44px;flex:none;font-size:20px}
+.habit-actions .evoReady{background:#60375d;color:#fff0cf}
+.habit-card .habit-actions{gap:5px}
+.habit-card.movable .habit-actions{margin-right:0;margin-top:13px;padding-top:6px}
+.habit-card .habit-actions button{min-height:34px;padding:4px 7px;font-size:12px}
+#pathPane .branch .pathItem button.compact{flex:0 0 70px;background:#382715;border:1px solid #927044;text-align:center;color:#e6c58c}
+#pathPane .branch .pathItem button:disabled{opacity:1}
+#pathPane .branch .pathItem button small{overflow-wrap:anywhere}
+#pathPane .branch .pathItem button{overflow-wrap:anywhere}
+#pathModal #freshSeed[hidden]{display:none}
+@media(max-width:375px){.habit-card.movable .habit-actions{display:grid;grid-template-columns:auto auto}}
 </style></head>
 <body>
+  <dialog id="pathModal" aria-label="習慣と目標の設定"></dialog>
   <aside hidden id="nightWarning" role="status"></aside>
   <dialog id="sleepScreen" aria-labelledby="sleepHeading" closedby="none">
     <div id="sleepScene">
@@ -1437,6 +1496,9 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       </section>
       <!-- 2. スキル（ルーティン）画面 -->
       <section class="view" id="viewQuest">
+        <div id="skillTabs" aria-label="スキルメニュー"></div>
+        <div id="pathPane" class="rq" hidden></div>
+        <div id="trainingPane">
         <div class="panel"><div id="slots"></div><div class="kitActions"><button id="editKit">曜日別の装備編成</button><button id="todayKit">今日だけ変更</button></div></div>
         <div class="mode-switch">
           <button type="button" class="mode-btn" data-mode="normal">通常</button>
@@ -1454,7 +1516,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 
         <button type="button" class="primary-btn" id="openAddModalBtn">＋ 新しいスキル（習慣）を追加</button>
 
-        <div class="quest-list" id="questList"></div>
+        <div class="quest-list" id="questList"></div></div>
       </section>
 
       <!-- 3. ステータス（睡眠・気分）画面 -->
@@ -2349,7 +2411,220 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 
 
       /* ---------- スキル（ルーティン）描画 ---------- */
+      let pathTab=0,selectedGoal=0;
+      const pane=$("pathPane"),modal=$("pathModal"),esc=escapeHtml;
+      const sigil=i=>`<i aria-hidden="true" class="sigil s${i}"></i>`;
+      const head=(i,title,sub)=>`<div class="pathHead">${sigil(i)}<div><strong>${esc(title)}</strong><small>${esc(sub)}</small></div></div>`;
+      const pathSkills=()=>state.habits.concat(state.library,state.mastered);
+      const linked=id=>state.goals.some(g=>!g.done&&g.chapters.some(c=>c.links.some(l=>l.id===id)));
+      const seed=(title,trait)=>({id:"seed_"+Date.now()+"_"+Math.random().toString(36).slice(2),title,trait,trigger:"",time:"",days:"0123456",modes:{},woop:{}});
+      const choices=(items,selected=-1)=>items.map((v,i)=>`<option value="${i}" ${i===selected?"selected":""}>${esc(v)}</option>`).join("");
+      const fieldName=(text,value="")=>`<label>${text}<input id="pathName" required maxlength="100" value="${esc(value)}" placeholder="例：朝の散歩"></label>`;
+      const traitField=i=>`<label>育てる能力<select id="pathTrait">${choices(traits,i)}</select></label>`;
+      const action=(key,label,k="",off=false,cls="")=>`<button type="button" data-path="${key}" data-k="${k}" class="${cls}" ${off?"disabled":""}>${label}</button>`;
+      function switchPath(i){
+        pathTab=i;renderQuest();document.querySelector("main").scrollTop=0;
+      }
+      function pathEdit(icon,title,html,label,submit){
+        modal.innerHTML=`<form id="pathForm" class="rq"><div class="pathHead">${sigil(icon)}<div><strong>${esc(title)}</strong></div><button type="button" class="dismiss" aria-label="閉じる">×</button></div>
+        ${html}<small role="alert" id="pathError" class="pathError"></small><button class="gold" id="pathSubmit">${label}</button></form>`;
+        modal.querySelector(".dismiss").onclick=()=>modal.close();
+        $("pathForm").onsubmit=e=>{
+          e.preventDefault();
+          if(busy||sleeping)return;
+          if($("pathName")&&!$("pathName").disabled&&!$("pathName").value.trim())return $("pathError").textContent="名前を入力してください";
+          submit();
+        };
+        if(!modal.open)modal.showModal();
+        modal.scrollTop=0;
+      }
+      function pathSave(change,msg,next=pathTab){
+        if(busy||sleeping)return;
+        const keys=["habits","library","goals","kit","bag","retired"];
+        const backup=JSON.parse(JSON.stringify(Object.fromEntries(keys.map(k=>[k,state[k]]))));
+        change();
+        if(!saveState()){
+          Object.assign(state,backup);modal.close();renderQuest();return;
+        }
+        modal.close();
+        if(next!==pathTab)switchPath(next);else renderQuest();
+        renderBattle();renderProfile();showToast(msg);
+      }
+      function shelve(h){
+        pathEdit(0,"書庫に戻す",`<p>「${esc(h.title)}」を装備と予定から外します。達成 ${count(h)} 回、能力、曜日設定、目標とのつながりは残ります。</p>`,"書庫に戻す",()=>{
+          pathSave(()=>{
+            state.habits.splice(state.habits.indexOf(h),1);
+            state.library.unshift(h);
+            for(const row of [...state.kit.week,state.kit.once?.slots])if(row?.includes(h.id))row[row.indexOf(h.id)]=null;
+          },"書庫に戻しました");
+        });
+      }
+      function promote(h){
+        if(training()>=capacity()&&count(h)<50)return showToast("育成枠がいっぱいです。別のスキルを書庫に戻せます");
+        pathSave(()=>{
+          state.library.splice(state.library.indexOf(h),1);
+          state.habits.unshift(h);
+        },"育成を開始しました。曜日と内容は「編集」から設定できます",0);
+      }
+      function libraryEdit(h){
+        pathEdit(0,"習慣の種を編集",fieldName("習慣名",h.title)+traitField(h.trait)+
+          (linked(h.id)?"<small>目標に登録中です。削除するにはツリーから外してください。</small>":action("forget","書庫から削除")),"保存する",()=>{
+          pathSave(()=>{h.title=$("pathName").value.trim();h.trait=Number($("pathTrait").value)},"保存しました");
+        });
+        const del=modal.querySelector("[data-path=forget]");
+        if(del)del.onclick=()=>{
+          if(confirm("書庫から削除しますか？ 達成記録は残ります。"))pathSave(()=>{
+            state.library.splice(state.library.indexOf(h),1);
+            if(count(h)>=50)state.mastered.push(h);else state.retired[h.trait]+=count(h);
+          },"削除しました");
+        };
+      }
+      function availableStep(h){
+        return h.steps?.some((v,i)=>v&&i>(h.applied??-1)&&count(h)>=ranks[i]);
+      }
+      function evolveHabit(h){
+        const n=count(h),current=h.applied??-1;
+        pathEdit(2,"スキル進化",`<strong>${esc(h.title)}</strong>　累計 ${n} 回
+          <small>ランクごとに小さな行動を設定します。空欄のままでも構いません。進化すると通常モードの内容だけを変更します。</small>
+          ${ranks.map((r,i)=>`<label class="stepLine ${r<=n?"available":""} ${current===i?"used":""}"><b>${letters[i]}　${r}回</b><input maxlength="160" value="${esc(h.steps?.[i]??(i===0?h.modes.normal||"":""))}" placeholder="${["例：靴を履く","外に出る","5分歩く","10分歩く","5分走る","15分走る","30分走る"][i]}"></label>`).join("")}
+          <label>今回の選択<select id="applyStep"><option value="-1">今のまま続ける</option>${ranks.map((r,i)=>i>=current&&r<=n?`<option value="${i}">${letters[i]}（${r}回）に進化</option>`:"").join("")}</select></label>`,"進化プランを保存",()=>{
+            const steps=[...modal.querySelectorAll(".stepLine input")].map(el=>el.value.trim()),i=+$("applyStep").value;
+            if(i>=0&&!steps[i])return $("pathError").textContent="選択したランクの行動を入力してください";
+            pathSave(()=>{h.steps=steps;if(i>=0){h.applied=i;h.modes.normal=steps[i]}},i<0?"今の内容で続けます":"進化しました！　"+steps[i]);
+          });
+        $("applyStep").onchange=()=>$("pathSubmit").textContent=+$("applyStep").value<0?"進化プランを保存":"進化する";
+      }
+      function editGoal(g){
+        pathEdit(3,g?"目標を編集":"メインクエストを作る",`<label>達成したいこと<input id="pathName" maxlength="100" required value="${esc(g?.title||"")}" placeholder="例：自分のアプリを完成させる"></label>
+          ${g?action("deleteGoal","この目標を削除"):'<label>第1章<input id="firstChapter" maxlength="100" required placeholder="例：試作品を作る"></label><small>次に、章ごとの小さな習慣を選びます。</small>'}`,g?"変更を保存":"成長ツリーを作る",()=>{
+            const title=$("pathName").value.trim();
+            if(!g&&!$("firstChapter").value.trim())return $("pathError").textContent="第1章の名前を入力してください";
+            pathSave(()=>{
+              if(g)g.title=title;
+              else{state.goals.unshift({title,chapters:[{name:$("firstChapter").value.trim(),links:[]}]});selectedGoal=0}
+            },g?"目標を変更しました":"第1章に習慣を追加しましょう",g?pathTab:2);
+          });
+        if(g)modal.querySelector("[data-path=deleteGoal]").onclick=()=>{
+          if(confirm("目標と章を削除しますか？ 習慣は残ります。"))pathSave(()=>{state.goals.splice(state.goals.indexOf(g),1);selectedGoal=0},"目標を削除しました",3);
+        };
+      }
+      function editChapter(g,c){
+        pathEdit(1,c?"章を編集":"新しい章",fieldName("章の名前",c?.name)+(c&&g.chapters.length>1?action("deleteChapter","この章を削除"):""),"保存する",()=>{
+          pathSave(()=>{const name=$("pathName").value.trim();if(c)c.name=name;else g.chapters.push({name,links:[]})},"章を保存しました");
+        });
+        const del=modal.querySelector("[data-path=deleteChapter]");
+        if(del)del.onclick=()=>{if(confirm("章を削除しますか？ 習慣は残ります。"))pathSave(()=>g.chapters.splice(g.chapters.indexOf(c),1),"章を削除しました")};
+      }
+      function editLink(g,c,l){
+        const used=g.chapters.flatMap(ch=>ch.links).filter(x=>x!==l).map(x=>x.id);
+        const skills=pathSkills().filter(h=>!used.includes(h.id)&&(!state.mastered.includes(h)||h.id===l?.id)),i=skills.findIndex(h=>h.id===l?.id);
+        pathEdit(1,"小さな習慣",`<label>習慣を選ぶ<select id="pathPick">${choices(skills.map(h=>h.title+"（"+count(h)+"回）"),i)}<option value="-1" ${!skills.length?"selected":""}>＋ 新しく書庫に登録</option></select></label>
+          <div id="freshSeed">${fieldName("新しい習慣")}${traitField(0)}</div>
+          <label>目標の累計回数<input id="pathTarget" type="number" min="1" max="9999" required value="${l?.target??7}"></label>
+          <small>これまでの達成も含めます。同じ目標内で使えるのは各習慣1回です。</small>
+          ${l?action("unlink","章から外す"):""}`,"章に保存",()=>{
+            const skill=skills[+$("pathPick").value],target=+$("pathTarget").value;
+            pathSave(()=>{
+              const h=skill||seed($("pathName").value.trim(),+$("pathTrait").value);
+              if(!skill)state.library.unshift(h);
+              if(l)Object.assign(l,{id:h.id,target});else c.links.push({id:h.id,target});
+            },skill?"習慣をつなぎました":"書庫に登録しました。育成を始めると装備できます");
+          });
+        const pick=$("pathPick");
+        pick.onchange=()=>{$("freshSeed").hidden=$("pathName").disabled=+pick.value>=0};
+        pick.onchange();
+        if(l)modal.querySelector("[data-path=unlink]").onclick=()=>pathSave(()=>c.links.splice(c.links.indexOf(l),1),"章から外しました");
+      }
+      function goalInfo(g){
+        const byId=new Map(pathSkills().map(h=>[h.id,h]));
+        const chapters=g.chapters.map(c=>{
+          const nodes=c.links.map(l=>{
+            const h=byId.get(l.id),n=g.done?l.target:h?count(h):0;
+            return {h,n,title:g.done?l.label:h?.title||"未設定",target:l.target};
+          });
+          return {nodes,ok:nodes.length>0&&nodes.every(x=>x.n>=x.target)};
+        });
+        const cleared=chapters.filter(c=>c.ok).length,ready=cleared===chapters.length;
+        const pct=ready?100:Math.floor(100*chapters.reduce((a,c)=>a+c.nodes.reduce((b,x)=>b+Math.min(1,x.n/x.target),0)/Math.max(1,c.nodes.length),0)/chapters.length);
+        return {chapters,ready,cleared,pct};
+      }
+      function claimGoal(g){
+        if(g.done||!goalInfo(g).ready)return;
+        const first=!state.goals.some(x=>x.done);
+        pathSave(()=>{
+          for(const c of g.chapters)for(const l of c.links)l.label=pathSkills().find(h=>h.id===l.id).title;
+          g.done=getDateKey();
+          if(first)state.bag.found.push(18);
+        },first?"メインクエスト達成！\n称号「夢を紡ぐ者」・ 星願の宝冠を獲得":"メインクエスト達成！\n"+g.title,3);
+      }
+      function renderPath(){
+        const goals=state.goals;
+        $("trainingPane").hidden=pathTab!==0;pane.hidden=pathTab===0;
+        $("skillTabs").innerHTML=["育成中","書庫","成長ツリー","メイン"].map((t,i)=>`<button data-nav="${i}" aria-pressed="${i===pathTab}">${sigil([2,0,1,3][i])}${t}</button>`).join("");
+        if(!pathTab)return;
+        const newGoal=action("create","＋ メインクエストを作る","",false,"gold");
+        if(pathTab===1){
+          pane.innerHTML=`<section class="panel">${head(0,"スキルの書庫　"+state.library.length+" 件","育成枠 "+training()+" / "+capacity()+" ・ 書庫は枠を使いません")}
+          <form id="seedForm"><label>習慣の種<input id="seedName" maxlength="100" required placeholder="いつか始めたいこと"></label>
+          <div class="pathLine"><div><select aria-label="育てる能力" id="seedTrait">${choices(traits,0)}</select></div>${'<button class="gold">＋ 書庫に追加</button>'}</div></form></section>
+          <section class="panel"><strong>出番を待つ習慣</strong><small>育成開始後に「編集」で曜日や内容を調整できます。</small>
+          ${state.library.map((h,i)=>`<div class="pathItem">${jewel(rank(count(h)))}<div><b>${esc(h.title)}</b><small>${traits[h.trait]} ・ ${count(h)}回</small>${action("seedEdit","編集",i)}</div>${action("train","育成開始",i)}</div>`).join("")||"<p>まずは名前だけでも登録できます。</p>"}</section>`;
+          $("seedForm").onsubmit=e=>{
+            e.preventDefault();
+            const name=$("seedName").value.trim();if(!name)return showToast("習慣の名前を入力してください");
+            pathSave(()=>state.library.unshift(seed(name,+$("seedTrait").value)),"書庫に追加しました");
+          };return;
+        }
+        if(!goals.length){
+          pane.innerHTML=`<section class="panel pathEmpty">${sigil(pathTab===2?1:3)}<strong>${pathTab===2?"成長ツリー":"メインクエスト"}</strong>
+          <p>大きな目標を章に分け、毎日の習慣をつなげましょう。</p>
+          <small>例　5km走れるようになる<br>第1章　外に出る → 朝の散歩を7回<br>第2章　自分のペースで走る → 軽いランニングを14回</small><p>初達成で称号「夢を紡ぐ者」と<br>限定装備「星願の宝冠」を獲得</p>${newGoal}</section>`;return;
+        }
+        if(pathTab===3){
+          pane.innerHTML=`<section class="panel">${head(3,"メインクエスト","達成 "+goals.filter(g=>g.done).length+" / "+goals.length+" 件")}${newGoal}</section>`+
+          goals.map((g,i)=>{
+            const {chapters,ready,cleared,pct}=goalInfo(g);
+            return `<section class="panel pathGoal ${g.done?"victory":""}"><small>${g.done?"✦ "+g.done+" 達成":ready?"✦ 達成を報告できます":"挑戦中　"+cleared+" / "+chapters.length+" 章"}</small><strong>${esc(g.title)}</strong>
+              <progress max="100" value="${pct}"></progress>
+              ${g.chapters.map((c,j)=>`<div style="color:${chapters[j].ok?"#a1d4a4":"#cfbaa1"}">${chapters[j].ok?"◆":"◇"} 第${j+1}章　${esc(c.name)}</div>`).join("")}
+              <div class="pathLine">${action("tree","成長ツリー　"+pct+"%",i)}${g.done?"":action("editGoal","編集",i,false,"compact")}</div>
+              ${ready&&!g.done?action("claim","達成を報告する",i,false,"gold"):""}</section>`;
+          }).join("")+`<section class="panel">${head(3,"星願の宝冠","初達成報酬 ・ 称号「夢を紡ぐ者」")}${gearOwned(18)?action("crown","装備図鑑で見る"):"<small>各章の習慣を達成し、最初の目標を報告すると獲得できます。</small>"}</section>`;return;
+        }
+        const g=goals[selectedGoal]||goals[0],info=goalInfo(g);
+        pane.innerHTML=`<section class="panel treeTop">${sigil(1)}<select id="goalSelect" aria-label="目標">${choices(goals.map(g=>g.title),goals.indexOf(g))}</select>
+          <small>成長ツリー　${info.pct}% ・ ${info.cleared} / ${g.chapters.length} 章</small>
+          <progress max="100" value="${info.pct}"></progress>
+          ${g.done?"達成済み":info.ready?action("claim","達成を報告する",goals.indexOf(g),false,"gold"):"<small>習慣をタップして目標回数を調整できます。</small>"}</section>`+
+          g.chapters.map((c,j)=>`<section class="panel"><div class="pathLine"><div><small>第${j+1}章　${info.chapters[j].ok?"◆ 達成":""}</small><strong>${esc(c.name)}</strong></div>${g.done?"":action("chapter","編集",j,false,"compact")}</div>
+          <div class="branch">${info.chapters[j].nodes.map(({h,n,title,target},k)=>{
+            const idle=state.library.includes(h);
+            return `<div class="pathItem ${n?"lit":""}">${jewel(rank(n))}<button data-path="link" data-k="${j}:${k}" ${g.done?"disabled":""}>${esc(title)}
+            <small>${n>=target?"◆ 達成":idle?"書庫":state.mastered.includes(h)?"習得済み":"育成中"}　${n} / ${target}回</small><progress value="${Math.min(n,target)}" max="${target}"></progress></button>
+            ${idle&&!g.done?action("activate","育成開始",state.library.indexOf(h),false,"compact"):""}</div>`;
+          }).join("")}</div>${g.done?"":action("link","＋ 習慣をつなぐ",j)}</section>`).join("")+(g.done?"":action("addChapter","＋ 章を追加"))+action("goals","メインクエストへ");
+        $("goalSelect").onchange=e=>{selectedGoal=+e.target.value;renderPath()};
+      }
+      $("skillTabs").onclick=e=>{const b=e.target.closest("[data-nav]");if(b)switchPath(+b.dataset.nav)};
+      pane.onclick=e=>{
+        const b=e.target.closest("[data-path]");if(!b||busy||sleeping)return;
+        const [i,k]=b.dataset.k.split(":").map(Number),g=state.goals[selectedGoal],c=g?.chapters[i];
+        switch(b.dataset.path){
+          case "seedEdit":return libraryEdit(state.library[i]);
+          case "activate":case "train":return promote(state.library[i]);
+          case "create":return editGoal();
+          case "tree":selectedGoal=i;return switchPath(2);
+          case "goals":return switchPath(3);
+          case "claim":return claimGoal(state.goals[i]);
+          case "editGoal":return editGoal(state.goals[i]);
+          case "crown":return openGear(18);
+          case "chapter":return editChapter(g,c);
+          case "addChapter":return editChapter(g);
+          case "link":return editLink(g,c,c.links[k]);
+        }
+      };
       function renderQuest() {
+        renderPath();
         renderExtra();
         document.querySelectorAll(".mode-btn").forEach(btn => {
           btn.classList.toggle("active", btn.dataset.mode === state.currentMode);
@@ -2393,6 +2668,8 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             <div class="habit-actions">
               <button type="button" class="mini-btn toggle-woop">鑑定 / 対策</button>
               <button type="button" class="mini-btn edit-habit">編集</button>
+              <button type="button" class="mini-btn pathEvo ${availableStep(h)?"evoReady":""}">${availableStep(h)?"✦ 進化可":"進化"}</button>
+              <button type="button" class="mini-btn pathStore">書庫へ</button>
             </div>
             <div class="woop-panel">
               <div><strong>障害(O)：</strong>${escapeHtml((h.woop && h.woop.obstacle) || "未設定")}</div>
@@ -2404,6 +2681,8 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             card.querySelector(".woop-panel").classList.toggle("open");
           });
 
+          card.querySelector(".pathEvo").onclick=()=>evolveHabit(h);
+          card.querySelector(".pathStore").onclick=()=>shelve(h);
           card.querySelector(".edit-habit").addEventListener("click", () => openModal(h));
 
           card.classList.toggle("movable",state.habits.length>1);
@@ -2718,7 +2997,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         document.getElementById("habitForm").addEventListener("submit", (e) => {
           e.preventDefault();
           const id = document.getElementById("habitId").value;
-          if(!id && training()>=capacity()) return alert("所持枠がいっぱいです。レベルアップやスキルの完全習得で増やせます。");
+          if(!id && training()>=capacity()) return alert("所持枠がいっぱいです。スキルを「書庫へ」で一時保管するか、書庫に新しい習慣を登録できます。");
           if(!$("habitTitle").value.trim()) return alert("名前を入力してください");
           const days = $("cycle").value==="custom"?dayChecks.map((x,i)=>x.checked?i:"").join(""):$("cycle").value;
           if(!days && $("cycle").value) return alert("曜日を選んでください");
@@ -2757,6 +3036,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         document.getElementById("deleteHabitBtn").addEventListener("click", () => {
           const id = document.getElementById("habitId").value;
           if (!id) return;
+          if(linked(id))return alert("成長ツリーにつながっています。先に章から外すか、書庫に戻してください。");
           if (!deleteConfirmArmed) {
             deleteConfirmArmed = true;
             document.getElementById("deleteHabitBtn").textContent = "もう一度押すと削除";
@@ -2876,7 +3156,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       ];
       function traitPeaks(){
         const best=traits.map(()=>0);
-        for(const h of state.habits.concat(state.mastered))
+        for(const h of pathSkills())
           best[h.trait]=Math.max(best[h.trait],count(h));
         return best;
       }
@@ -2906,7 +3186,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       }
       let focusTrait=null;
       function starChart(box){
-        const all=[...state.mastered,...state.habits].map(h=>({h,n:count(h)}));
+        const all=pathSkills().map(h=>({h,n:count(h)})).filter(({h,n})=>n||!state.library.includes(h));
         const groups=traits.map((_,i)=>all.filter(x=>Number(x.h.trait)===i).sort((a,b)=>b.n-a.n));
         const chosen=focusTrait??Math.max(0,groups.findIndex(g=>g.length));
         const pos=traits.map((_,i)=>[50+37*Math.sin(i*2*Math.PI/7),50-37*Math.cos(i*2*Math.PI/7)]);
@@ -2943,7 +3223,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         fx.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true" stroke-width="${1.1+r*.32}">${paths.map((d,k)=>`<path pathLength="1" d="${d}" style="animation-delay:${k*65}ms"/>`).join("")}</svg><small>${arts[i]}</small>`;
       }
       const rank=n=>ranks.filter(r=>r<=n).length-1;
-      const masters=(s=state)=>s.mastered.concat(s.habits.filter(h=>count(h,s)>=50));
+      const masters=(s=state)=>s.mastered.concat(s.habits.concat(s.library||[]).filter(h=>count(h,s)>=50));
       
       const training=()=>state.habits.filter(h=>count(h)<50).length;
       
@@ -2956,12 +3236,12 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       function stats(){
         const n=level().lv-1;
         const v=[2*n,2*n,2*n,n,n,n,Math.floor(n/2)].map((a,i)=>a+state.points[i]);
-        for(const h of state.habits.concat(state.mastered)) v[h.trait]+=Math.floor(Math.min(50,count(h))/2);
+        for(const h of pathSkills()) v[h.trait]+=Math.floor(Math.min(50,count(h))/2);
         return v;
       }
       function titles(s=state){
         const flags=[true,totalDone(s)>0,streak(s).best>=7,masters(s).length>0,totalDone(s)>=100,masters(s).length>=5,activeDays(s).length>=365];
-        return ["駆け出しの冒険者","最初の一歩","継続する者","習慣を刻む者","百の試練を越えし者","アビリティマスター","時を超えし者"].filter((_,i)=>flags[i]);
+        return ["駆け出しの冒険者","最初の一歩","継続する者","習慣を刻む者","百の試練を越えし者","アビリティマスター","時を超えし者"].filter((_,i)=>flags[i]).concat(s.goals?.some(g=>g.done)?["夢を紡ぐ者"]:[]);
       }
       const lands=[
         ["雲上の回廊","灰翼の守護者","wing","#f3d392","黎明"],
@@ -3363,7 +3643,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       const townNames=["野営地","小さな集落","開拓の村","交易の街","城下町","星冠の都"];
       const stageOf=(n,steps)=>steps.filter(x=>n>=x).length;
       function districtCount(i){
-        return state.habits.concat(state.mastered).reduce((n,h)=>n+(Number(h.trait)===i?count(h):0),state.retired[i]);
+        return pathSkills().reduce((n,h)=>n+(Number(h.trait)===i?count(h):0),state.retired[i]);
       }
       function valley(levels,tier){
         const plots=places.map(([,x,y],i)=>{
@@ -3449,7 +3729,8 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         ["静心の氷盾",1,4,2,9,"焦ったときは深呼吸。心が静まるほど、盾の氷は澄み渡る。"],
         ["日々を紡ぐ環",2,5,5,22,"今日の小さな行いが明日へつながり、未来を紡ぐ輪になる。"],
         ["独行の狼鎧",1,3,3,6,"誰も見ていない日に重ねた努力を、胸の銀狼は覚えている。"],
-        ["千日の聖剣",0,5,4,19,"千日の輝きは、名もなき一日の素振りから生まれる。"]
+        ["千日の聖剣",0,5,4,19,"千日の輝きは、名もなき一日の素振りから生まれる。"],
+        ["星願の宝冠",2,4,4,10,"小さな習慣のひとつひとつが星となり、初めて叶えた願いを飾る。"]
       ]){
         gear.push([name,gems[tier],gear[type][2],power,meaning]);
         slotOf.push(slot);grade.push(tier);types.push(type);
@@ -3477,6 +3758,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         }
       }
       function originText(i){
+        if(i===18)return "メインクエストの初達成";
         if(i===0)return "初めての習慣達成";
         if(i<6)return lands[i-1][1]+"の初討伐";
         if(i>=16)return i===16?"銀の宝箱から入手":"金の宝箱から入手";
@@ -3488,6 +3770,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       const gearSheets=["weapons","armor","charms"];
       const gearCells=slotOf.map((k,i)=>slotOf.slice(0,i).filter(v=>v===k).length);
       function gearIcon(i){
+        if(i===18)return '<i class="gearArt sigil s3" aria-hidden="true" style="background-size:200% 200%;--edge:#ffc96073;--bright:#ffc960ad"></i>';
         const n=gearCells[i],color=gems[grade[i]];
         return `<i aria-hidden="true" class="gearArt" style="background-image:url(assets/gear/${gearSheets[slotOf[i]]}.webp);background-position:${n%3*50}% ${n>=3?100:0}%;--edge:${color}73;--bright:${color}ad"></i>`;
       }
@@ -3598,7 +3881,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         return !!b&&["gold","ore","star","potion","chest"].every(k=>Number.isSafeInteger(b[k])&&b[k]>=0)&&
           Array.isArray(b.forge)&&b.forge.every(x=>Number.isInteger(x)&&x>=0&&x<=3)&&
           ((b.forge.length===6&&b.found===undefined&&b.misses===undefined)||
-          (b.forge.length===gear.length&&Array.isArray(b.found)&&new Set(b.found).size===b.found.length&&
+          ([18,gear.length].includes(b.forge.length)&&Array.isArray(b.found)&&new Set(b.found).size===b.found.length&&
           b.found.every(i=>Number.isInteger(i)&&i>=6&&i<gear.length)&&Array.isArray(b.misses)&&
           b.misses.length===10&&b.misses.every((n,i)=>Number.isInteger(n)&&n>=0&&n<(i<5?15:5))));
       }
@@ -3672,7 +3955,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         state.name??="アバター";
         state.started??=[today,...Object.keys(state.dailyLogs)].sort()[0];
         state.points??=traits.map(()=>0);
-        state.mastered??=[];
+        state.mastered??=[];state.library??=[];state.goals??=[];
         state.kit??={week:Array(7).fill(null),once:null,floor:Math.max(5,training(),3+[1,3,5].filter(n=>masters().length>=n).length)};
         if(state.kit.once?.date!==getDateKey())state.kit.once=null;
 
@@ -3798,6 +4081,8 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(thresholds.some(t=>before<t&&after>=t))lines.push("オーラ進化　"+forms[form()]);
         if(all)lines.push("本日全達成！");
         if(ultimate)lines.push("共鳴！ "+finish()+"　"+blast+" ダメージ");
+        if(up&&availableStep(h))lines.push("スキル画面から次の行動に進化できます");
+        if(state.goals.some(g=>!g.done&&g.chapters.some(c=>c.links.some(l=>l.id===h.id&&n===l.target))&&goalInfo(g).ready))lines.push("メインクエスト達成！ スキル → メインで報告");
         if(up)lines.push(n===50?"虹の結晶　★ 完全習得！":gemNames[rank(n)]+" に進化　Rank "+letters[rank(n)]);
         if(milestones.includes(n))activeBonds().forEach((lv,i)=>{
           if(lv>previous[i])lines.push((lv===1?"加護発動":"加護強化")+"　"+bonds[i][1]+" "+lv+"/5　"+effect(i,lv));
@@ -3835,7 +4120,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         const weekly=diaryMode===1,month=monthDay(key,0,1);
         const start=weekly?shiftDay(key,-day.getDay()):month;
         const end=weekly?shiftDay(start,6):monthDay(month,1,0);
-        const skills=state.habits.concat(state.mastered);
+        const skills=pathSkills();
         const names=new Map(skills.map(h=>[h.id,h.title]));
         const log=k=>state.dailyLogs[k]||{};
         const done=k=>(log(k).completedHabitIds||[]).filter(id=>diaryFilter===null||id===diaryFilter);
@@ -3949,7 +4234,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           const a=dates.slice(0,28).filter(fn).length,b=dates.slice(28).filter(fn).length;
           return [label,a,b,unit];
         };
-        const skills=state.habits.concat(state.mastered).map(h=>compare(escapeHtml(h.title),k=>dayIds(k).includes(h.id),"回")).filter(row=>row[1]+row[2]).sort((a,b)=>b[2]-a[2]);
+        const skills=pathSkills().map(h=>compare(escapeHtml(h.title),k=>dayIds(k).includes(h.id),"回")).filter(row=>row[1]+row[2]).sort((a,b)=>b[2]-a[2]);
         const sum=keys=>keys.reduce((n,k)=>n+dayIds(k).length,0);
         const a=sum(dates.slice(0,28)),b=sum(dates.slice(28));
         const rows=[["達成回数",a,b,"回"],compare("活動日数",k=>dayIds(k).length,"日"),...skills];
@@ -4197,12 +4482,30 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         }else check(s.jobs===undefined&&s.job===undefined&&s.seals===undefined);
         check(obj(s.dailyLogs)&&Array.isArray(s.habits)&&Array.isArray(s.mastered));
         const ids=new Set();
-        for(const h of s.habits.concat(s.mastered)){
+        check(s.library===undefined||Array.isArray(s.library));
+        for(const h of s.habits.concat(s.mastered,s.library||[])){
+          if(h?.steps!==undefined)check(Array.isArray(h.steps)&&h.steps.length===7&&h.steps.every(v=>typeof v==="string"));
+          if(h?.applied!==undefined)check(num(h.applied)&&h.applied<7&&h.steps);
           check(obj(h)&&typeof h.id==="string"&&h.id&&!ids.has(h.id)&&typeof h.title==="string"&&obj(h.modes));
           check(num(h.trait)&&h.trait<7&&times.includes(h.time)&&typeof h.days==="string"&&/^[0-6]{0,7}$/.test(h.days));
           check(typeof h.trigger==="string"&&obj(h.woop)&&[...Object.values(h.modes),...Object.values(h.woop)].every(x=>typeof x==="string"));
           ids.add(h.id);
         }
+        if(s.goals!==undefined){
+          check(Array.isArray(s.goals));
+          for(const g of s.goals){
+            check(obj(g)&&typeof g.title==="string"&&Array.isArray(g.chapters)&&g.chapters.length&&(g.done===undefined||date(g.done)));
+            const used=new Set();
+            for(const c of g.chapters){
+              check(obj(c)&&typeof c.name==="string"&&Array.isArray(c.links)&&(!g.done||c.links.length));
+              for(const l of c.links){
+                check(obj(l)&&typeof l.id==="string"&&!used.has(l.id)&&num(l.target)&&l.target>=1&&l.target<=9999&&(g.done?typeof l.label==="string":ids.has(l.id)));
+                used.add(l.id);
+              }
+            }
+          }
+        }
+        check(!!s.goals?.some(g=>g.done)===!!s.bag?.found?.includes(18));
         if(s.kit!==undefined){
           const k=s.kit,active=new Set(s.habits.map(h=>h.id));
           const ok=row=>Array.isArray(row)&&row.length===4&&row.every(x=>x===null||active.has(x))&&new Set(row.filter(Boolean)).size===row.filter(Boolean).length;
@@ -4223,9 +4526,9 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(s.retired!==undefined)check(Array.isArray(s.retired)&&s.retired.length===7&&s.retired.every(num));
         if(s.gearXP!==undefined||s.relic!==undefined||s.loadout!==undefined){
           const modern=s.loadout!==undefined;
-          check(Array.isArray(s.seals)&&Array.isArray(s.gearXP)&&s.gearXP.length===(modern?gear.length:6)&&s.gearXP.every(n=>num(n)&&n<=21));
+          check(Array.isArray(s.seals)&&Array.isArray(s.gearXP)&&(modern?[18,gear.length]:[6]).includes(s.gearXP.length)&&s.gearXP.every(n=>num(n)&&n<=21));
           if(modern){
-            check(s.bag?.forge.length===gear.length&&Array.isArray(s.loadout)&&s.loadout.length===3&&
+            check(s.bag?.forge.length===s.gearXP.length&&Array.isArray(s.loadout)&&s.loadout.length===3&&
               s.loadout.every((i,k)=>i===null||(num(i)&&slotOf[i]===k&&gearOwned(i,s))));
           }else check(s.relic===null||(num(s.relic)&&s.relic<6&&gearOwned(s.relic,s)));
         }
