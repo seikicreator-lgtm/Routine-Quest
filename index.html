@@ -1494,6 +1494,49 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 .lightFx .ember,.lightFx .bladeStrike{display:none!important}
 #pathModal .rq p{white-space:pre-wrap}
 
+#pathModal .seedEnd{display:flex;align-items:center;justify-content:center;gap:8px;background:#21332a;border:1px solid #628874;color:#c4e7bd;padding:10px;margin:8px 0}
+#seedPick .pathLine button{max-width:82px}
+#seedRows .linkLine{border-left:2px solid #977448;padding-left:8px}
+#pathModal .seedTrack button{display:flex;gap:12px;align-items:center;text-align:left;padding:7px 12px;margin:8px 0}
+.seedTrack b{display:grid;place-items:center;color:#efd59d;width:29px;height:29px;flex:none;border-radius:50%;border:1px solid #966938}
+#pathModal .seedTrack button:disabled{background:#263e33;opacity:1;color:#b6dbbf}
+#pathModal .seedTrack button:disabled b{color:#a3e6bf;border-color:#6e9b83}
+.seedTrail{font-size:12px;color:#314a38;overflow-wrap:anywhere;margin-top:6px}
+#profile .heroSheet .evolved{margin:0;background:radial-gradient(ellipse,#88634336,transparent 67%)}
+#profile .portrait{height:122px;max-width:100%}
+.heroSheet .vitals{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;color:#e9cca2}
+#profile .vitals progress{height:7px;display:block;margin:7px 0}
+.heroSheet .vitals div+div progress::-webkit-progress-value{background:#c39954}
+#profile .heroSheet,#profile .statsCard{padding:12px 14px}
+#profile .heroSheet .row small{font-size:12px}
+#profile summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;color:#efce90;min-height:42px}
+#profile summary::-webkit-details-marker{display:none}
+#profile summary:after{content:"▾";margin-left:auto;color:#f0c37e}
+#profile details[open]>summary:after{content:"▴"}
+#profile #evolution{padding:8px 12px}
+#profile #evolution .classBadge.current{margin:0;flex:none;width:48px;height:48px}
+#profile #evolution summary small{font-size:12px;margin-top:4px}
+.radar{display:block;width:100%;max-width:350px;margin:auto}
+#profile .attr button{font-size:18px;padding:0;min-height:36px}
+#profile .crystalRow{display:flex;align-items:center;gap:10px;border-top:1px solid #61482d;padding:8px 0;overflow-wrap:anywhere}
+#profile .crystalRow small{font-size:12px}
+#profile .crystalRow .jewel{width:34px;height:34px}
+#profile .crystalHead{display:flex;gap:7px;align-items:center;margin-bottom:8px}
+#profile .crystalHead .jewel{width:23px;height:23px}
+#profile .gearPanel .row button{font-size:13px}
+#slots .jewel{height:20px;width:20px}
+#shelfList .row{gap:3px}
+#pathPane #shelfList .row button{padding:4px 1px;font-size:12px}
+#shelfList .sigil{width:30px}
+#pathPane [data-path=plantEdit]{max-width:100px}
+#profile .heroSheet .portrait{height:138px}
+#profile .heroSheet .evolved{margin:-6px 0 2px}
+#profile .heroSheet .row,#profile .heroSheet small{position:relative;z-index:1}
+#profile .statsCard{background:var(--grain),radial-gradient(ellipse at 50% 44%,#363029,#1e150e 69%)}
+#profile .statsCard details{border-top:1px solid #62472c}
+#profile .statsCard summary{font-size:14px}
+#profile .statsCard .row b{font-size:14px;color:#c9ae88}
+
 </style></head>
 <body>
   <dialog id="pathModal" aria-label="習慣と目標の設定"></dialog>
@@ -2211,18 +2254,21 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         }
         draw();
       }
+      const mainChoices=()=>state.habits.concat(state.mastered);
       function chainPage(){
         const done=getTodayLog().completedHabitIds,bestTier=tierFor(state.chainPeak);
         pane.innerHTML=`<section class="panel"><div class="pathHead">${chainMark}<div><strong>スキルチェーン</strong><small>最多完走 ${state.chainPeak} 回 ・ ATK +${[0,1,2,3,5,5][bestTier]}</small></div></div>
-        <small>いつもの行動の後に、新しい習慣をひとつ。順番どおりで2〜4連撃（合計 +40 / 80 / 120%）。完走で連携奥義。順番を変える日は「予定」で個別に達成できます。共鳴も通常どおり進みます。</small>
-        ${action("newChain","＋ 連携を作る","",false,"gold")}</section>`+
+        <small>メイン同士で2〜4連撃。完走で連携奥義。</small>
+        ${action("newChain","＋ 連携を作る","",false,"gold")}</section>
+        <section class="panel">${head(0,"ハビットチェーン","小さな行動 → メイン　最大 +30%")}
+        ${mainChoices().length?`<div class="pathLine"><div><select id="seedTarget" aria-label="メインスキル">${choices(mainChoices().map(x=>x.title+"　"+(x.sprouts?.length||0)+"/3"))}</select></div>${action("plantEdit","種をつなぐ")}</div>`:"<small>先にスキルを育成しましょう。</small>"}</section>`+
         state.chains.map((c,i)=>{
           const t=tierFor(c.times),today=currentChains().includes(c),next=c.ids.find(id=>!done.includes(id));
           return `<section class="panel constellation"><div class="pathLine"><div><strong>${esc(c.title)}</strong><small>${today?"本日装備中":"控え"} ・ ${[...c.days].map(d=>week[d]).join("")||"手動のみ"}</small></div>${action("chainEdit","編集",i,false,"compact")}</div>
           <small>${metals[t]}の鎖　${c.times} 回 ${t<5?" / "+chainRanks[t+1]:"・ 連携奥義強化"}</small><progress value="${c.times}" max="${chainRanks[t+1]||50}"></progress>
           ${c.ids.map((id,j)=>{
             const h=member(id),key=j&&pairs(member(c.ids[j-1]),h);
-            return (j?`<div class="goldLink">✦　${pairBook[key].name} ・ ${state.links[key]||0} 回</div>`:"")+`<div class="node36 ${today&&next===id?"next36":""}">${jewel(rank(count(h)))}<div>${esc(h.title)}<small>${traits[h.trait]} ・ ${count(h)>=50?"永久習得":count(h)+"/50"}</small></div>${done.includes(id)?"✓":today&&next===id?"次へ":""}</div>`;
+            return (j?`<div class="goldLink">✦　${pairBook[key].name} ・ ${state.links[key]||0} 回</div>`:"")+`<div class="node36 ${today&&next===id?"next36":""}">${jewel(rank(count(h)))}<div>${esc(h.title)}${h.sprouts?.length?`<small>種　${planted(h).map(x=>esc(x.title)).join(" → ")}</small>`:""}<small>${traits[h.trait]} ・ ${count(h)>=50?"永久習得":count(h)+"/50"}</small></div>${done.includes(id)?"✓":today&&next===id?"次へ":""}</div>`;
           }).join("")}${action("kit","装備を確認する",i)}</section>`;
         }).join("")+
         `<section class="panel"><strong>連携アビリティ　${Object.values(state.links).filter(n=>n>=3).length} / 28</strong>
@@ -2351,15 +2397,21 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
               btn.innerHTML=jewel(rank(count(h)))+"<span><small>⚭ "+progress+" "+esc(chain.title)+"</small>"+(remaining.length?esc(h.title):"達成済み")+"</span>";
               btn.dataset.tip=chain.title+" "+progress+" "+btn.dataset.tip;
             }
+            if(h.sprouts?.length&&!btn.disabled){
+              const badge="種 "+planted(h).filter(x=>getTodayLog().practice?.some(r=>r.id===x.id)).length+"/"+h.sprouts.length;
+              if(chain)btn.querySelector("small").prepend(badge+" ");
+              else{btn.classList.add("linkCmd");btn.querySelector("span").insertAdjacentHTML("afterbegin","<small>"+badge+"</small>")}
+              btn.dataset.tip+=" ・ "+badge;
+            }
             btn.dataset.trait=h.trait;
-            btn.onclick=()=>{rollover();if(btn.isConnected)complete(h)};
+            btn.onclick=()=>{rollover();if(btn.isConnected)seedRun(h)};
           }
           box.append(btn);
         });
         markSkills();updateGauge(gaugeFull);fitBattle();
       }
       // Resolve the whole command before saving. Playback only reads snapshots.
-      function resolveVolley(h,combo,budget,extra,blast){
+      function resolveVolley(h,combo,budget,extra,blast,boosts=[],seedPower=0){
         const skills=combo.size===1?[h]:combo.chain.ids.slice(0,combo.size).map(id=>member(id));
         const steps=[],weight=skills.length*(skills.length+1)/2;
         let spent=0,kills=0;
@@ -2368,6 +2420,10 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           kills+=kind==="roar"?sweepPack(amount).kills:damage(amount,true);
           steps.push({kind,amount,skill,scene});
         }
+        boosts.forEach((record,i)=>{
+          const n=Math.round(seedPower*(i+1)/boosts.length)-Math.round(seedPower*i/boosts.length);
+          strike("seed",n,{trait:record.trait,id:record.id});
+        });
         skills.forEach((skill,i)=>{
           const cumulative=Math.round(budget*(i+1)*(i+2)/(2*weight));
           strike("skill",cumulative-spent,skill);
@@ -2402,7 +2458,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           const {kind,amount,skill,scene}=steps[i];
           const last=i===steps.length-1,roar=kind==="roar",link=kind==="link";
           const tone=roar?"#ffda80":link?"#ffb74e":tones[skill.trait];
-          const name=roar?finish():link?"連携奥義":arts[skill.trait];
+          const name=roar?finish():link?"連携奥義":(kind==="seed"?"種の追撃 ・ ":"")+arts[skill.trait];
           sum+=amount;
           const target=isBoss(scene.wave)?$("enemySprite"):$("unit"+scene.focus);
           const aim=aimPosition(target);
@@ -2760,9 +2816,11 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         });
       }
       function promote(h){
+        const parent=seedOwner(h);
+        if(parent&&!confirm("「"+parent.title+"」の種から外して独立したスキルにしますか？"))return;
         if(training()>=capacity()&&count(h)<50)return showToast("育成枠がいっぱいです。別のスキルを書庫に戻せます");
         pathSave(()=>{
-          state.library.splice(state.library.indexOf(h),1);
+          uproot(h);state.library.splice(state.library.indexOf(h),1);
           state.habits.unshift(h);
         },"育成を開始しました。曜日と内容は「編集」から設定できます",0);
       }
@@ -2774,7 +2832,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         const del=modal.querySelector("[data-path=forget]");
         if(del)del.onclick=()=>{
           if(confirm("書庫から削除しますか？ 達成記録は残ります。"))pathSave(()=>{
-            state.library.splice(state.library.indexOf(h),1);
+            uproot(h);state.library.splice(state.library.indexOf(h),1);
             if(count(h)>=50)state.mastered.push(h);else state.retired[h.trait]+=count(h);
           },"削除しました");
         };
@@ -2866,7 +2924,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         const newGoal=action("create","＋ メインクエストを作る","",false,"gold");
         if(pathTab===1){
           pane.innerHTML=`<section class="panel">${head(0,"スキルの書庫　"+pathSkills().length+" 件","育成枠 "+training()+" / "+capacity()+" ・ 書庫は枠を使いません")}
-          <form id="seedForm"><label>習慣の種<input id="seedName" maxlength="100" required placeholder="いつか始めたいこと"></label>
+          <form id="seedForm"><label>習慣の種<input id="seedName" maxlength="100" required placeholder="例　本を開く"></label>
           <div class="pathLine"><div><select aria-label="育てる能力" id="seedTrait">${choices(traits,0)}</select></div>${'<button class="gold">＋ 書庫に追加</button>'}</div></form></section>
           <section id="shelfList" class="panel"></section>`;
           shelfList();
@@ -2905,6 +2963,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         switch(b.dataset.path){
           case "restore":return pathSave(()=>state.habits.unshift(state.mastered.splice(i,1)[0]),"習得済みの習慣を戻しました",0);
           case "inspect":return inspectSkill(state.habits[i]);
+          case "plantEdit":return seedEditor(mainChoices()[+$("seedTarget").value]);
           case "newChain":return chainEditor();
           case "chainEdit":return chainEditor(state.chains[i]);
           case "kit":return editKit();
@@ -2955,6 +3014,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
               <div class="habit-info">
                 <div class="habit-title">${esc(h.title)}</div>
                 <div class="habit-action">${growth(h)}</div>
+                ${h.sprouts?.length?`<div class="seedTrail">⚭　${planted(h).map(x=>esc(x.title)).join(" → ")}</div>`:""}
                 <div class="habit-action">${availableStep(h)?"✦ 進化可　":""}${esc(actionText||h.trigger||"")}</div>
               </div>
             </div>
@@ -3227,12 +3287,13 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 
       let shelfFilter=0;
       function shelfList(){
-        const pool=pathSkills(),list=pool.filter(h=>[true,state.library.includes(h)&&count(h)<50,state.habits.includes(h)&&count(h)<50,count(h)>=50][shelfFilter]);
-        $("shelfList").innerHTML=`<div class="row">${["すべて","未習得","育成中","習得済"].map((n,i)=>`<button data-filter="${i}" class="${shelfFilter===i?"chosen":""}">${n}</button>`).join("")}</div>`+
+        const pool=pathSkills(),list=pool.filter(h=>[true,state.library.includes(h)&&count(h)<50,state.habits.includes(h)&&count(h)<50,count(h)>=50,!!seedOwner(h)][shelfFilter]);
+        $("shelfList").innerHTML=`<div class="row">${["全て","未習得","育成中","習得済","接続中"].map((n,i)=>`<button data-filter="${i}" class="${shelfFilter===i?"chosen":""}">${n}</button>`).join("")}</div>`+
         (list.map((h,i)=>{
           const stored=state.library.includes(h),active=state.habits.includes(h),n=count(h);
-          return `<div class="pathItem">${jewel(rank(n))}<div><b>${esc(h.title)}</b><small>${traits[h.trait]} ・ ${n}回　${n>=50?"永久習得":stored?"書庫":"育成中"}</small></div>
-          ${stored?action("seedEdit","編集",state.library.indexOf(h))+action("train","育成開始",state.library.indexOf(h)):active?action("inspect","詳細",state.habits.indexOf(h)):action("restore","育成に戻す",state.mastered.indexOf(h))}</div>`;
+          const owner=stored&&seedOwner(h),uses=seedUses(h.id);
+          return `<div class="pathItem">${owner?sigil(0):jewel(rank(n))}<div><b>${esc(h.title)}</b><small>${owner?"種 ・ "+esc(owner.title):traits[h.trait]+" ・ "+n+"回　"+(n>=50?"永久習得":stored?"書庫":"育成中")}${uses?"<br>種の記録 "+uses+" 回"+(uses>=21?" ✦":""):""}</small></div>
+          ${stored?action("seedEdit","編集",state.library.indexOf(h))+action("train",uses>=21?"✦ 昇格":"育成開始",state.library.indexOf(h)):active?action("inspect","詳細",state.habits.indexOf(h)):action("restore","育成に戻す",state.mastered.indexOf(h))}</div>`;
         }).join("")||"<p>該当する習慣はありません。</p>");
         $("shelfList").onclick=e=>{if(e.target.dataset.filter!=null){shelfFilter=+e.target.dataset.filter;shelfList()}};
       }
@@ -3247,18 +3308,109 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           },"習慣をつなぎました",3);
         });
       }
+      // Seeds are ordinary library entries. Practice stays separate from main clears.
+      const seedOwner=h=>pathSkills().find(x=>x.sprouts?.includes(h.id));
+      const seedUses=id=>Object.values(state.dailyLogs).filter(l=>l.practice?.some(x=>x.id===id)).length;
+      const planted=h=>(h.sprouts||[]).map(id=>state.library.find(x=>x.id===id)).filter(Boolean);
+      const practices=(h,log=getTodayLog())=>(log.practice||[]).filter(x=>x.owner===h.id);
+      function uproot(h){
+        const owner=seedOwner(h);
+        if(owner)owner.sprouts=owner.sprouts.filter(id=>id!==h.id);
+      }
+      function seedEditor(h){
+        const draft=planted(h).slice();
+        pathEdit(0,"ハビットチェーン",`<strong>${esc(h.title)}</strong>
+          <div id="seedRows"></div><div id="seedPick"></div>
+          <small>最大3個 ・ 外した種は書庫に残ります。</small>`,"つながりを保存",()=>{
+          const name=$("newSprout")?.value.trim();
+          if(name&&draft.length<3)draft.push(seed(name,h.trait));
+          pathSave(()=>{
+            for(const x of draft)if(!state.library.includes(x))state.library.unshift(x);
+            h.sprouts=draft.map(x=>x.id);
+          },"ハビットチェーンを保存しました");
+        });
+        function draw(){
+          $("seedRows").innerHTML=draft.map((x,i)=>`<div class="linkLine"><span>${i+1}　${esc(x.title)}<small>${seedUses(x.id)} 回</small></span>${action("up","↑",i,!i)}${action("down","↓",i,i===draft.length-1)}${action("minus","×",i)}</div>`).join("")+
+            `<div class="seedEnd">◆　${esc(h.title)}</div>`;
+          const pool=state.library.filter(x=>!draft.includes(x)&&!x.sprouts?.length&&!seedOwner(x)&&count(x)<50&&x!==h);
+          $("seedPick").innerHTML=draft.length===3?"":`<label>小さな行動を追加</label><div class="pathLine"><div><input aria-label="新しい種" maxlength="100" id="newSprout" placeholder="例　本を開く"></div>${action("plant","＋ 新規")}</div>`+
+            (pool.length?`<div class="pathLine"><div><select id="storedSeed" aria-label="書庫の種">${choices(pool.map(x=>x.title))}</select></div>${action("pick","＋ 書庫")}</div>`:"");
+          $("pathForm").onclick=e=>{
+            const b=e.target.closest("[data-path]");if(!b||b.disabled)return;
+            const op=b.dataset.path,i=+b.dataset.k;
+            const text=$("newSprout")?.value||"";
+            $("pathError").textContent="";
+            if(op==="plant"){
+              if(!text.trim())return $("pathError").textContent="小さな行動を入力してください";
+              draft.push(seed(text.trim(),h.trait));
+            }else if(op==="pick"){
+              if(text.trim())return $("pathError").textContent="入力中の種は先に「＋ 新規」で追加してください";
+              draft.push(pool[+$("storedSeed").value]);
+            }else if(op==="minus")draft.splice(i,1);
+            else draft.splice(i+(op==="up"?-1:1),0,draft.splice(i,1)[0]);
+            draw();
+            if(op!=="plant"&&$("newSprout"))$("newSprout").value=text;
+          };
+        }
+        draw();
+      }
+      function seedRun(h){
+        const day=getDateKey(),items=planted(h);
+        if(!items.length)return complete(h);
+        clearTimeout(rewardTimer);$("toast").classList.remove("show");
+        const log=getTodayLog();
+        function ready(){
+          rollover();
+          if(sleeping||busy||day!==getDateKey()||!due().includes(h)||log.completedHabitIds.includes(h.id)){
+            modal.close();return false;
+          }
+          return true;
+        }
+        const used=x=>log.practice?.some(r=>r.id===x.id);
+        function draw(){
+          const done=practices(h,log).length,allow=done<3&&items.some(x=>!used(x));
+          modal.innerHTML=`<div class="rq"><div class="pathHead">${sigil(0)}<div><strong>ハビットチェーン</strong><small>種1つで 1 EXP ・ 威力 +10%</small></div><button class="dismiss" aria-label="閉じる">×</button></div>
+          <div class="seedTrack">${items.map((x,i)=>`<button data-practice="${i}" ${used(x)||done>=3?"disabled":""}><b>${used(x)?"✓":i+1}</b><span>${esc(x.title)}<small>${seedUses(x.id)} 回${seedUses(x.id)>=21?" ・ 書庫で昇格可":""}</small></span></button>`).join("")}</div>
+          <div class="seedEnd">${jewel(rank(count(h)))} ${esc(h.title)}　+${done*10}%</div>
+          ${allow?action("all","種とメインを一括達成","",false,"gold"):""}
+          ${action("main",allow?(done?"記録済みの種でメイン達成":"メインだけ達成"):"メインを達成","",false,allow?"":"gold")}
+          <small>種だけでも記録できます。共鳴はメイン達成時のみ。</small></div>`;
+          modal.querySelector(".dismiss").onclick=()=>modal.close();
+          for(const b of modal.querySelectorAll("[data-practice]"))b.onclick=()=>{
+            if(!ready()||!b.isConnected)return;
+            const x=items[+b.dataset.practice],oldLevel=level().lv;
+            if(!practice(h,x,log))return;
+            if(!saveState()){log.practice.pop();state.xp--;return}
+            renderQuest();renderBattle();renderProfile();draw();
+            if(level().lv>oldLevel){cue("level");modal.querySelector(".seedEnd").insertAdjacentHTML("afterend","<strong>LEVEL UP　Lv."+level().lv+"　+3 pt</strong>")}
+            else cue("select");
+          };
+          for(const b of modal.querySelectorAll("[data-path]"))b.onclick=()=>{
+            if(ready()&&b.isConnected)complete(h,b.dataset.path==="all"?items:[]);
+          };
+        }
+        draw();modal.showModal();modal.scrollTop=0;
+      }
+      function practice(h,x,log){
+        if(practices(h,log).length>=3||log.practice?.some(r=>r.id===x.id))return false;
+        (log.practice??=[]).push({owner:h.id,id:x.id,trait:Number(x.trait)});
+        state.xp++;
+        return true;
+      }
+
       function inspectSkill(h){
         const w=h.woop||{};
         modal.innerHTML=`<div class="rq">${head(2,h.title,skillInfo(h))}
         <p>${esc(h.trigger||"")}　${esc(h.time||"")}　${h.days?[...h.days].map(i=>week[i]).join(""):"休止中"}</p>
         <strong>${esc(h.modes[state.currentMode]||h.modes.normal||"")}</strong>
         <details><summary>攻略の書 ・ 目標と対策</summary>${["wish","outcome","obstacle","ifThen"].map((k,i)=>`<p>${["願望","理想の結果","障害","対策"][i]}　${esc(w[k]||"未設定")}</p>`).join("")}</details>
-        ${action("evolve",availableStep(h)?"✦ 進化できます":"進化プラン","",false,"gold")}
+        ${action("seeds","ハビットチェーン　"+(h.sprouts?.length||0)+" / 3　›","",false,"gold")}
+        ${action("evolve",availableStep(h)?"✦ 進化できます":"進化プラン")}
         <div class="pathLine">${action("update","編集") + action("startLink","連携を作る")}</div>
         ${action("goal",state.goals.some(g=>!g.done)?"クエストにつなぐ":"クエストを作る")+action("store","書庫に戻す")+action("close","閉じる")}</div>`;
         for(const b of modal.querySelectorAll("button"))b.onclick=()=>{
           modal.close();
-          ({goal:()=>connectGoal(h),evolve:()=>evolveHabit(h),update:()=>openModal(h),startLink:()=>chainEditor(null,h),store:()=>shelve(h)})[b.dataset.path]?.();
+          ({seeds:()=>seedEditor(h),goal:()=>connectGoal(h),evolve:()=>evolveHabit(h),update:()=>openModal(h),startLink:()=>chainEditor(null,h),store:()=>shelve(h)})[b.dataset.path]?.();
         };
         modal.showModal();modal.scrollTop=0;
       }
@@ -3335,7 +3487,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         document.querySelectorAll(".nav-btn").forEach(btn => {
           btn.addEventListener("click", () => {
             cue("select");
-            const tab = btn.dataset.tab; stopVolley?.(); clearTimeout(rewardTimer);
+            const tab = btn.dataset.tab; stopVolley?.(); clearTimeout(rewardTimer);$("toast").classList.remove("show");
             if(tab==="town")return;
             document.querySelector("main").scrollTop=0;
             if(tab==="plan") offset=0;
@@ -3989,7 +4141,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         $("atlasClose").onclick=()=>map.close();
         $("mapGuide").onclick=()=>{map.close();openGuide(current?targetId():residents[selected],selected)};
         $("mapTown").onclick=()=>{map.close();visitTown()};
-        $("jobsBtn").onclick=()=>{map.close();page=0;document.querySelector('[data-tab="status"]').click();$("evolution")?.scrollIntoView({block:"start"})};
+        $("jobsBtn").onclick=()=>{map.close();page=0;document.querySelector('[data-tab="status"]').click();$("evolution").open=true;$("evolution").scrollIntoView({block:"start"})};
         if(!map.open)map.showModal();
       }
       $("atlasBtn").onclick=()=>{if(Date.now()>=roarUntil)showAtlas()};
@@ -4293,9 +4445,9 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             <small>${desc}<br>${jobs[i][4]}</small>
             <small>${open?j===i?"現在の職業":"転職する":i===7?"全3系統を各21回":i<4?"3回で解放":"21回で解放"}</small></button>`;
         };
-        return `<div id="evolution" class="panel rq"><strong>職業　${jobs[j][0]} ・ ${forms[f]}</strong>
-          <small>必殺技　${finish()}　／　${f===3?"最終オーラ":"次のオーラは Lv."+thresholds[f+1]}</small>
-          <small>属性ごとに達成を合算。転職しても熟練度は残ります。</small>
+        return `<details id="evolution" class="panel rq">
+          <summary>${atlasTile("classBadge current",j)}<div><strong style="color:${jobs[j][2]}">${jobs[j][0]}</strong> ・ ${forms[f]}<small>${finish()}　${jobs[j][1]}</small></div></summary>
+          <small>${f===3?"最終オーラ":"次のオーラは Lv."+thresholds[f+1]}</small>
           ${sprites.has("hero")?`<button id="switchArt">${state.useDragon?"自分の画像に戻す":"職業の姿を表示する"}</button>`:""}
           ${lineages.map((i,k)=>{
             const n=state.mastery[k],goal=n<3?3:n<21?21:50;
@@ -4308,7 +4460,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             </div>`;
           }).join("")}
           <div class="lineage"><strong>旅の原点と特別職</strong><div class="jobGrid">${card(0)}${card(7)}</div></div>
-        </div>`;
+        </details>`;
       }
       function migrate(){
         state.frontier??={active:null,steps:Array(5).fill(0),levels:Array(7).fill(0),stamps:Array(4).fill("")};
@@ -4378,7 +4530,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if($("board").open)board(Number($("board").querySelector('[data-panel][aria-pressed=true]').dataset.panel),state.frontier.active??landAt(battle.wave));
         renderQuest();renderStatus();
       }
-      function complete(h){
+      function complete(h,batch=null){
         if(sleeping||busy)return;
         clearTimeout(rewardTimer);
         $("toast").classList.remove("show");
@@ -4389,6 +4541,9 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(state.prefs.confirm&&!confirm(h.title+" を達成しますか？"))return;
         stopVolley?.();
         const before=level().lv,old=titles(),first=!log.completedHabitIds.length;
+        if(batch)modal.close();
+        const fresh=(batch||[]).filter(x=>practice(h,x,log));
+        const boosts=practices(h,log);
         if(state.rest){battle.heroHp=restHP(calcParams().maxHp);state.rest=null}
         log.completedHabitIds.push(h.id);
         const combo=chainStep(h,log),perks=linkStats();
@@ -4420,7 +4575,8 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         const {total:hit,extra:linkPower}=chainDamage(p.atk,baseHit,combo);
         const blast=ultimate?Math.round(p.atk*65*jobFactor(2)*(1+(gearBonus(5)+perks.必殺技)/100)):0;
         const startRegion=region(battle.wave);
-        const volley=resolveVolley(h,combo,hit-linkPower,linkPower,blast);
+        const seedPower=Math.round((hit-linkPower)*boosts.length/10);
+        const volley=resolveVolley(h,combo,hit-linkPower,linkPower,blast,boosts,seedPower);
         gaugeFull=ultimate;
         const freshJobs=learnJobs();
         const after=level().lv,unlocked=titles().filter(t=>!old.includes(t));
@@ -4431,8 +4587,10 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(bossFell)cue("boss",duration/1000);
         if(after>before||n===50)cue("level",duration/1000+(bossFell ? .9:0));
         const lines=[h.title+(weak?" 弱点攻撃 +30%！  +":" 発動！  +")+gain+" EXP",lootSummary(beforeLoot)];
-        if(combo.size>1){
-          if(!duration)lines.push(volley.steps.length+" HIT　TOTAL "+(hit+blast)+(combo.full?"　連携奥義":""));
+        for(const x of fresh)if(seedUses(x.id)===21)lines.push("✦ "+x.title+"　種が21回に到達 ・ 書庫で昇格可");
+        if(boosts.length)lines.push("種の追撃　+"+boosts.length*10+"%"+(fresh.length?"　+"+fresh.length+" EXP":""));
+        if(combo.size>1||boosts.length){
+          if(!duration)lines.push(volley.steps.length+" HIT　TOTAL "+(hit+seedPower+blast)+(combo.full?"　連携奥義":""));
           if(combo.learned)lines.push(combo.learned);
         }
         if(clearedMissions.length)lines.push("依頼達成　"+clearedMissions.join("・"));
@@ -4665,7 +4823,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(state.prefs.finished)list.sort((a,b)=>Number(done(a))-Number(done(b)));
         const num=list.filter(done).length;
         const slots="所持 "+training()+" / "+capacity()+"　装備 "+equippedIds().filter(Boolean).length+" / 4　習得 "+masters().length;
-        $("slots").textContent=slots;
+        $("slots").innerHTML=jewel(2)+" "+slots;
         $("agenda").innerHTML=`<div class="panel rq"><strong>${key}（${week[day.getDay()]}）</strong>　${offset?list.length+" 件":num+" / "+list.length+" 達成"}
           <div class="row">${Array.from({length:7},(_,i)=>{
             const d=new Date();d.setDate(d.getDate()+i);
@@ -4685,7 +4843,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           if(dayIndex!=null){offset=Number(dayIndex);renderExtra();return}
           if(e.target.id==="pickBench")return editKit(offset?day.getDay():null);
           if(edit!=null)openModal(list[edit]);
-          if(go!=null){rollover();if(e.target.isConnected)complete(list[go])}
+          if(go!=null){rollover();if(e.target.isConnected)seedRun(list[go])}
           if(e.target.id==="addPlan"){
             openModal();
             if(offset){
@@ -4697,6 +4855,26 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         };
         renderProfile();
       }
+      function radar(){
+        const values=stats(),max=Math.max(5,Math.ceil(Math.max(...values)/5)*5);
+        const pos=(i,r)=>[170+r*Math.sin(i*2*Math.PI/7),134-r*Math.cos(i*2*Math.PI/7)].map(v=>+v.toFixed(2));
+        const polygon=scale=>values.map((v,i)=>pos(i,83*scale(v))).join(" ");
+        return `<svg class="radar" viewBox="0 0 340 266" role="img" aria-label="${traits.map((t,i)=>t+" "+values[i]).join("、")}">
+          <circle cx="170" cy="134" r="87" fill="#17120d88" stroke="#725539" stroke-dasharray="1 5"/>
+          <g fill="none" stroke="#927046" stroke-width="1">
+          ${[1,.75,.5,.25].map(n=>`<polygon points="${polygon(()=>n)}" opacity="${.35+n*.6}"/>`).join("")}
+          ${values.map((_,i)=>`<path opacity=".62" d="M170 134L${pos(i,83)}"/>`).join("")}</g>
+          <polygon points="${polygon(v=>v/max)}" fill="#5cc6ab55" stroke="#89cfb8" stroke-width="2"/>
+          ${values.map((v,i)=>{
+            const [x,y]=pos(i,[2,5].includes(i)?121:111),[a,b]=pos(i,83*v/max);
+            return `<circle cx="${a}" cy="${b}" r="3.2" fill="${tones[i]}" stroke="#392314"/>
+            <text x="${x}" y="${y-3}" text-anchor="middle" fill="${tones[i]}" font-size="13">${traits[i]}<tspan x="${x}" dy="18" font-size="17" fill="#ffe5b1" font-weight="bold">${v}</tspan></text>`;
+          }).join("")}</svg>`;
+      }
+      function crystalList(items,empty){
+        return items.map(h=>`<div class="crystalRow">${jewel(rank(count(h)))}<div>${esc(h.title)}<small>${skillInfo(h)}</small></div></div>`).join("")||`<small>${empty}</small>`;
+      }
+
       function renderProfile(){
         [...$("pages").children].forEach((b,i)=>{
           b.classList.toggle("chosen",i===page);
@@ -4715,20 +4893,23 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           return;
         }
         if(page===1)return;
-        box.innerHTML=`<div class="panel rq">
-          <div class="row"><strong>${escapeHtml(state.name)}</strong>Lv.${lv}</div>
-          <small>${state.title}　冒険 ${days} 日目</small><div class="evolved" style="${auraStyle()}"><img class="portrait" alt="主人公"></div>
-          <button id="jobJump" style="color:${jobs[state.job][2]}">${jobs[state.job][0]}　／　${finish()}　›</button>
-          <span ${state.rest?'id="restProfile"':""}>${state.rest?"休息中　":""}HP　${restHP(p.maxHp)} / ${p.maxHp}</span><progress max="${p.maxHp}" value="${restHP(p.maxHp)}"></progress>
-          EXP　${lv===99?"MAX":xp+" / "+next}<progress max="${next}" value="${lv===99?next:xp}"></progress>
-          ATK ${p.atk}　DEF ${p.def}${gearButton()}<button id="bagBtn">道具袋　${state.bag.gold}G ・ 宝箱 ${state.bag.chest}個　›</button><button id="townBtn">拠点　${townNames[stageOf(totalDone(state),townAt)-1]}　›</button></div>
+        const pointsOpen=$("assignStats")?.open;
+        box.innerHTML=`<div class="panel rq heroSheet">
+          <div class="row"><strong>${esc(state.name)}　Lv.${lv}</strong><small>冒険 ${days} 日目</small></div>
+          <small>${esc(state.title)}</small><div class="evolved" style="${auraStyle()}"><img class="portrait" alt="主人公"></div>
+          <div class="vitals"><div><span ${state.rest?'id="restProfile"':""}>${state.rest?"休息　":""}HP　${restHP(p.maxHp)} / ${p.maxHp}</span><progress max="${p.maxHp}" value="${restHP(p.maxHp)}"></progress></div>
+          <div>EXP　${lv===99?"MAX":xp+" / "+next}<progress max="${next}" value="${lv===99?next:xp}"></progress></div></div></div>
           ${jobPanel()}
-          <div class="panel rq"><strong>能力値　残り ${free} pt</strong><small>レベルごとに3 pt。配分は確定後に変更できません。</small>
-          ${stats().map((n,i)=>`<div class="attr">${traits[i]}<b>${n}</b><button data-plus="${i}" ${free?"":"disabled"} aria-label="${traits[i]}を上げる">＋</button></div>`).join("")}</div>
-          <div class="panel rq"><strong>所持　${training()} / ${capacity()} 枠</strong><p>${state.habits.filter(h=>count(h)<50).map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"なし"}</p>
-          <strong>習得アビリティ</strong><p>${masters().map(h=>escapeHtml(h.title)+"　"+skillInfo(h)).join("<br>")||"未習得"}</p></div>`;
+          <div class="panel rq statsCard"><div class="row"><strong>能力値</strong><b>ATK ${p.atk}　 DEF ${p.def}</b></div>
+          ${radar()}
+          <details id="assignStats" ${pointsOpen?"open":""}><summary>能力を伸ばす　残り ${free} pt</summary>
+          <small>Lv.ごとに3 pt ・ 確定後は変更不可</small>
+          ${stats().map((n,i)=>`<div class="attr">${traits[i]}<b>${n}</b><button data-plus="${i}" ${free?"":"disabled"} aria-label="${traits[i]}を上げる">＋</button></div>`).join("")}</details></div>
+          <div class="panel rq gearPanel">${gearButton()}<div class="row"><button id="bagBtn">道具袋 ・ ${state.bag.gold}G<br>宝箱 ${state.bag.chest}個　›</button><button id="townBtn">拠点<br>${townNames[stageOf(totalDone(state),townAt)-1]}　›</button></div></div>
+          <div class="panel rq"><strong class="crystalHead">${jewel(2)}所持スキル　${training()} / ${capacity()}</strong>
+          ${crystalList(state.habits.filter(h=>count(h)<50),"なし")}
+          <details><summary>${jewel(6)}習得アビリティ　${masters().length}</summary>${crystalList(masters(),"未習得")}</details></div>`;
         box.querySelector(".portrait").src=heroSource();
-        $("jobJump").onclick=()=>$("evolution").scrollIntoView({block:"start"});
         $("bagBtn").onclick=()=>workshop();
         $("townBtn").onclick=visitTown;
         $("openGear").onclick=()=>openGear();
@@ -4743,7 +4924,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
               state.talents[k]=Number(perk.dataset.talent);
             }else state.useDragon=!state.useDragon;
             if(!saveState()){state.useDragon=prev;state.talents=old;return}
-            renderBattle();renderProfile();cue("select");
+            renderBattle();renderProfile();$("evolution").open=true;cue("select");
             return;
           }
           const job=e.target.closest("[data-job]");
@@ -4858,6 +5039,15 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           check(typeof h.trigger==="string"&&obj(h.woop)&&[...Object.values(h.modes),...Object.values(h.woop)].every(x=>typeof x==="string"));
           ids.add(h.id);
         }
+        const attached=new Set(),available=new Set((s.library||[]).filter(x=>!x.sprouts?.length).map(x=>x.id));
+        for(const h of s.habits.concat(s.mastered,s.library||[])){
+          if(h.sprouts===undefined)continue;
+          check(Array.isArray(h.sprouts)&&h.sprouts.length<=3);
+          for(const id of h.sprouts){
+            check(available.has(id)&&!attached.has(id)&&id!==h.id);
+            attached.add(id);
+          }
+        }
         if(s.goals!==undefined){
           check(Array.isArray(s.goals));
           for(const g of s.goals){
@@ -4896,6 +5086,14 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         }
         for(const [k,l] of Object.entries(s.dailyLogs)){
           check(date(k)&&obj(l)&&Array.isArray(l.completedHabitIds)&&l.completedHabitIds.every(x=>typeof x==="string"));
+          if(l.practice!==undefined){
+            const used=new Set(),hits=new Map();
+            check(Array.isArray(l.practice));
+            for(const r of l.practice){
+              check(obj(r)&&typeof r.owner==="string"&&typeof r.id==="string"&&num(r.trait)&&r.trait<7&&!used.has(r.id));
+              used.add(r.id);hits.set(r.owner,(hits.get(r.owner)||0)+1);check(hits.get(r.owner)<=3);
+            }
+          }
           check(l.restGift===undefined||typeof l.restGift==="boolean");
           check(l.note===undefined||(typeof l.note==="string"&&l.note.length<=500));
           check(new Set(l.completedHabitIds).size===l.completedHabitIds.length&&(l.sleep===null||SLEEP_STEPS.includes(l.sleep))&&[null,1,2,3,4,5].includes(l.mood));
