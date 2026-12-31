@@ -1448,7 +1448,17 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 #commands .linkCmd>span{text-align:left;line-height:1.18}
 #commands .linkCmd small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e4bf79;font-size:10px}
 #commands .linkCmd:enabled .jewel{filter:drop-shadow(0 0 3px #ffcd61)}
-.chainBurst{position:absolute;z-index:18;left:50%;top:45%;transform:translate(-50%,-50%);white-space:nowrap;background:#170e09ec;color:#ffdc86;padding:7px 16px;border-block:2px solid #bf9050;pointer-events:none;font-weight:bold}
+.volleyScore,.volleyNum{position:absolute;pointer-events:none;z-index:16;white-space:nowrap;font:bold 17px Georgia,serif;text-shadow:1px 2px 2px #160900}
+.volleyScore{right:3%;top:60%;padding:4px 12px;color:#ffde92;background:linear-gradient(90deg,#201106c9,#190d06f0);border-block:1px solid #c39859;text-align:right}
+.volleyScore b{font-size:clamp(18px,6cqw,26px);font-style:italic}
+.volleyScore span{display:block;color:#ffedce;font-size:14px}
+.volleyNum{transform:translate(-50%,-50%);font-size:clamp(23px,8cqw,36px);text-shadow:-2px 0 #351604,2px 0 #351604,0 -2px #351604,0 3px #351604}
+.volleyNum.heavy{font-size:clamp(29px,10cqw,44px)}
+.nodamage .volleyNum,.nodamage .volleyScore span,#impact.quietImpact::before{display:none}
+#impact.art svg{stroke:var(--tone);filter:drop-shadow(1px 2px 1px #291706) drop-shadow(0 0 3px var(--tone))}
+#impact.art path{animation-duration:.35s}
+#impact.art.linkFinish path{fill:#ffcb5b9c;animation-duration:.47s}
+#impact.art small{font-size:17px;top:52%;padding:3px 10%;letter-spacing:2px}
 .noaura #heroSprite .sprite-img,.noaura #heroCanvas,.noaura .portrait{filter:none!important}
 .noretro main,.noretro dialog,.noretro .modal-backdrop{filter:none}
 .nodamage .floatDamage,.nodamage .wound b,.nodamage #impact strong,.nologs #battleLog{display:none!important}
@@ -1986,10 +1996,10 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         });
         for(const i of order)if(hits[i]){
           battle.focus=i;
-          kills+=damage(hits[i]);
+          kills+=damage(hits[i],true);
         }
         if(start===battle.wave)battle.focus=order.find(i=>battle.pack[i]);
-        if(rest)kills+=damage(rest);
+        if(rest)kills+=damage(rest,true);
         return {kills,marks};
       }
       const affinities=[1,5,3,0,4,1,3,0,5,2,4,5,2,6,0,4,5,3,1,2,5,6,4,1,3,6,2,0,6,4];
@@ -2099,7 +2109,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       }
       function chainDamage(atk,base,combo){
         const extra=combo.full?atk*(combo.chain.times>=50?12:8):0;
-        return {extra,total:extra+Math.round(base*(1+(combo.size-1)*.2))};
+        return {extra,total:extra+Math.round(base*(1+(combo.size-1)*.4))};
       }
       function chainStep(h,log){
         const chain=currentChains().find(c=>c.ids.includes(h.id));
@@ -2165,7 +2175,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       function chainPage(){
         const done=getTodayLog().completedHabitIds,bestTier=tierFor(state.chainPeak);
         pane.innerHTML=`<section class="panel"><div class="pathHead">${chainMark}<div><strong>スキルチェーン</strong><small>最多完走 ${state.chainPeak} 回 ・ ATK +${[0,1,2,3,5,5][bestTier]}</small></div></div>
-        <small>いつもの行動の後に、新しい習慣をひとつ。順番どおりで攻撃 +20 / 40 / 60%。完走で連携奥義。順番を変える日は「予定」で個別に達成できます。共鳴も通常どおり進みます。</small>
+        <small>いつもの行動の後に、新しい習慣をひとつ。順番どおりで2〜4連撃（合計 +40 / 80 / 120%）。完走で連携奥義。順番を変える日は「予定」で個別に達成できます。共鳴も通常どおり進みます。</small>
         ${action("newChain","＋ 連携を作る","",false,"gold")}</section>`+
         state.chains.map((c,i)=>{
           const t=tierFor(c.times),today=currentChains().includes(c),next=c.ids.find(id=>!done.includes(id));
@@ -2309,54 +2319,119 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         });
         markSkills();updateGauge(gaugeFull);fitBattle();
       }
-      function presentSkill(h,hit,blast,kills,aim,marks,weak){
+      // Resolve the whole command before saving. Playback only reads snapshots.
+      function resolveVolley(h,combo,budget,extra,blast){
+        const skills=combo.size===1?[h]:combo.chain.ids.slice(0,combo.size).map(id=>member(id));
+        const steps=[],weight=skills.length*(skills.length+1)/2;
+        let spent=0,kills=0;
+        function strike(kind,amount,skill){
+          const scene={focus:battle.focus,wave:battle.wave,pack:battle.pack.slice(),kills:state.trail.kills};
+          kills+=kind==="roar"?sweepPack(amount).kills:damage(amount,true);
+          steps.push({kind,amount,skill,scene});
+        }
+        skills.forEach((skill,i)=>{
+          const cumulative=Math.round(budget*(i+1)*(i+2)/(2*weight));
+          strike("skill",cumulative-spent,skill);
+          spent=cumulative;
+        });
+        if(extra)strike("link",extra,h);
+        if(blast)strike("roar",blast,h);
+        return {steps,kills};
+      }
+      let stopVolley=null;
+      function presentSkill(h,{steps,kills},weak){
         const stage=document.querySelector(".battle-stage");
-        const visible=()=>$("viewBattle").classList.contains("active")&&!sleeping;
-        const reduced=state.prefs.light||matchMedia("(prefers-reduced-motion: reduce)").matches;
-        holdUntil=Date.now()+(blast?3600:2200);
-        function impact(amount,roar){
-          if(!visible())return;
+        const reduced=state.prefs.light||motionOff.matches;
+        const multi=steps.length>1;
+        let duration=0,sum=0;
+        const timers=[],effects=[];
+        function close(){
+          timers.forEach(clearTimeout);
+          effects.forEach(el=>el.remove());
+          gaugeFull=false;updateGauge();
+          roarUntil=0;stopVolley=null;
+          renderBattle();
+        }
+        if(!$("viewBattle").classList.contains("active")||document.hidden){
+          gaugeFull=false;updateGauge();renderBattle();cue("skill"+h.trait);return 0;
+        }
+        stopVolley=close;
+        const score=document.createElement("div");
+        score.className="volleyScore";score.setAttribute("aria-hidden","true");
+        if(multi){stage.append(score);effects.push(score)}
+        function play(i){
+          const {kind,amount,skill,scene}=steps[i];
+          const last=i===steps.length-1,roar=kind==="roar",link=kind==="link";
+          const tone=roar?"#ffda80":link?"#ffb74e":tones[skill.trait];
+          const name=roar?finish():link?"連携奥義":arts[skill.trait];
+          sum+=amount;
+          const target=isBoss(scene.wave)?$("enemySprite"):$("unit"+scene.focus);
+          const aim=aimPosition(target);
+          if(roar){gaugeFull=false;updateGauge()}
           $("impact")?.remove();
           const fx=document.createElement("div");
-          fx.id="impact";
-          fx.style.setProperty("--tone",roar?"#ffbf32":tones[h.trait]);
-          if(!roar){
-            art(fx,h);
-            if(aim){
-              fx.classList.add("aimed");
-              fx.style.setProperty("--ax",aim.x+"px");
-              fx.style.setProperty("--ay",aim.y+"px");
-              fx.style.setProperty("--diam",aim.size+"px");
+          fx.id="impact";fx.style.setProperty("--tone",tone);
+          if(roar&&!reduced)finisherArt(fx);
+          else if(roar)cue("roar");
+          else{
+            cue("skill"+skill.trait,0,false,1+i*.085);
+            if(!reduced){
+              art(fx,skill);
+              if(link){
+                fx.querySelector("svg").innerHTML='<path pathLength="1" d="M4 88L97 8 42 66ZM3 7L96 91 39 46Z"/><path pathLength="1" d="M50 0L57 45 100 50 57 55 50 100 43 55 0 50 43 45Z"/>';
+                fx.classList.add("linkFinish");
+              }
+              fx.querySelector("small").textContent=name;
+              if(aim){
+                fx.classList.add("aimed");
+                fx.style.setProperty("--ax",aim.x+"px");
+                fx.style.setProperty("--ay",aim.y+"px");
+                fx.style.setProperty("--diam",Math.min(aim.size*(link?1.4:1.05),stage.clientWidth*.82)+"px");
+              }
             }
           }
-          if(roar){finisherArt(fx)}
-          const label=document.createElement("strong");
-          if(roar&&marks.length){
-            for(const a of marks){
-              const tag=label.cloneNode();
-              tag.textContent=a.n;tag.className="divided";
-              tag.style.left=a.x+"px";tag.style.top=a.y+"px";fx.append(tag);
-            }
-          }else{
-            label.textContent=amount;fx.append(label);
-          }
-          stage.append(fx);
+          if(reduced)fx.className="quietImpact";
+          stage.append(fx);effects.push(fx);
+          const label=document.createElement("b");
+          label.className="volleyNum";
+          label.textContent=amount;
+          const x=roar||!aim?stage.clientWidth*.5:aim.x;
+          const y=roar||!aim?stage.clientHeight*.34:aim.y;
+          label.style.left=Math.max(58,Math.min(stage.clientWidth-58,x+(i%2?19:-15)))+"px";
+          label.style.top=(y+(i%2?10:-9))+"px";
+          label.style.color=last&&multi?"#ffdc81":"#fff4d2";
+          if(last&&multi)label.classList.add("heavy");
+          stage.append(label);effects.push(label);
+          score.innerHTML=`<b>${i+1} HIT</b> <span>TOTAL　${sum}</span>`;
+          const log=multi?(i+1)+" HIT　TOTAL "+sum:"共鳴 "+state.charge+"/3";
+          setBattleLog((weak&&i===0?"弱点！ ":"")+(multi?name:escapeHtml(h.title))+"！ "+amount,log+(last&&kills?"　"+kills+"体討伐":""));
           if(!reduced){
-            $("heroSprite").animate([{translate:"0 0"},{translate:"24px -22px"},{translate:"0 0"}],320);
-            if(roar&&marks.length)stage.querySelectorAll(".unit:not(:disabled)").forEach(el=>el.animate([{filter:"brightness(1.65)"},{filter:"brightness(1)"}],450));
-            else if(roar||!kills)focusNode()?.animate([{filter:"brightness(1.65)"},{filter:"brightness(1)"}],450);
-            if(roar&&state.prefs.shake)stage.animate([{translate:"-3px"},{translate:"3px"},{translate:"0px"}],{duration:100,iterations:3});
+            label.animate([{transform:"translate(-50%,-30%) scale(.72)"},{transform:"translate(-50%,-75%) scale(1.1)",offset:.18},{transform:"translate(-50%,-165%)",opacity:0}],{duration:last?860:415,fill:"forwards"});
+            $("heroSprite").animate([{translate:"0 0"},{translate:"15px -10px"},{translate:"0 0"}],180);
+            const targets=roar&&!isBoss(scene.wave)?stage.querySelectorAll(".unit:not(:disabled)"):[target];
+            for(const node of targets){
+              const recoil={translate:last?"8px -5px":"4px -2px",filter:"brightness(1.8)"};
+              node?.animate([{translate:"0 0"},{...recoil,offset:.12},{...recoil,offset:last ? .42:.21},{translate:"0 0"}],last?310:165);
+            }
+            if(last&&multi&&state.prefs.shake)stage.animate([{translate:"-3px"},{translate:"3px"},{translate:"0px"}],{duration:80,iterations:2});
+            if(multi)score.animate([{scale:"1.1"},{scale:"1"}],150);
           }
-          setTimeout(()=>fx.remove(),roar?1250:820);
+          if(last)renderBattle();
+          else field(steps[i+1].scene);
+          if(!last&&reduced)timers.push(setTimeout(()=>label.remove(),190));
         }
-        setBattleLog((weak?"弱点！ ":"")+escapeHtml(h.title)+"！ "+hit,kills&&!blast?kills+"体討伐":"共鳴 "+(blast?3:state.charge)+"/3");
-        impact(hit,false);
-        if(blast)setTimeout(()=>{
-          renderBattle();
-          gaugeFull=false;impact(blast,true);updateGauge();
-          setBattleLog(finish()+"！ "+blast+" ダメージ",kills?kills+"体討伐":"共鳴解放");
-        },820);
+        field(steps[0].scene);
+        steps.forEach(({kind},i)=>{
+          if(i)duration+=kind==="roar"?570:kind==="link"?310:205;
+          if(i)timers.push(setTimeout(()=>play(i),duration));else play(i);
+        });
+        roarUntil=Date.now()+duration+150;
+        duration+=steps.at(-1).kind==="roar"?1250:850;
+        holdUntil=Math.max(holdUntil,Date.now()+duration+1300);
+        timers.push(setTimeout(close,duration));
+        return duration;
       }
+
       function bladeStrike(target,critical){
         if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
         const stage=target.parentElement;
@@ -3214,7 +3289,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         document.querySelectorAll(".nav-btn").forEach(btn => {
           btn.addEventListener("click", () => {
             cue("select");
-            const tab = btn.dataset.tab;
+            const tab = btn.dataset.tab; stopVolley?.(); clearTimeout(rewardTimer);
             if(tab==="town")return;
             document.querySelector("main").scrollTop=0;
             if(tab==="plan") offset=0;
@@ -3351,9 +3426,9 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       }
       target.addEventListener("change", refreshPreviews);
 
-      function displaySprite(side, character) {
+      function displaySprite(side, character, wave=battle.wave) {
         const img = document.getElementById(side + "Img");
-        const src = side==="hero"?heroSource():foeSource(4+landAt(battle.wave));
+        const src = side==="hero"?heroSource():foeSource(4+landAt(wave));
         img.alt = character.name;
         if (src && img.getAttribute("src") !== src) img.src = src;
         img.style.display = src ? "block" : "none";
@@ -3463,7 +3538,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           ["M110 -5L35 65M106 22L51 79M64 1L17 46","M35 52L38 62 48 65 38 68 35 78 32 68 22 65 32 62Z"]
         ][i];
         fx.className="art";
-        fx.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true" stroke-width="${1.1+r*.32}">${paths.map((d,k)=>`<path pathLength="1" d="${d}" style="animation-delay:${k*65}ms"/>`).join("")}</svg><small>${arts[i]}</small>`;
+        fx.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true" stroke-width="${1.1+r*.32}">${paths.map((d,k)=>`<path pathLength="1" d="${d}" style="animation-delay:${k*23}ms"/>`).join("")}</svg><small>${arts[i]}</small>`;
       }
       const rank=n=>ranks.filter(r=>r<=n).length-1;
       const masters=(s=state)=>s.mastered.concat(s.habits.concat(s.library||[]).filter(h=>count(h,s)>=50));
@@ -3666,23 +3741,23 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         3:[[31,36],[72,35],[50,1]],
         4:[[29,37],[70,37],[31,1],[71,1]]
       };
-      function drawPack(stage,w){
+      function drawPack(stage,w,scene=battle){
         const ids=lineup(w),max=fullPack(w),boss=isBoss(w);
-        const k=battle.focus,n=ids.length,hp=battle.pack[k],percent=hp/max[k]*100;
+        const k=scene.focus,n=ids.length,hp=scene.pack[k],percent=hp/max[k]*100;
         $("enemySprite").hidden=!boss;
         $("enemyName").textContent=(boss?"BOSS ":"")+foeName(ids[k]);
         $("enemyHpText").textContent=hp+"/"+max[k];
         $("enemyHpFill").style.width=percent+"%";
-        $("remaining").textContent=(boss?(percent<=30?"激昂 ・ ":percent<=70?"強攻 ・ ":""):"残り "+survivors()+"体 ・ ")+"弱点 "+weakTag(ids[k]);
+        $("remaining").textContent=(boss?(percent<=30?"激昂 ・ ":percent<=70?"強攻 ・ ":""):"残り "+scene.pack.filter(Boolean).length+"体 ・ ")+"弱点 "+weakTag(ids[k]);
         markSkills();
         if(stage.dataset.packWave!==String(w)){
           stage.querySelectorAll(".unit").forEach(b=>b.remove());
           stage.dataset.packWave=w;
         }
-        if(boss){displaySprite("enemy",foeSprite(ids[0]));return}
+        if(boss){displaySprite("enemy",foeSprite(ids[0]),w);return}
         ids.forEach((id,i)=>{
           let el=$("unit"+i);
-          if(!battle.pack[i]){
+          if(!scene.pack[i]){
             if(el){
               el.removeAttribute("id");el.disabled=true;
               if(motionOff.matches)el.remove();
@@ -3705,8 +3780,8 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           const img=el.firstChild,src=foeSource(id);
           if(img.getAttribute("src")!==src)img.src=src;
           el.setAttribute("aria-pressed",String(i===k));
-          el.setAttribute("aria-label",foeName(id)+" HP "+battle.pack[i]+"/"+max[i]+" を狙う");
-          el.querySelector("i").style.width=battle.pack[i]/max[i]*100+"%";
+          el.setAttribute("aria-label",foeName(id)+" HP "+scene.pack[i]+"/"+max[i]+" を狙う");
+          el.querySelector("i").style.width=scene.pack[i]/max[i]*100+"%";
         });
       }
       const bossEntry=i=>i>=4&&i<4+lands.length;
@@ -3810,13 +3885,13 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if($("supply").open)workshop();
         if(!d.open)d.showModal();
       }
-      function field(){
+      function field(scene=battle){
         daylight();
-        const w=battle.wave,land=lands[landAt(w)],boss=isBoss(w);
+        const w=scene.wave,land=lands[landAt(w)],boss=isBoss(w);
         const stage=document.querySelector(".battle-stage");
         if(stage.dataset.field!==String(landAt(w)))stage.dataset.field=landAt(w);
         announceWave(stage,w);
-        stage.dataset.kills=state.trail.kills;
+        stage.dataset.kills=scene.kills??state.trail.kills;
         if(stage.classList.contains("boss")!==boss){
           stage.classList.toggle("boss",boss);
           stage.querySelectorAll(".ember").forEach(el=>el.remove());
@@ -3837,7 +3912,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           h.dataset.form=key;
           h.style.cssText=auraStyle();
         }
-        drawPack(stage,w);
+        drawPack(stage,w,scene);
       }
       function showAtlas(selected=landAt(battle.wave),lap=Math.floor((battle.wave-1)/50)){
         const base=lap*50,here=region(battle.wave),top=region(state.trail.peak);
@@ -4266,7 +4341,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         renderQuest();renderStatus();
       }
       function complete(h){
-        if(sleeping||busy||Date.now()<roarUntil)return;
+        if(sleeping||busy)return;
         clearTimeout(rewardTimer);
         $("toast").classList.remove("show");
         const log=getTodayLog();
@@ -4274,6 +4349,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(!due().includes(h))return showToast("今日は休息日です");
 
         if(state.prefs.confirm&&!confirm(h.title+" を達成しますか？"))return;
+        stopVolley?.();
         const before=level().lv,old=titles(),first=!log.completedHabitIds.length;
         if(state.rest){battle.heroHp=restHP(calcParams().maxHp);state.rest=null}
         log.completedHabitIds.push(h.id);
@@ -4306,30 +4382,19 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         const {total:hit,extra:linkPower}=chainDamage(p.atk,baseHit,combo);
         const blast=ultimate?Math.round(p.atk*65*jobFactor(2)*(1+(gearBonus(5)+perks.必殺技)/100)):0;
         const startRegion=region(battle.wave);
-        const aim=!isBoss(battle.wave)?aimPosition(focusNode()):null;
-        let kills=damage(hit);
-        // Save both hits together, but display the second HP change with the roar.
-        const staged=ultimate && $("viewBattle").classList.contains("active");
-        if(staged){gaugeFull=true;renderBattle();roarUntil=Date.now()+1900}
-        const sweep=ultimate?sweepPack(blast):{kills:0,marks:[]};
-        kills+=sweep.kills;
+        const volley=resolveVolley(h,combo,hit-linkPower,linkPower,blast);
+        gaugeFull=ultimate;
         const freshJobs=learnJobs();
         const after=level().lv,unlocked=titles().filter(t=>!old.includes(t));
-        cue("skill"+h.trait);
         const bossFell=region(battle.wave)!==startRegion;
-        if(bossFell)cue("boss",staged?1.57:.44);
-        if(after>before||n===50)cue("level",bossFell?(staged?2.48:1.33):.36);
         if(after>before)battle.heroHp=battle.heroMaxHp;
         saveState();renderQuest();
-        if(!staged)renderBattle();
-        presentSkill(h,hit,blast,kills,aim,sweep.marks,weak);
+        const duration=presentSkill(h,volley,weak);
+        if(bossFell)cue("boss",duration/1000);
+        if(after>before||n===50)cue("level",duration/1000+(bossFell ? .9:0));
         const lines=[h.title+(weak?" 弱点攻撃 +30%！  +":" 発動！  +")+gain+" EXP",lootSummary(beforeLoot)];
         if(combo.size>1){
-          const text=combo.size+" CHAIN　+"+(combo.size-1)*20+"%"+(combo.full?"　連携奥義 +"+linkPower:"");
-          if($("viewBattle").classList.contains("active")){
-            const fx=document.createElement("div");fx.className="chainBurst";fx.textContent=text;
-            document.querySelector(".battle-stage").append(fx);setTimeout(()=>fx.remove(),1500);
-          }else lines.push(text);
+          if(!duration)lines.push(volley.steps.length+" HIT　TOTAL "+(hit+blast)+(combo.full?"　連携奥義":""));
           if(combo.learned)lines.push(combo.learned);
         }
         if(clearedMissions.length)lines.push("依頼達成　"+clearedMissions.join("・"));
@@ -4346,12 +4411,12 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(all)lines.push("本日全達成！");
         if(ultimate)lines.push("共鳴！ "+finish()+"　"+blast+" ダメージ");
         if(up&&availableStep(h))lines.push("スキル画面から次の行動に進化できます");
-        if(state.goals.some(g=>!g.done&&g.chapters.some(c=>c.links.some(l=>l.id===h.id&&n===l.target))&&goalInfo(g).ready))lines.push("メインクエスト達成！ スキル → メインで報告");
+        if(state.goals.some(g=>!g.done&&g.chapters.some(c=>c.links.some(l=>l.id===h.id&&n===l.target))&&goalInfo(g).ready))lines.push("メインクエスト達成！ クエスト → メインで報告");
         if(up)lines.push(n===50?"虹の結晶　★ 完全習得！":gemNames[rank(n)]+" に進化　Rank "+letters[rank(n)]);
         if(after>before)lines.push("LEVEL UP  Lv."+before+" → "+after+"　+"+3*(after-before)+" pt");
         if(unlocked.length)lines.push("称号獲得："+unlocked.join("・"));
         if(!$("viewBattle").classList.contains("active"))showToast(lines.join("\n"),up?rank(n):null);
-        else rewardTimer=setTimeout(()=>showToast(lines.join("\n"),up?rank(n):null),ultimate?2050:850);
+        else rewardTimer=setTimeout(()=>showToast(lines.join("\n"),up?rank(n):null),duration);
       }
       function skillInfo(h){
         const n=count(h);
@@ -4884,7 +4949,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         }
       });
       let away=false;
-      function pause(){
+      function pause(){ stopVolley?.(); clearTimeout(rewardTimer);
         if(busy||away)return;
         away=true;if(!sleeping)saveState();
       }
@@ -5049,7 +5114,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       ]);
       const buffers=new Map();
       let preview;
-      function cue(kind,delay=0,test=false){
+      function cue(kind,delay=0,test=false,pitch=1){
         if(sleeping || !sound.enabled || !sound.fx || !effectsGain || document.hidden)return;
         try{
           if(effects.has(kind)){
@@ -5060,6 +5125,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             }
             const src=ctx.createBufferSource();
             src.buffer=buffers.get(kind);
+            src.playbackRate.value=pitch;
             src.connect(effectsGain);
             if(test){
               preview?.stop();
@@ -5239,7 +5305,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           ctx=track=effectsGain=musicGain=preview=null;
         }
       }
-      function presentNight(w){
+      function presentNight(w){ stopVolley?.(); clearTimeout(rewardTimer);
         if(!sleeping){
           sleeping=true;dawn=0;
           silenceNight();
