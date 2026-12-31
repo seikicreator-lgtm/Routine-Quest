@@ -1410,7 +1410,35 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 #battleGear{position:absolute;top:6px;right:6px;z-index:10}
 .hud-enemy{max-width:calc(100% - 62px)}
 #charGear{flex:0 0 39px;font-size:20px!important}
-#pages{align-items:center}
+#pages{align-items:stretch;min-width:0}
+#pages button,#charGear,#battleGear{display:grid;place-items:center;padding:0;line-height:1;box-sizing:border-box;margin:0}
+#pages button,#charGear{height:44px;min-height:44px}
+#charGear{flex-basis:44px;width:44px}
+.cogArt{display:block;width:28px;height:28px;background:center/contain no-repeat url(data:image/webp;base64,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)}
+#battleGear .cogArt{width:25px;height:25px}
+#innSummary{display:block;line-height:1.6}
+#sleepPlan{padding:10px}
+#sleepPlan .monthBar{display:grid;grid-template-columns:40px 1fr 50px 40px;align-items:center;gap:4px;text-align:center}
+#sleepPlan .monthBar button{padding:0;font-size:14px}
+#sleepPlan .monthBar button[data-step]{font:24px Georgia}
+#nightGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin:4px 0 8px;font-size:13px;color:#ceb995}
+#nightGrid button{min-width:0;padding:3px 0;margin:0;line-height:1.2;background:#201609;border-color:#685033;font-size:15px;color:#f1d9a9;min-height:52px}
+#nightGrid button span{display:block;font:11px/1.25 monospace;letter-spacing:-.55px;color:#cdbca2}
+#nightGrid button.custom{background:#18362f;border-color:#579182}
+#nightGrid button.custom span{color:#a2e0c9}
+#nightGrid button.off{background:#292526;color:#ac9990}
+#nightGrid button[aria-current=date]{text-decoration:underline;text-underline-offset:1px}
+#nightGrid button[aria-pressed=true]{background:#604325;border-color:#ffe197;box-shadow:inset 0 0 0 1px #efc173;color:white}
+#nightGrid button[aria-pressed=true] span{color:#ffe6af}
+#nightEdit{padding:8px;border:1px solid #735330;background:#140e0a}
+#nightEdit .row button{padding:4px 0;font-size:14px;white-space:nowrap}
+#nightEdit .schedule{padding-bottom:0;font-size:14px}
+#sleepPlan #baseHours{margin:8px 0}
+#sleepPlan #baseHours summary{padding:10px 0;cursor:pointer;color:#e5c385}
+#sleepPlan #sleepHint{line-height:1.45}
+#sleepPlan #sleepSwitch[aria-pressed=true]{background:#315c50;color:#c5ebd8}
+#sleepPlan .schedule input{box-sizing:border-box;max-width:100%}
+
 #pages button:first-child{flex:.85}
 #viewConfig .settingGroup{margin-bottom:7px}
 #viewConfig summary,#pathModal summary{padding:13px 12px;background:linear-gradient(#352416,#28190f);color:#efd297;font-size:15px;border:1px solid #84653d;cursor:pointer;border-radius:4px}
@@ -1508,7 +1536,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             <button id="innPotion">回復薬で復帰</button>
           </div>
         </div><div id="light" aria-hidden="true"></div>
-          <button id="battleGear" aria-label="コンフィグ">⚙</button><button id="atlasBtn" aria-label="冒険地図を開く">冒険地図</button>
+          <button id="battleGear" aria-label="コンフィグ"><span class="cogArt" aria-hidden="true"></span></button><button id="atlasBtn" aria-label="冒険地図を開く">冒険地図</button>
 
           <!-- 敵HUD（左上） -->
           <div class="hud-box hud-enemy">
@@ -1582,7 +1610,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 
       <!-- 3. ステータス（睡眠・気分）画面 -->
       <section class="view" id="viewStatus">
-        <div class="row"><div class="row" style="flex:1" id="pages"><button>キャラ</button><button>コンディション</button><button>冒険記録</button></div><button id="charGear" aria-label="コンフィグ">⚙</button></div>
+        <div class="row"><div class="row" style="flex:1" id="pages"><button>キャラ</button><button>コンディション</button><button>冒険記録</button></div><button id="charGear" aria-label="コンフィグ"><span class="cogArt" aria-hidden="true"></span></button></div>
         <div id="profile"></div>
         <div id="condition" hidden><div class="panel rq"><strong id="innSummary"></strong><div class="pathLine"><button id="toTown">宿屋へ</button><button id="innConfig">睡眠設定</button></div></div>
         <div class="panel">
@@ -1630,9 +1658,19 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           <button type="button" id="updateApp" class="gold">↻　最新版に更新</button>
           <small id="updateInfo" role="status">セーブデータを残して、アプリを読み直します。</small>
         </section>
-        <form id="sleepPlan" class="panel rq">
+        <form id="sleepPlan" class="panel rq" novalidate>
           <h3 class="panel-title">☾　星夜の休息<button type="button" id="sleepSwitch" aria-pressed="false">OFF</button></h3>
-          <small>起きる日の曜日で設定します。就寝が起床より遅い時刻なら、前夜から休息します。</small>
+          <small>起きる日を選択。上から就寝・起床の時刻です。</small>
+          <div class="monthBar"><button type="button" data-step="-1" aria-label="前の月">‹</button><strong id="nightMonth"></strong><button type="button" id="nightToday">今日</button><button type="button" data-step="1" aria-label="次の月">›</button></div>
+          <div id="nightGrid"></div>
+          <small>金枠は選択日、緑は個別設定、下線は今日</small>
+          <div id="nightEdit">
+            <strong id="nightDate"></strong>
+            <div class="row"><button type="button" data-night="base">基本</button><button type="button" data-night="custom">個別</button><button type="button" data-night="off">この日OFF</button></div>
+            <div class="schedule" id="nightFields"><label>就寝<input type="time" id="dateBed" required></label><label>起床<input type="time" id="dateRise" required></label></div>
+            <small id="nightRange"></small>
+          </div>
+          <details id="baseHours"><summary>基本の時刻を変更（平日・休日）</summary>
           <div class="schedule"><strong>平日　月〜金</strong>
             <label>就寝<input type="time" id="workBed" required></label>
             <label>起床<input type="time" id="workRise" required></label>
@@ -1641,6 +1679,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             <label>就寝<input type="time" id="freeBed" required></label>
             <label>起床<input type="time" id="freeRise" required></label>
           </div>
+          </details>
           <small id="sleepHint" role="status"></small>
           <small>就寝15分前にアプリ内でお知らせします。休息中は戦闘と音が止まり、起床まで設定変更も解除もできません。</small>
           <button class="gold" id="sleepSave">休息設定を保存</button>
@@ -3065,8 +3104,15 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         document.getElementById("moodValueLabel").textContent = log.mood == null ? "未入力" : `${log.mood} / 5`;
 
         const plan=recoveryPlan();
-        const night=state.sleepPlan?.on&&([0,1,2].map(i=>nightAt(state.sleepPlan,Date.now(),i)).find(x=>x.start>Date.now()));
-        $("innSummary").textContent="宿屋 Lv."+plan.lv+" ・ "+(night?night.bed+" 就寝 → "+night.rise+" 起床":"就寝設定なし");
+        let night;
+        if(state.sleepPlan?.on){
+          const now=Date.now(),limit=Object.keys(state.sleepPlan.dates||{}).length+3;
+          for(let i=0;i<limit;i++){
+            const w=nightAt(state.sleepPlan,now,i);
+            if(w&&w.start>now){night=w;break}
+          }
+        }
+        $("innSummary").innerHTML="宿屋 Lv."+plan.lv+(night?"　次の休息<br>"+nightLabel(night):" ・ 休息設定 OFF");
         $("restInfo").innerHTML=`<strong>✦ ${plan.title}　復帰時 HP ${plan.rate}%</strong><br>
           睡眠 ${plan.sleep}% ＋ 気分 ${plan.mood}% ＋ 宿屋 ${plan.inn}%<br>
           <small>戦闘不能時は宿屋で ${plan.minutes} 分休息。習慣達成か回復薬ですぐに復帰できます。<br>
@@ -4626,7 +4672,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             return `<button data-day="${i}" class="${i===offset?"chosen":""}">${i?week[d.getDay()]:"今日"}<br>${d.getDate()}</button>`;
           }).join("")}</div>
 
-          <small>${state.sleepPlan?.on?"☾ "+[0,1].map(i=>nightAt(state.sleepPlan,day,i)).filter(w=>getDateKey(new Date(w.start))===key).map(w=>w.bed+" 就寝予定").join(" ・ "):""}</small><small>${offset?"変更は繰り返し予定に反映されます。":"時間を過ぎても今日中なら達成できます。"}</small></div>`+
+          <small>${state.sleepPlan?.on?[0,1].map(i=>nightAt(state.sleepPlan,day,i)).filter(w=>w&&getDateKey(new Date(w.start))===key).map(w=>"☾ "+w.bed+" 就寝予定").join(" ・ "):""}</small><small>${offset?"変更は繰り返し予定に反映されます。":"時間を過ぎても今日中なら達成できます。"}</small></div>`+
           (waiting.length?`<div class="panel rq"><small>控え ・ ${waiting.map(h=>escapeHtml(h.title)).join("、")}</small><button id="pickBench">${offset?"曜日の編成を変更":"今日だけ入れ替える"}</button></div>`:"")+
           list.map((h,i)=>`<div class="panel rq"><div class="row"><strong>${h.time?h.time+"　":state.prefs.anytime?"いつでも　":""}${escapeHtml(h.title)}</strong>${done(h)?"✓":""}</div>
           <small>${equippedIds(key).map(chainOf).filter(c=>c?.ids.includes(h.id)).map(c=>"⚭ "+esc(c.title)+"　"+(c.ids.indexOf(h.id)+1)+" / "+c.ids.length).join("")}</small>
@@ -5224,22 +5270,49 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       const screenNight=$("sleepScreen"), planKeys=["workBed","workRise","freeBed","freeRise"];
       const defaults={on:false,workBed:"23:00",workRise:"06:00",freeBed:"23:00",freeRise:"08:00",since:0};
       let sleeping=false, dawn=0, warned=0, boundary;
+      const validTime=t=>typeof t==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+      function hoursFor(p,day){
+        const key=getDateKey(day),prefix=[0,6].includes(day.getDay())?"free":"work";
+        if(Object.hasOwn(p.dates||{},key))return p.dates[key];
+        return {bed:p[prefix+"Bed"],rise:p[prefix+"Rise"]};
+      }
+      function conflict(p){
+        for(const k of Object.keys(p.dates||{})){
+          const x=p.dates[k];
+          if(!x)continue;
+          if(!validTime(x.bed)||!validTime(x.rise)||x.bed===x.rise)return shortDate(k)+" の就寝と起床を別の時刻にしてください。";
+          const prev=hoursFor(p,localDay(shiftDay(k,-1))),next=hoursFor(p,localDay(shiftDay(k,1)));
+          if(prev&&x.bed>x.rise&&prev.rise>=x.bed)return shortDate(k)+" の休息が前日と重なります。";
+          if(next&&next.bed>next.rise&&x.rise>=next.bed)return shortDate(k)+" の休息が翌日と重なります。";
+        }
+        return "";
+      }
       function validPlan(p){
         if(!p||typeof p.on!=="boolean"||!Number.isSafeInteger(p.since)||p.since<0||
           !planKeys.every(k=>typeof p[k]==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(p[k])))return false;
         if(p.workBed===p.workRise||p.freeBed===p.freeRise)return false;
+        if(p.dates!==undefined){
+          if(!p.dates||typeof p.dates!=="object"||Array.isArray(p.dates))return false;
+          for(const [k,x] of Object.entries(p.dates)){
+            if(!/^\d{4}-\d\d-\d\d$/.test(k)||getDateKey(localDay(k))!==k)return false;
+            if(x!==null&&(!x||!validTime(x.bed)||!validTime(x.rise)))return false;
+          }
+          if(conflict(p))return false;
+        }
         return (p.workBed<p.workRise||p.workBed>p.freeRise)&&(p.freeBed<p.freeRise||p.freeBed>p.workRise);
       }
       function nightAt(p,date,offset=0){
         const day=new Date(date);
         day.setHours(12,0,0,0);day.setDate(day.getDate()+offset);
-        const key=[0,6].includes(day.getDay())?"free":"work",bed=p[key+"Bed"],rise=p[key+"Rise"];
+        const hours=hoursFor(p,day);
+        if(!hours)return null;
+        const {bed,rise}=hours;
         const end=day.setHours(...rise.split(":").map(Number),0,0);
         if(bed>rise)day.setDate(day.getDate()-1);
         return {start:day.setHours(...bed.split(":").map(Number),0,0),end,rise,bed};
       }
       function currentNight(p,now){
-        return [nightAt(p,now),nightAt(p,now,1)].find(w=>w.start<=now&&now<w.end);
+        return [nightAt(p,now),nightAt(p,now,1)].find(w=>w&&w.start<=now&&now<w.end);
       }
       function activeMinutes(since,now){
         const p=state.sleepPlan;
@@ -5248,6 +5321,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         // Walk backwards only until the existing eight-hour offline cap.
         for(let i=1;edge>since&&awake<28800000&&i>=-600;i--){
           const w=nightAt(p,now,i);
+          if(!w)continue;
           if(w.end<=p.since||w.end<=since)break;
           if(w.start>=edge||w.end<=w.start)continue;
           awake+=Math.max(0,edge-w.end);
@@ -5259,34 +5333,95 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         $("sleepSwitch").setAttribute("aria-pressed",String(on));
         $("sleepSwitch").textContent=on?"ON":"OFF";
       }
+      let editDay=getDateKey(),dates={};
+      function nightLabel(w){
+        const a=getDateKey(new Date(w.start)),b=getDateKey(new Date(w.end));
+        return shortDate(a)+" "+w.bed+" → "+(a===b?"":shortDate(b)+" ")+w.rise;
+      }
       function readPlan(){
-        return {on:$("sleepSwitch").getAttribute("aria-pressed")==="true",since:Date.now(),
+        return {on:$("sleepSwitch").getAttribute("aria-pressed")==="true",since:Date.now(),dates:{...dates},
           ...Object.fromEntries(planKeys.map(k=>[k,$(k).value]))};
       }
       function hint(){
         const p=readPlan();
-        if(!validPlan(p))return $("sleepHint").textContent="就寝と起床を別の時刻にし、前日の休息と重ならないようにしてください。";
+        if(!validPlan(p))return $("sleepHint").textContent=conflict(p)||"就寝と起床を別の時刻にし、前日の休息と重ならないようにしてください。";
         const w=currentNight(p,Date.now());
-        $("sleepHint").textContent=!p.on?"保存すると休息をオフにします。":w?"保存すると "+w.rise+" まで休息に入ります。":"保存すると次の就寝時刻から有効です。";
+        $("sleepHint").textContent=!p.on?"全体OFFです。予定だけ保存し、休息は開始しません。":w?"保存すると "+shortDate(getDateKey(new Date(w.end)))+" "+w.rise+" まで休息に入ります。":"保存すると次の就寝時刻から有効です。";
       }
-      function loadPlan(){
+      function calendar(){
+        const p=readPlan(),day=localDay(editDay),first=monthDay(editDay,0,1);
+        $("nightMonth").textContent=day.getFullYear()+"年 "+(day.getMonth()+1)+"月";
+        const grid=$("nightGrid"),weekdays="日月火水木金土";
+        grid.replaceChildren();
+        for(const text of weekdays){
+          const el=document.createElement("span");el.textContent=text;grid.append(el);
+        }
+        for(let k=first;k.slice(0,7)===first.slice(0,7);k=shiftDay(k,1)){
+          const date=localDay(k),x=hoursFor(p,date),btn=document.createElement("button");
+          btn.type="button";btn.dataset.date=k;
+          if(k===first)btn.style.gridColumnStart=date.getDay()+1;
+          btn.className=!x?"off":dates[k]?"custom":"";
+          btn.setAttribute("aria-pressed",String(k===editDay));
+          if(k===getDateKey())btn.setAttribute("aria-current","date");
+          btn.setAttribute("aria-label",shortDate(k)+(x?(dates[k]?" 個別":" 基本")+(x.bed>x.rise?" 前日":"")+" 就寝 "+x.bed+" 起床 "+x.rise:" 休息なし"));
+          btn.textContent=date.getDate();
+          for(const time of x?[x.bed,x.rise]:["OFF"]){
+            const el=document.createElement("span");el.textContent=time;btn.append(el);
+          }
+          grid.append(btn);
+        }
+        const x=hoursFor(p,day),mode=!x?"off":dates[editDay]?"custom":"base";
+        $("nightDate").textContent=(day.getMonth()+1)+"月"+day.getDate()+"日（"+weekdays[day.getDay()]+"）起床";
+        for(const btn of document.querySelectorAll("[data-night]")){
+          const active=btn.dataset.night===mode;
+          btn.classList.toggle("chosen",active);btn.setAttribute("aria-pressed",String(active));
+        }
+        $("nightFields").style.display=mode==="custom"?"grid":"none";
+        for(const [key,id] of [["bed","dateBed"],["rise","dateRise"]]){
+          $(id).disabled=mode!=="custom";
+          if(x&&$(id).value!==x[key])$(id).value=x[key];
+        }
+        $("nightRange").textContent=!x?"この日に起きる休息はありません。":!x.bed||!x.rise?"時刻を入力してください。":(x.bed>x.rise?"前日 ":"当日 ")+x.bed+" 就寝 → 当日 "+x.rise+" 起床";
+      }
+      $("nightGrid").onclick=e=>{
+        const btn=e.target.closest("[data-date]");
+        if(btn){editDay=btn.dataset.date;calendar();$("nightGrid").querySelector("[aria-pressed=true]").focus({preventScroll:true})}
+      };
+      for(const btn of document.querySelectorAll("#sleepPlan [data-step]"))btn.onclick=()=>{
+        editDay=monthDay(editDay,Number(btn.dataset.step),1);calendar();
+      };
+      $("nightToday").onclick=()=>{editDay=getDateKey();calendar()};
+      for(const btn of document.querySelectorAll("[data-night]"))btn.onclick=()=>{
+        const mode=btn.dataset.night;
+        if(mode==="base")delete dates[editDay];
+        if(mode==="off")dates[editDay]=null;
+        if(mode==="custom")dates[editDay]??=hoursFor({...readPlan(),dates:{}},localDay(editDay));
+        calendar();hint();
+      };
+      function loadPlan(keep=false){
         const p=state.sleepPlan||defaults;
+        dates=JSON.parse(JSON.stringify(p.dates||{}));
+        if(!keep)editDay=getDateKey();
         setSwitch(p.on);planKeys.forEach(k=>$(k).value=p[k]);
+        calendar();
         $("sleepHint").textContent=p.on?"休息設定は有効です。":"現在はオフです。ON にして保存すると有効になります。";
       }
       $("sleepSwitch").onclick=()=>{setSwitch(!readPlan().on);hint()};
-      $("sleepPlan").oninput=hint;
+      $("sleepPlan").oninput=e=>{
+        if(e.target.id==="dateBed"||e.target.id==="dateRise")dates[editDay]={bed:$("dateBed").value,rise:$("dateRise").value};
+        calendar();hint();
+      };
       $("sleepPlan").onsubmit=e=>{
         e.preventDefault();
         if(busy||sleeping)return;
         const p=readPlan(),old=state.sleepPlan;
-        if(!validPlan(p))return hint();
+        if(!validPlan(p)){$("baseHours").open=!conflict(p);hint();$("sleepHint").scrollIntoView({block:"center"});return}
         const w=p.on&&currentNight(p,Date.now());
-        if(w&&!confirm("今から "+w.rise+" までルーティンクエストを操作できません。休息を開始しますか？"))return;
+        if(w&&!confirm("今から "+shortDate(getDateKey(new Date(w.end)))+" "+w.rise+" までルーティンクエストを操作できません。休息を開始しますか？"))return;
         state.sleepPlan=p;
         if(!saveState()){state.sleepPlan=old;return}
-        loadPlan();syncNight();
-        if(!sleeping)showToast("休息設定を保存しました");
+        loadPlan(true);renderExtra();renderStatus();syncNight();
+        if(!sleeping)showToast(p.on?"休息設定を保存しました":"予定を保存しました（休息は全体OFF）");
       };
       for(const h of SLEEP_STEPS)$("actualSleep").add(new Option(h===4?"4時間以下":h===8?"8時間以上":Math.floor(h)+"時間"+(h%1?"30分":""),h));
       function silenceNight(){
@@ -5342,7 +5477,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         const p=state.sleepPlan,now=Date.now();
         if(!p?.on){const n=$("nightWarning");if(!n.hidden){n.hidePopover?.();n.hidden=true}return false}
         const w=currentNight(p,now);
-        const next=[0,1,2].map(i=>nightAt(p,now,i)).find(n=>n.start>now);
+        const next=[0,1,2].map(i=>nightAt(p,now,i)).find(n=>n&&n.start>now);
         const warn=!w&&next&&next.start-now<=900000;
         if(warn&&warned!==next.start){
           warned=next.start;
@@ -5355,7 +5490,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(!warn&&!$("nightWarning").hidden){
           $("nightWarning").hidePopover?.();$("nightWarning").hidden=true;
         }
-        const at=w?w.end:next.start-(warn?0:900000);
+        const at=w?w.end:next?next.start-(warn?0:900000):now+3600000;
         boundary=setTimeout(()=>syncNight(),Math.max(20,at-now));
         if(w){
           if(!sleeping&&!resuming&&!away&&!document.hidden)saveState();
@@ -5371,7 +5506,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       function checkDawn(){
         const p=state.sleepPlan;
         if(!p?.on||sleeping||dawn)return;
-        const end=nightAt(p,Date.now()).end;
+        const end=nightAt(p,Date.now())?.end;
         if(end<=Date.now()&&end>p.since&&end!==(state.lastDawn||0))morning(end);
       }
       // Recheck on input as background tabs may throttle or pause timers.
