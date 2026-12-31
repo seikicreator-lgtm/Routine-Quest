@@ -1404,6 +1404,58 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 #pathPane .branch .pathItem button{overflow-wrap:anywhere}
 #pathModal #freshSeed[hidden]{display:none}
 @media(max-width:375px){.habit-card.movable .habit-actions{display:grid;grid-template-columns:auto auto}}
+
+#atlasBtn{top:50px}
+#battleGear,#charGear{width:39px;height:39px;display:grid;place-items:center;font-size:21px;background:#21150dec;border:1px solid #b6955d;border-radius:4px;color:#edce91}
+#battleGear{position:absolute;top:6px;right:6px;z-index:10}
+.hud-enemy{max-width:calc(100% - 62px)}
+#charGear{flex:0 0 39px;font-size:20px!important}
+#pages{align-items:center}
+#pages button:first-child{flex:.85}
+#viewConfig .settingGroup{margin-bottom:7px}
+#viewConfig summary,#pathModal summary{padding:13px 12px;background:linear-gradient(#352416,#28190f);color:#efd297;font-size:15px;border:1px solid #84653d;cursor:pointer;border-radius:4px}
+.switches label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border-bottom:1px solid #664826}
+.switches input{width:23px;height:23px;accent-color:#75ae94}
+.switches select{font:inherit;padding:6px;background:#21160e;color:#ebcc96}
+#viewPlan>.panel{margin-bottom:8px}
+#viewPlan .mode-switch,#viewPlan .progress-wrap{margin:4px 0}
+#slots{flex:1;text-align:left;background:none;border:none;color:#eacb90;font:inherit;font-size:13px;padding:8px 0}
+#openAddModalBtn{width:46px;padding:3px;font-size:24px}
+#viewQuest .habit-top{cursor:pointer;min-height:96px}
+#viewQuest .habit-card{min-height:0}
+#viewQuest .movable{min-height:147px;display:grid;align-items:center}
+#viewQuest .habit-card.done .habit-title:after{content:" ✓";color:#285749}
+#viewQuest .habit-card .habit-title{font-size:16px}
+#viewQuest .habit-card .growth{margin-block:7px}
+#shelfList .row{margin-block:10px}
+#shelfList .row button{white-space:nowrap;padding-inline:2px}
+#shelfList .pathItem{gap:7px}
+#pathPane #shelfList .pathItem button{padding:5px;font-size:13px}
+#pathPane .pathItem>div{overflow-wrap:anywhere}
+#pathModal .linkLine{display:flex;gap:4px;align-items:center}
+#pathModal .linkLine span{flex:1;min-width:0}
+#pathModal .linkLine button{width:40px;flex:none}
+#pathModal #chainWeek{gap:2px}
+#chainWeek button{padding:4px}
+#pathPane .constellation{background:radial-gradient(ellipse at 50% 36%,#353049,#161320 80%);border:1px solid #a78855}
+.constellation .node36{display:flex;gap:12px;align-items:center;background:#120e19b0;padding:9px 12px;border-radius:5px;border:1px solid #695046;color:#eddeca}
+.constellation .node36>div{flex:1}
+.constellation .jewel{height:36px;width:32px;flex:none}
+.constellation .next36{box-shadow:inset 0 0 16px #eabc4b24;border-color:#dcb46f;color:#ffdd94}
+.goldLink{margin-left:26px;border-left:3px double #c39958;padding:5px 14px;font-size:12px;color:#dcbc88}
+.pairRow{padding:8px 0;border-top:1px solid #6b5130}
+#commands .linkCmd{border-color:#dcb270}
+#commands .linkCmd>span{text-align:left;line-height:1.18}
+#commands .linkCmd small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e4bf79;font-size:10px}
+#commands .linkCmd:enabled .jewel{filter:drop-shadow(0 0 3px #ffcd61)}
+.chainBurst{position:absolute;z-index:18;left:50%;top:45%;transform:translate(-50%,-50%);white-space:nowrap;background:#170e09ec;color:#ffdc86;padding:7px 16px;border-block:2px solid #bf9050;pointer-events:none;font-weight:bold}
+.noaura #heroSprite .sprite-img,.noaura #heroCanvas,.noaura .portrait{filter:none!important}
+.noretro main,.noretro dialog,.noretro .modal-backdrop{filter:none}
+.nodamage .floatDamage,.nodamage .wound b,.nodamage #impact strong,.nologs #battleLog{display:none!important}
+.lightFx .battle-stage *,.lightFx .portrait{animation:none!important}
+.lightFx .ember,.lightFx .bladeStrike{display:none!important}
+#pathModal .rq p{white-space:pre-wrap}
+
 </style></head>
 <body>
   <dialog id="pathModal" aria-label="習慣と目標の設定"></dialog>
@@ -1446,7 +1498,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             <button id="innPotion">回復薬で復帰</button>
           </div>
         </div><div id="light" aria-hidden="true"></div>
-          <button id="atlasBtn" aria-label="冒険地図を開く">冒険地図</button>
+          <button id="battleGear" aria-label="コンフィグ">⚙</button><button id="atlasBtn" aria-label="冒険地図を開く">冒険地図</button>
 
           <!-- 敵HUD（左上） -->
           <div class="hud-box hud-enemy">
@@ -1492,14 +1544,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 
       <section class="view" id="viewPlan">
         <button id="guild"></button><button id="openJournal">✦　冒険日誌 ・ 週間／月間レポート　›</button>
-        <div id="agenda"></div>
-      </section>
-      <!-- 2. スキル（ルーティン）画面 -->
-      <section class="view" id="viewQuest">
-        <div id="skillTabs" aria-label="スキルメニュー"></div>
-        <div id="pathPane" class="rq" hidden></div>
-        <div id="trainingPane">
-        <div class="panel"><div id="slots"></div><div class="kitActions"><button id="editKit">曜日別の装備編成</button><button id="todayKit">今日だけ変更</button></div></div>
+        <div class="panel"><div class="kitActions"><button id="editKit">曜日別の装備編成</button><button id="todayKit">今日だけ変更</button></div></div>
         <div class="mode-switch">
           <button type="button" class="mode-btn" data-mode="normal">通常</button>
           <button type="button" class="mode-btn" data-mode="holiday">休日</button>
@@ -1514,16 +1559,22 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
         </div>
 
-        <button type="button" class="primary-btn" id="openAddModalBtn">＋ 新しいスキル（習慣）を追加</button>
-
+        <div id="agenda"></div>
+      </section>
+      <!-- 2. スキル（ルーティン）画面 -->
+      <section class="view" id="viewQuest">
+        <div id="skillTabs" aria-label="スキルメニュー"></div>
+        <div id="pathPane" class="rq" hidden></div>
+        <div id="trainingPane">
+        <div class="row"><button id="slots"></button><button type="button" class="primary-btn" style="flex:0 0 46px" id="openAddModalBtn" aria-label="新しいスキルを追加">＋</button></div>
         <div class="quest-list" id="questList"></div></div>
       </section>
 
       <!-- 3. ステータス（睡眠・気分）画面 -->
       <section class="view" id="viewStatus">
-        <div class="row" id="pages"><button>キャラ</button><button>コンディション</button><button>冒険記録</button><button>星座</button></div>
+        <div class="row"><div class="row" style="flex:1" id="pages"><button>キャラ</button><button>コンディション</button><button>冒険記録</button></div><button id="charGear" aria-label="コンフィグ">⚙</button></div>
         <div id="profile"></div>
-        <div id="condition" hidden>
+        <div id="condition" hidden><div class="panel rq"><strong id="innSummary"></strong><div class="pathLine"><button id="toTown">宿屋へ</button><button id="innConfig">睡眠設定</button></div></div>
         <div class="panel">
           <h2 class="panel-title">
             <span>本日の睡眠時間（目標 7h〜）</span>
@@ -1564,7 +1615,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       </div>
       </section>
       <section class="view" id="viewConfig">
-        <h2 class="panel-title">コンフィグ</h2>
+        <h2 class="panel-title">コンフィグ</h2><button class="nav-btn" hidden id="settingsTab" style="display:none" data-tab="config"></button>
         <section class="panel rq" style="margin-bottom:10px">
           <button type="button" id="updateApp" class="gold">↻　最新版に更新</button>
           <small id="updateInfo" role="status">セーブデータを残して、アプリを読み直します。</small>
@@ -1653,13 +1704,10 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2 3 5v7q1 6 9 10 8-4 9-10V5ZM12 6v12M7 10h10"/></svg></span>
         <span>スキル</span>
       </button>
+      <button class="nav-btn" id="townNav" data-tab="town"><span><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M3 21V5h3v3h3V3h6v5h3V5h3v16H3Zm7 0v-6a2 2 0 014 0v6M6 11v3m12-3v3"/></svg></span><span>拠点</span></button>
       <button type="button" class="nav-btn" data-tab="status">
         <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 19l5-9 3 5 6-12 6 16ZM12 11l4 2 2-3"/></svg></span>
-        <span>ステータス</span>
-      </button>
-      <button type="button" class="nav-btn" data-tab="config">
-        <span aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M9 2h6l1 4 4-1 2 5-3 2 3 3-3 5-4-1-1 3H9l-1-4-4 1-2-5 3-2-3-3 3-5 4 2ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg></span>
-        <span>コンフィグ</span>
+        <span>キャラ</span>
       </button>
     </nav>
   </div>
@@ -1820,17 +1868,17 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 
       /* ---------- バトル計算＆演出 ---------- */
       function calcParams() {
-        const v=stats(),buff=activeBonds();
+        const v=stats(),buff=state.legacy,chain=linkStats();
         const log = getTodayLog();
-        const equipped = due().length;
+        const equipped = equippedIds().filter(Boolean).length;
         const done = Math.min(4,log.completedHabitIds.length);
         const sleepBonus = log.sleep ? Math.max(0, Math.round((log.sleep - 4) * 3)) : 0;
         const moodBonus = log.mood ? log.mood * 2 : 0;
         return {
           criticalChance: Math.min(0.35, v[6] / 100+buff[3]/100),
-          atk: boost(1)+v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus+gearBonus(0)+state.seals.length*2+(state.job===0?2:talent()===1?5:0)+buff[1]*bonds[1][3],
-          def: boost(2)+(talent()===2?5:0)+v[2] + v[5] + 5 + equipped + done * 2 + sleepBonus+gearBonus(3)+buff[2]*bonds[2][3],
-          maxHp: boost(0)+v[0]*5 + 100 + equipped * 10 + sleepBonus * 5+buff[0]*bonds[0][3]
+          atk: [0,1,2,3,5,5][tierFor(state.chainPeak)]+boost(1)+v[1] + v[3] + v[4] + 10 + equipped * 2 + done * 4 + moodBonus+gearBonus(0)+state.seals.length*2+(state.job===0?2:talent()===1?5:0)+buff[1]*bonds[1][3],
+          def: chain.DEF+boost(2)+(talent()===2?5:0)+v[2] + v[5] + 5 + equipped + done * 2 + sleepBonus+gearBonus(3)+buff[2]*bonds[2][3],
+          maxHp: chain.HP+boost(0)+v[0]*5 + 100 + equipped * 10 + sleepBonus * 5+buff[0]*bonds[0][3]
         };
       }
 
@@ -2011,7 +2059,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           wake();saveState();
         }
         const minutes=activeMinutes(since,Date.now());
-        const hits=Math.min(48,Math.floor(minutes/10));
+        const hits=state.prefs.combat?Math.min(48,Math.floor(minutes/10)):0;
         if(!(hits>0))return;
         const p=calcParams();
         battle.heroMaxHp=p.maxHp;
@@ -2023,21 +2071,143 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         holdUntil=Date.now()+4800;
         showAway(minutes,hits,amount,before,oldHp,previous,priorSeals,lootSummary(beforeLoot));
       }
+
+      // Slots hold a skill ID or a chain ID. Resolve the actual habits only
+      // when computing daily progress, never for the four-slot stat bonus.
+      const chainOf=id=>state.chains.find(c=>c.id===id);
+      const member=id=>findSkill(id)||state.mastered.find(h=>h.id===id);
+      const itemsOf=id=>id?(chainOf(id)?.ids||[id]):[];
+      const dailySkills=key=>[...new Set(equippedIds(key).flatMap(itemsOf))].map(member).filter(Boolean);
+      const currentChains=()=>equippedIds().map(chainOf).filter(Boolean);
+      const chainRanks=[0,3,7,14,21,50], metals=["鉄","銅","銀","金","白金","魂"];
+      const tierFor=n=>chainRanks.filter(v=>n>=v).length-1;
+      const chainMark='<svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30" stroke="#e5bd73" fill="none" stroke-width="3" stroke-linecap="round"><path d="M12 15l-5 5a5 5 0 007 7l5-5m1-5 5-5a5 5 0 00-7-7l-5 5M11 21l10-10"/></svg>';
+      function pairs(h,k){return [Number(h.trait),Number(k.trait)].sort().join("")}
+      const pairNames=["生命の泉","不屈の肉体","不屈","朝の叡智","追い風","深呼吸","豊穣","練磨","鉄壁","戦術","疾風の刃","鋼の精神","勝ち運","堅城","守りの書","軽業","精神統一","幸運の盾","探究心","速読","明鏡止水","星読み","疾走","無心","先駆者","静寂","幸運の加護","巡り合わせ"];
+      const pairBook={};
+      for(let a=0;a<7;a++)for(let b=a;b<7;b++){
+        const key=""+a+b;
+        const kind=({"01":"HP","02":"軽減","14":"通常攻撃","25":"DEF","35":"必殺技","36":"獲得EXP","45":"回避","56":"ドロップ率"})[key]||["HP","通常攻撃","DEF","必殺技","回避","軽減","獲得EXP"][(a+b)%7];
+        pairBook[key]={name:pairNames[Object.keys(pairBook).length],kind,unit:kind==="HP"?4:["通常攻撃","必殺技"].includes(kind)?2:1};
+      }
+      const pairEffect=(k,t)=>pairBook[k].kind+" +"+pairBook[k].unit*t+(['HP','DEF'].includes(pairBook[k].kind)?"":"%");
+      function linkStats(){
+        const out={HP:0,DEF:0,通常攻撃:0,必殺技:0,回避:0,軽減:0,獲得EXP:0,ドロップ率:0};
+        for(const [key,p] of Object.entries(pairBook))out[p.kind]+=tierFor(state.links[key]||0)*p.unit;
+        for(const k in out)out[k]=Math.min(out[k],({HP:40,DEF:10,通常攻撃:20,必殺技:20,回避:10,軽減:10,獲得EXP:15,ドロップ率:5})[k]);
+        return out;
+      }
+      function chainDamage(atk,base,combo){
+        const extra=combo.full?atk*(combo.chain.times>=50?12:8):0;
+        return {extra,total:extra+Math.round(base*(1+(combo.size-1)*.2))};
+      }
+      function chainStep(h,log){
+        const chain=currentChains().find(c=>c.ids.includes(h.id));
+        if(!chain)return {size:1};
+        const ids=chain.ids,i=ids.indexOf(h.id),order=log.completedHabitIds.filter(id=>ids.includes(id));
+        // Only a strictly ordered prefix earns extra damage. Other habits can interleave.
+        if(order.length!==i+1||order.some((id,j)=>id!==ids[j]))return {size:1};
+        let learned="";
+        if(i){
+          const key=pairs(member(ids[i-1]),h);
+          const n=state.links[key]=(state.links[key]||0)+1;
+          if(chainRanks.includes(n))learned=pairBook[key].name+" Lv."+tierFor(n)+"　"+pairEffect(key,tierFor(n));
+        }
+        const full=i===ids.length-1&&chain.last!==getDateKey();
+        if(full){
+          chain.times++;chain.last=getDateKey();
+          state.chainPeak=Math.max(state.chainPeak,chain.times);
+        }
+        return {size:i+1,full,learned,chain};
+      }
+      function detach(id){
+        for(const row of [...state.kit.week,state.kit.once?.slots])if(row?.includes(id))row[row.indexOf(id)]=null;
+      }
+      function chainEditor(original,first){
+        const pool=state.habits.concat(state.mastered);
+        if(pool.length<2)return showToast("育成中・習得済みの習慣が2つ必要です");
+        const ids=original?.ids.slice()||[first?.id||pool[0].id];
+        pathEdit(2,original?"連携を編集":"新しい連携",`<label>連携名<input id="pathName" maxlength="24" required placeholder="朝の鍛錬" value="${esc(original?.title||"")}"></label>
+          <small>自動編成する曜日 ・ 手動編成は予定から変更</small><div class="row" id="chainWeek">${[...week].map((v,i)=>`<button type="button" class="${(original?.days??"0123456").includes(i)?"chosen":""}">${v}</button>`).join("")}</div>
+          <div id="linksEdit"></div><small>2〜4個を1枠に装備。個々の曜日より連携の曜日が優先されます。習得済みも使えます。</small>
+          ${original?action("delChain","連携を解散"):""}`,"連携を保存",()=>{
+            if(ids.length<2)return $("pathError").textContent="もう1つ習慣を追加してください";
+            const days=[...$("chainWeek").children].map((b,i)=>b.classList.contains("chosen")?i:"").join("");
+            const title=$("pathName").value.trim();
+            if(original){
+              for(const row of [...state.kit.week,state.kit.once?.slots])if(row?.includes(original.id)&&row.some(id=>id!==original.id&&itemsOf(id).some(x=>ids.includes(x))))
+                return $("pathError").textContent="手動編成で習慣が重複します。予定で重複する枠を外してください。";
+            }
+            pathSave(()=>{
+              if(original)Object.assign(original,{title,days,ids});
+              else state.chains.unshift({id:"chain_"+Date.now()+"_"+Math.random().toString(36).slice(2),title,ids,days,times:0});
+            },"保存しました。装備状況は予定で確認できます",4);
+          });
+        $("chainWeek").onclick=e=>{if(e.target.tagName==="BUTTON")e.target.classList.toggle("chosen")};
+        if(original)modal.querySelector("[data-path=delChain]").onclick=()=>{
+          if(confirm("連携を解散しますか？ 装備から外れます。習慣・獲得済みの能力は残ります。"))pathSave(()=>{detach(original.id);state.chains.splice(state.chains.indexOf(original),1)},"解散しました");
+        };
+        function draw(){
+          const rest=pool.filter(h=>!ids.includes(h.id));
+          $("linksEdit").innerHTML=ids.map((id,i)=>`<div class="linkLine"><span>${i+1}　${esc(member(id).title)}</span>${action("up","↑",i,!i)}${action("down","↓",i,i===ids.length-1)}${action("minus","×",i)}</div>`).join("")+
+            (ids.length<4&&rest.length?`<div class="pathLine"><div><select id="joinPick" aria-label="習慣を選択">${choices(rest.map(h=>(count(h)>=50?"★ ":"")+h.title))}</select></div>${action("join","＋ 追加")}</div>`:"");
+          $("linksEdit").onclick=e=>{
+            const b=e.target.closest("button");if(!b||b.disabled)return;
+            const i=+b.dataset.k,op=b.dataset.path;
+            if(op==="join")ids.push(rest[+$("joinPick").value].id);
+            else if(op==="minus")ids.splice(i,1);
+            else ids.splice(i+(op==="up"?-1:1),0,ids.splice(i,1)[0]);
+            draw();
+          };
+        }
+        draw();
+      }
+      function chainPage(){
+        const done=getTodayLog().completedHabitIds,bestTier=tierFor(state.chainPeak);
+        pane.innerHTML=`<section class="panel"><div class="pathHead">${chainMark}<div><strong>スキルチェーン</strong><small>最多完走 ${state.chainPeak} 回 ・ ATK +${[0,1,2,3,5,5][bestTier]}</small></div></div>
+        <small>いつもの行動の後に、新しい習慣をひとつ。順番どおりで攻撃 +20 / 40 / 60%。完走で連携奥義。順番を変える日は「予定」で個別に達成できます。共鳴も通常どおり進みます。</small>
+        ${action("newChain","＋ 連携を作る","",false,"gold")}</section>`+
+        state.chains.map((c,i)=>{
+          const t=tierFor(c.times),today=currentChains().includes(c),next=c.ids.find(id=>!done.includes(id));
+          return `<section class="panel constellation"><div class="pathLine"><div><strong>${esc(c.title)}</strong><small>${today?"本日装備中":"控え"} ・ ${[...c.days].map(d=>week[d]).join("")||"手動のみ"}</small></div>${action("chainEdit","編集",i,false,"compact")}</div>
+          <small>${metals[t]}の鎖　${c.times} 回 ${t<5?" / "+chainRanks[t+1]:"・ 連携奥義強化"}</small><progress value="${c.times}" max="${chainRanks[t+1]||50}"></progress>
+          ${c.ids.map((id,j)=>{
+            const h=member(id),key=j&&pairs(member(c.ids[j-1]),h);
+            return (j?`<div class="goldLink">✦　${pairBook[key].name} ・ ${state.links[key]||0} 回</div>`:"")+`<div class="node36 ${today&&next===id?"next36":""}">${jewel(rank(count(h)))}<div>${esc(h.title)}<small>${traits[h.trait]} ・ ${count(h)>=50?"永久習得":count(h)+"/50"}</small></div>${done.includes(id)?"✓":today&&next===id?"次へ":""}</div>`;
+          }).join("")}${action("kit","装備を確認する",i)}</section>`;
+        }).join("")+
+        `<section class="panel"><strong>連携アビリティ　${Object.values(state.links).filter(n=>n>=3).length} / 28</strong>
+        <small>先頭から順に達成すると隣同士の属性を強化。3・7・14・21・50回で成長します。同じ効果には上限があります。</small>
+        <p>${Object.entries(linkStats()).filter(([,v])=>v).map(([k,v])=>k+" +"+v+(["HP","DEF"].includes(k)?"":"%")).join("　")||"まだ発動していません"}</p>
+        <details><summary>組み合わせ図鑑</summary>${Object.entries(pairBook).sort((a,b)=>(state.links[b[0]]||0)-(state.links[a[0]]||0)).map(([k,p])=>{
+          const n=state.links[k]||0,t=tierFor(n);
+          return `<div class="pairRow">${p.name}　${[...k].map(x=>traits[x].slice(0,3)).join(" × ")}<small>${n} 回 ・ ${t?"Lv."+t:"解放時"}　${pairEffect(k,t||1)}</small></div>`;
+        }).join("")}</details>
+        <small>旧星座から継承　${state.legacy.map((v,i)=>v?bonds[i][1]+" "+effect(i,v):"").filter(Boolean).join("、")||"なし"}</small></section>`;
+      }
+
+
       const slotSteps=[[1,5],[5,6],[10,7],[15,8],[20,9],[30,10],[40,12],[50,15]];
       function capacity(){
         const lv=level().lv;
         return Math.max(state.kit.floor,slotSteps.filter(([min])=>lv>=min).pop()[1]);
       }
       function autoSlots(day){
-        const list=state.habits.filter(h=>h.days.includes(day)).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
-        return Array.from({length:4},(_,i)=>list[i]?.id??null);
+        if(!state.prefs.auto)return Array(4).fill(null);
+        const used=new Set(),slots=[];
+        for(const c of state.chains)if(c.days.includes(day)&&!c.ids.some(x=>used.has(x))){
+          slots.push(c.id);c.ids.forEach(x=>used.add(x));
+          if(slots.length===4)return slots;
+        }
+        const list=state.habits.filter(h=>!used.has(h.id)&&h.days.includes(day)).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+        return Array.from({length:4},(_,i)=>slots[i]??list[i-slots.length]?.id??null);
       }
       const findSkill=id=>state.habits.find(h=>h.id===id);
       function equippedIds(key=getDateKey()){
         const k=state.kit,d=localDay(key).getDay();
         return k.once?.date===key?k.once.slots:k.week[d]??autoSlots(d);
       }
-      const due=()=>equippedIds().map(findSkill).filter(Boolean);
+      const due=()=>dailySkills(getDateKey());
       function editKit(day=null,index=null){
         const d=$("kitEditor"),date=getDateKey(),current=new Date().getDay(),k=state.kit;
         const once=day===null,weekday=once?current:day,override=k.once?.date===date;
@@ -2045,19 +2215,19 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         const slots=(once?equippedIds():k.week[day]??autoSlots(day)).slice();
         const next=slots.indexOf(null),selected=index??(next<0?0:next);
         const done=getTodayLog().completedHabitIds;
-        const label=h=>h?jewel(rank(count(h)))+'<span>'+escapeHtml(h.title)+(once&&done.includes(h.id)?" ✓":"")+'</span>':"<span>＋ 空き</span>";
-        const reserve=state.habits.filter(h=>!slots.includes(h.id));
+        const label=h=>h?.ids?chainMark+"<span>"+esc(h.title)+" ("+h.ids.length+")</span>":h?jewel(rank(count(h)))+'<span>'+escapeHtml(h.title)+(once&&done.includes(h.id)?" ✓":"")+'</span>':"<span>＋ 空き</span>";
+        const reserve=state.chains.concat(state.habits).filter(h=>!slots.includes(h.id));
         d.innerHTML=`<header><strong>スキル装備編成</strong><button id="exitKit" aria-label="閉じる">×</button></header>
         <div class="kitTabs">${[..."今"+week].map((w,i)=>`<button data-week="${i-1}" aria-pressed="${i===0?once:i-1===day}">${i?w:"今日"}</button>`).join("")}</div>
         <header><b>${once?"今日だけ":week[day]+"曜日 ・ 毎週"}</b><small>${manual?"手動編成":once?"曜日に連動":"自動編成"}　・　自動保存</small></header>
         <small>${once?"今日の変更は明日には残りません。":override&&weekday===current?"今日は「今日だけ」の設定が優先されています。":"手動編成はスキルの繰り返し設定より優先されます。"}</small>
-        <div class="kitGrid">${slots.map((id,i)=>`<button data-pos="${i}" aria-pressed="${i===selected}"><i>${i+1}</i>${label(findSkill(id))}</button>`).join("")}</div>
+        <div class="kitGrid">${slots.map((id,i)=>`<button data-pos="${i}" aria-pressed="${i===selected}"><i>${i+1}</i>${label(chainOf(id)||findSkill(id))}</button>`).join("")}</div>
         <div class="kitActions"><button id="removeSlot" ${slots[selected]?"":"disabled"}>枠${selected+1}を外す</button><button id="resetKit">${once?"曜日設定に戻す":"自動編成に戻す"}</button></div>
         <b>控え　${reserve.length} 件</b><small>枠を選んで控えをタップ。装備中のスキルは矢印で入れ替えられます。</small>
         <div class="kitList">${reserve.map((h,i)=>`<button data-reserve="${i}">${label(h)}<small>${h.days.includes(weekday)?"予定あり":"予定外"}　→ ${selected+1}</small></button>`).join("")||"<small>控えはありません。</small>"}</div>
         <div class="kitActions">${slots.map((id,i)=>i===selected?"":`<button data-swap="${i}" ${!id&&!slots[selected]?"disabled":""}>${selected+1} ⇄ ${i+1}</button>`).join("")}</div>
         <div class="kitActions"><select id="copyDay" aria-label="コピー先">${[...week].map((w,i)=>i===day?"":`<option value="${i}">${w}曜日</option>`).join("")}</select><button id="copyKit">この編成を複製</button></div>
-        <small>自動編成は予定時刻順に4つまで。達成しても控えとの自動交代はありません。</small>`;
+        <small>自動編成は連携を優先し、残りは予定時刻順。達成しても控えとの自動交代はありません。</small>`;
         function update(change,target=day,pos=selected){
           if(date!==getDateKey()){rollover();return editKit()}
           const old=JSON.stringify(k);
@@ -2074,7 +2244,12 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           if(btn.id==="exitKit")return d.close();
           if(w!=null)return editKit(w==="-1"?null:Number(w));
           if(pos!=null)return editKit(day,Number(pos));
-          if(r!=null){slots[selected]=reserve[r].id;return commit(selected)}
+          if(r!=null){
+            const value=reserve[r].id,parts=itemsOf(value);
+            const overlapping=slots.map((id,i)=>i!==selected&&itemsOf(id).some(x=>parts.includes(x))?i:-1).filter(i=>i>=0);
+            if(overlapping.length&&!confirm("習慣が重なる枠 "+overlapping.map(i=>i+1).join("・")+" を外して装備しますか？"))return;
+            overlapping.forEach(i=>slots[i]=null);slots[selected]=value;return commit(selected)
+          }
           if(swap!=null){[slots[selected],slots[swap]]=[slots[swap],slots[selected]];return commit(Number(swap))}
           if(btn.id==="removeSlot"){slots[selected]=null;return commit(selected)}
           if(btn.id==="resetKit")return update(()=>{if(once)k.once=null;else k.week[day]=null});
@@ -2109,7 +2284,8 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         const box=$("commands"),done=getTodayLog().completedHabitIds;
         box.replaceChildren();
         equippedIds().forEach((id,i)=>{
-          const h=findSkill(id),btn=document.createElement("button");
+          const chain=chainOf(id),remaining=chain?.ids.filter(x=>!done.includes(x));
+          const h=chain?member(remaining[0]||chain.ids.at(-1)):findSkill(id),btn=document.createElement("button");
           if(!h){
             const create=!state.habits.length&&i===0;
             btn.className="emptySlot";
@@ -2120,6 +2296,12 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             btn.style.setProperty("--tone",tones[h.trait]);
             btn.innerHTML=jewel(rank(count(h)))+"<span>"+escapeHtml(h.title)+"</span>";
             btn.dataset.tip=h.title+(btn.disabled?"（達成済み）":" を達成して攻撃");
+            if(chain){
+              btn.className="linkCmd";
+              const progress=chain.ids.length-remaining.length+"/"+chain.ids.length;
+              btn.innerHTML=jewel(rank(count(h)))+"<span><small>⚭ "+progress+" "+esc(chain.title)+"</small>"+(remaining.length?esc(h.title):"達成済み")+"</span>";
+              btn.dataset.tip=chain.title+" "+progress+" "+btn.dataset.tip;
+            }
             btn.dataset.trait=h.trait;
             btn.onclick=()=>{rollover();if(btn.isConnected)complete(h)};
           }
@@ -2129,8 +2311,8 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       }
       function presentSkill(h,hit,blast,kills,aim,marks,weak){
         const stage=document.querySelector(".battle-stage");
-        const visible=()=>$("viewBattle").classList.contains("active");
-        const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const visible=()=>$("viewBattle").classList.contains("active")&&!sleeping;
+        const reduced=state.prefs.light||matchMedia("(prefers-reduced-motion: reduce)").matches;
         holdUntil=Date.now()+(blast?3600:2200);
         function impact(amount,roar){
           if(!visible())return;
@@ -2163,7 +2345,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             $("heroSprite").animate([{translate:"0 0"},{translate:"24px -22px"},{translate:"0 0"}],320);
             if(roar&&marks.length)stage.querySelectorAll(".unit:not(:disabled)").forEach(el=>el.animate([{filter:"brightness(1.65)"},{filter:"brightness(1)"}],450));
             else if(roar||!kills)focusNode()?.animate([{filter:"brightness(1.65)"},{filter:"brightness(1)"}],450);
-            if(roar)stage.animate([{translate:"-3px"},{translate:"3px"},{translate:"0px"}],{duration:100,iterations:3});
+            if(roar&&state.prefs.shake)stage.animate([{translate:"-3px"},{translate:"3px"},{translate:"0px"}],{duration:100,iterations:3});
           }
           setTimeout(()=>fx.remove(),roar?1250:820);
         }
@@ -2215,7 +2397,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         fx.style.left=a.x+"px";fx.style.top=a.y+"px";
         fx.innerHTML="<i></i><b>−"+amount+"</b>";
         hero.parentNode.append(fx);
-        if(!motionOff.matches){
+        if(!motionOff.matches&&!state.prefs.light){
           hero.animate([{translate:"0 0"},{translate:"-6px 3px",filter:"sepia(1) saturate(7) hue-rotate(-37deg)"},{translate:"2px -1px"},{translate:"0 0"}],300);
           for(let j=0;j<11;j++){
             const c=document.createElement("span"),angle=j*2.4;
@@ -2238,7 +2420,9 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         const dmg=special&&area===4?Math.ceil(p.maxHp*.2):Math.max(2,Math.round(hit*(special?[2.6,1.6,2,1.9,1][area]:1)));
         const note=special?["強烈な一撃","次の反撃に追撃","防御を半分無視","凍結で攻撃が遅れる","最大HPの20%"][area]:"DEF "+def+" で軽減";
         const extra=boss&&area===1&&index>0&&index%5===0?Math.ceil(hit*.7):0;
-        return {dmg:dmg+extra,title:special?bossArts[area]:extra?"侵食の追撃":foeName(id)+"の反撃",note,freeze:special&&area===3};
+        const perks=linkStats();
+        if(perks.回避&&Math.random()*100<perks.回避)return {dmg:0,title:"無心",note:"攻撃を回避！",freeze:false};
+        return {dmg:Math.max(1,Math.round((dmg+extra)*(1-perks.軽減/100))),title:special?bossArts[area]:extra?"侵食の追撃":foeName(id)+"の反撃",note,freeze:special&&area===3};
       }
       function stepBattle() {
         if(sleeping||state.rest)return;
@@ -2287,7 +2471,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           const {dmg,title,note,freeze}=counter(p,lineup(startWave)[attacker],index);
           if(freeze)holdUntil=Date.now()+4800;
           battle.heroHp=Math.max(0,battle.heroHp-dmg);
-          bloodImpact(dmg);
+          if(dmg){bloodImpact(dmg);
           cue("hit");
           enemyEl.classList.add("attack-enemy");
           heroEl.classList.add("hit-flash");
@@ -2296,6 +2480,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             heroEl.classList.remove("hit-flash");
           }, 220);
 
+          }
           if (battle.heroHp <= 0) {
             const plan=recoveryPlan(),from=Date.now();
             state.rest={from,until:from+plan.minutes*60000,rate:plan.rate,extra:false};
@@ -2440,7 +2625,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       }
       function pathSave(change,msg,next=pathTab){
         if(busy||sleeping)return;
-        const keys=["habits","library","goals","kit","bag","retired"];
+        const keys=["habits","library","goals","kit","bag","retired","mastered","chains"];
         const backup=JSON.parse(JSON.stringify(Object.fromEntries(keys.map(k=>[k,state[k]]))));
         change();
         if(!saveState()){
@@ -2451,6 +2636,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         renderBattle();renderProfile();showToast(msg);
       }
       function shelve(h){
+        if(state.chains.some(c=>c.ids.includes(h.id)))return showToast("連携で使用中です。連携から外してから書庫へ戻してください");
         pathEdit(0,"書庫に戻す",`<p>「${esc(h.title)}」を装備と予定から外します。達成 ${count(h)} 回、能力、曜日設定、目標とのつながりは残ります。</p>`,"書庫に戻す",()=>{
           pathSave(()=>{
             state.habits.splice(state.habits.indexOf(h),1);
@@ -2502,7 +2688,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
             pathSave(()=>{
               if(g)g.title=title;
               else{state.goals.unshift({title,chapters:[{name:$("firstChapter").value.trim(),links:[]}]});selectedGoal=0}
-            },g?"目標を変更しました":"第1章に習慣を追加しましょう",g?pathTab:2);
+            },g?"目標を変更しました":"第1章に習慣を追加しましょう",g?pathTab:3);
           });
         if(g)modal.querySelector("[data-path=deleteGoal]").onclick=()=>{
           if(confirm("目標と章を削除しますか？ 習慣は残ります。"))pathSave(()=>{state.goals.splice(state.goals.indexOf(g),1);selectedGoal=0},"目標を削除しました",3);
@@ -2560,49 +2746,42 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       function renderPath(){
         const goals=state.goals;
         $("trainingPane").hidden=pathTab!==0;pane.hidden=pathTab===0;
-        $("skillTabs").innerHTML=["育成中","書庫","成長ツリー","メイン"].map((t,i)=>`<button data-nav="${i}" aria-pressed="${i===pathTab}">${sigil([2,0,1,3][i])}${t}</button>`).join("");
-        if(!pathTab)return;
+        $("skillTabs").innerHTML=[[0,"育成中"],[1,"書庫"],[4,"連携"],[3,"クエスト"]].map(([i,t])=>`<button data-nav="${i}" aria-pressed="${i===pathTab}">${i===4?'<i class="sigil" style="background:#20130e">'+chainMark+'</i>':sigil([2,0,1,3][i])}${t}</button>`).join("");
+        if(pathTab===4)return chainPage();
+        if(!pathTab){pane.replaceChildren();return}
         const newGoal=action("create","＋ メインクエストを作る","",false,"gold");
         if(pathTab===1){
-          pane.innerHTML=`<section class="panel">${head(0,"スキルの書庫　"+state.library.length+" 件","育成枠 "+training()+" / "+capacity()+" ・ 書庫は枠を使いません")}
+          pane.innerHTML=`<section class="panel">${head(0,"スキルの書庫　"+pathSkills().length+" 件","育成枠 "+training()+" / "+capacity()+" ・ 書庫は枠を使いません")}
           <form id="seedForm"><label>習慣の種<input id="seedName" maxlength="100" required placeholder="いつか始めたいこと"></label>
           <div class="pathLine"><div><select aria-label="育てる能力" id="seedTrait">${choices(traits,0)}</select></div>${'<button class="gold">＋ 書庫に追加</button>'}</div></form></section>
-          <section class="panel"><strong>出番を待つ習慣</strong><small>育成開始後に「編集」で曜日や内容を調整できます。</small>
-          ${state.library.map((h,i)=>`<div class="pathItem">${jewel(rank(count(h)))}<div><b>${esc(h.title)}</b><small>${traits[h.trait]} ・ ${count(h)}回</small>${action("seedEdit","編集",i)}</div>${action("train","育成開始",i)}</div>`).join("")||"<p>まずは名前だけでも登録できます。</p>"}</section>`;
+          <section id="shelfList" class="panel"></section>`;
+          shelfList();
           $("seedForm").onsubmit=e=>{
             e.preventDefault();
             const name=$("seedName").value.trim();if(!name)return showToast("習慣の名前を入力してください");
-            pathSave(()=>state.library.unshift(seed(name,+$("seedTrait").value)),"書庫に追加しました");
+            shelfFilter=0;pathSave(()=>state.library.unshift(seed(name,+$("seedTrait").value)),"書庫に追加しました");
           };return;
         }
         if(!goals.length){
-          pane.innerHTML=`<section class="panel pathEmpty">${sigil(pathTab===2?1:3)}<strong>${pathTab===2?"成長ツリー":"メインクエスト"}</strong>
+          pane.innerHTML=`<section class="panel pathEmpty">${sigil(1)}<strong>${"メインクエスト"}</strong>
           <p>大きな目標を章に分け、毎日の習慣をつなげましょう。</p>
           <small>例　5km走れるようになる<br>第1章　外に出る → 朝の散歩を7回<br>第2章　自分のペースで走る → 軽いランニングを14回</small><p>初達成で称号「夢を紡ぐ者」と<br>限定装備「星願の宝冠」を獲得</p>${newGoal}</section>`;return;
         }
-        if(pathTab===3){
-          pane.innerHTML=`<section class="panel">${head(3,"メインクエスト","達成 "+goals.filter(g=>g.done).length+" / "+goals.length+" 件")}${newGoal}</section>`+
-          goals.map((g,i)=>{
-            const {chapters,ready,cleared,pct}=goalInfo(g);
-            return `<section class="panel pathGoal ${g.done?"victory":""}"><small>${g.done?"✦ "+g.done+" 達成":ready?"✦ 達成を報告できます":"挑戦中　"+cleared+" / "+chapters.length+" 章"}</small><strong>${esc(g.title)}</strong>
-              <progress max="100" value="${pct}"></progress>
-              ${g.chapters.map((c,j)=>`<div style="color:${chapters[j].ok?"#a1d4a4":"#cfbaa1"}">${chapters[j].ok?"◆":"◇"} 第${j+1}章　${esc(c.name)}</div>`).join("")}
-              <div class="pathLine">${action("tree","成長ツリー　"+pct+"%",i)}${g.done?"":action("editGoal","編集",i,false,"compact")}</div>
-              ${ready&&!g.done?action("claim","達成を報告する",i,false,"gold"):""}</section>`;
-          }).join("")+`<section class="panel">${head(3,"星願の宝冠","初達成報酬 ・ 称号「夢を紡ぐ者」")}${gearOwned(18)?action("crown","装備図鑑で見る"):"<small>各章の習慣を達成し、最初の目標を報告すると獲得できます。</small>"}</section>`;return;
-        }
-        const g=goals[selectedGoal]||goals[0],info=goalInfo(g);
-        pane.innerHTML=`<section class="panel treeTop">${sigil(1)}<select id="goalSelect" aria-label="目標">${choices(goals.map(g=>g.title),goals.indexOf(g))}</select>
+        if(!goals[selectedGoal])selectedGoal=0;
+        const g=goals[selectedGoal],info=goalInfo(g);
+        pane.innerHTML=`<section class="panel treeTop">
+          <div class="pathLine"><div><strong>メインクエスト</strong></div>${action("create","＋ 作成","",false,"compact")}</div>${sigil(1)}<select id="goalSelect" aria-label="目標">${choices(goals.map(g=>g.title),goals.indexOf(g))}</select>
           <small>成長ツリー　${info.pct}% ・ ${info.cleared} / ${g.chapters.length} 章</small>
           <progress max="100" value="${info.pct}"></progress>
-          ${g.done?"達成済み":info.ready?action("claim","達成を報告する",goals.indexOf(g),false,"gold"):"<small>習慣をタップして目標回数を調整できます。</small>"}</section>`+
+          ${g.done?"✦ "+g.done+" 達成":info.ready?action("claim","達成を報告する",goals.indexOf(g),false,"gold"):"<small>習慣をタップして目標回数を調整できます。</small>"}</section>`+
           g.chapters.map((c,j)=>`<section class="panel"><div class="pathLine"><div><small>第${j+1}章　${info.chapters[j].ok?"◆ 達成":""}</small><strong>${esc(c.name)}</strong></div>${g.done?"":action("chapter","編集",j,false,"compact")}</div>
           <div class="branch">${info.chapters[j].nodes.map(({h,n,title,target},k)=>{
             const idle=state.library.includes(h);
             return `<div class="pathItem ${n?"lit":""}">${jewel(rank(n))}<button data-path="link" data-k="${j}:${k}" ${g.done?"disabled":""}>${esc(title)}
             <small>${n>=target?"◆ 達成":idle?"書庫":state.mastered.includes(h)?"習得済み":"育成中"}　${n} / ${target}回</small><progress value="${Math.min(n,target)}" max="${target}"></progress></button>
             ${idle&&!g.done?action("activate","育成開始",state.library.indexOf(h),false,"compact"):""}</div>`;
-          }).join("")}</div>${g.done?"":action("link","＋ 習慣をつなぐ",j)}</section>`).join("")+(g.done?"":action("addChapter","＋ 章を追加"))+action("goals","メインクエストへ");
+          }).join("")}</div>${g.done?"":action("link","＋ 習慣をつなぐ",j)}</section>`).join("")+(g.done?"":'<div class="pathLine">'+action("addChapter","＋ 章を追加")+action("editGoal","目標を編集",goals.indexOf(g))+'</div>')+
+          `<section class="panel">${head(3,"星願の宝冠","初達成報酬 ・ 称号「夢を紡ぐ者」")}${gearOwned(18)?action("crown","装備図鑑で見る"):"<small>各章の習慣を達成し、目標を報告すると獲得できます。</small>"}</section>`;
         $("goalSelect").onchange=e=>{selectedGoal=+e.target.value;renderPath()};
       }
       $("skillTabs").onclick=e=>{const b=e.target.closest("[data-nav]");if(b)switchPath(+b.dataset.nav)};
@@ -2610,11 +2789,16 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         const b=e.target.closest("[data-path]");if(!b||busy||sleeping)return;
         const [i,k]=b.dataset.k.split(":").map(Number),g=state.goals[selectedGoal],c=g?.chapters[i];
         switch(b.dataset.path){
+          case "restore":return pathSave(()=>state.habits.unshift(state.mastered.splice(i,1)[0]),"習得済みの習慣を戻しました",0);
+          case "inspect":return inspectSkill(state.habits[i]);
+          case "newChain":return chainEditor();
+          case "chainEdit":return chainEditor(state.chains[i]);
+          case "kit":return editKit();
           case "seedEdit":return libraryEdit(state.library[i]);
           case "activate":case "train":return promote(state.library[i]);
           case "create":return editGoal();
-          case "tree":selectedGoal=i;return switchPath(2);
-          case "goals":return switchPath(3);
+
+
           case "claim":return claimGoal(state.goals[i]);
           case "editGoal":return editGoal(state.goals[i]);
           case "crown":return openGear(18);
@@ -2639,7 +2823,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
 
         const list = document.getElementById("questList");
         if (!state.habits.length) {
-          list.innerHTML = `<div class="empty-box">まだスキル（習慣）が登録されていません。<br>上のボタンから最初の習慣を追加してください。</div>`;
+          list.innerHTML = `<div class="empty-box">まだスキル（習慣）が登録されていません。<br>右上の＋から習慣を追加するか、書庫から育成を始めましょう。</div>`;
           return;
         }
 
@@ -2653,11 +2837,11 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           card.dataset.id = h.id;
           card.dataset.index = String(idx);
           card.innerHTML = `
-            <div class="habit-top">
+            <div class="habit-top" role="button" tabindex="0" aria-label="${esc(h.title)}の詳細">
               <div class="habit-info">
-                ${h.trigger ? `<div class="habit-trigger">▶ ${escapeHtml(h.trigger)}</div>` : ""}
-                <div class="habit-title">${escapeHtml(h.title)}</div><div class="habit-action">${growth(h)}${h.days?(h.time||"いつでも")+" ・ "+(h.days.length===7?"毎日":[...h.days].map(i=>week[i]).join("")):"休止中"}</div>
-                ${actionText ? `<div class="habit-action">${escapeHtml(actionText)}</div>` : ""}
+                <div class="habit-title">${esc(h.title)}</div>
+                <div class="habit-action">${growth(h)}</div>
+                <div class="habit-action">${availableStep(h)?"✦ 進化可　":""}${esc(actionText||h.trigger||"")}</div>
               </div>
             </div>
             <div class="move-rail">
@@ -2665,26 +2849,10 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
               <div class="drag-handle" title="上下にドラッグして並べ替え"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
               <button type="button" class="move-down" aria-label="${escapeHtml(h.title)}を下へ移動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
             </div>
-            <div class="habit-actions">
-              <button type="button" class="mini-btn toggle-woop">鑑定 / 対策</button>
-              <button type="button" class="mini-btn edit-habit">編集</button>
-              <button type="button" class="mini-btn pathEvo ${availableStep(h)?"evoReady":""}">${availableStep(h)?"✦ 進化可":"進化"}</button>
-              <button type="button" class="mini-btn pathStore">書庫へ</button>
-            </div>
-            <div class="woop-panel">
-              <div><strong>障害(O)：</strong>${escapeHtml((h.woop && h.woop.obstacle) || "未設定")}</div>
-              <div><strong>対策(If-Then)：</strong>${escapeHtml((h.woop && h.woop.ifThen) || "未設定")}</div>
-            </div>
           `;
-
-          card.querySelector(".toggle-woop").addEventListener("click", () => {
-            card.querySelector(".woop-panel").classList.toggle("open");
-          });
-
-          card.querySelector(".pathEvo").onclick=()=>evolveHabit(h);
-          card.querySelector(".pathStore").onclick=()=>shelve(h);
-          card.querySelector(".edit-habit").addEventListener("click", () => openModal(h));
-
+          const face=card.querySelector(".habit-top");
+          face.onclick=()=>inspectSkill(h);
+          face.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();inspectSkill(h)}};
           card.classList.toggle("movable",state.habits.length>1);
           bindDragReorder(card, card.querySelector(".move-rail"),idx);
           list.appendChild(card);
@@ -2704,15 +2872,12 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           items.splice(target,0,items.splice(index,1)[0]);
           state.habits=items.map((h,i)=>({...h,order:i}));
           if(!saveState()){state.habits=old;return}
-          const opened=new Set([...list.querySelectorAll(".woop-panel.open")].map(el=>el.closest(".habit-card").dataset.id));
+
           renderQuest();
-          for(const el of list.children){
-            if(opened.has(el.dataset.id))el.querySelector(".woop-panel").classList.add("open");
-          }
           const moved=list.children[target];
           if(button){
             const next=moved.querySelector(button);
-            (next.disabled?moved.querySelector("button:not(:disabled)"):next).focus({preventScroll:true});
+            (next.disabled?moved.querySelector(".move-rail button:not(:disabled)"):next).focus({preventScroll:true});
           }
           moved.querySelector(".move-rail").scrollIntoView({block:"nearest"});
           moved.classList.add("reordered");
@@ -2825,6 +2990,8 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         document.getElementById("moodValueLabel").textContent = log.mood == null ? "未入力" : `${log.mood} / 5`;
 
         const plan=recoveryPlan();
+        const night=state.sleepPlan?.on&&([0,1,2].map(i=>nightAt(state.sleepPlan,Date.now(),i)).find(x=>x.start>Date.now()));
+        $("innSummary").textContent="宿屋 Lv."+plan.lv+" ・ "+(night?night.bed+" 就寝 → "+night.rise+" 起床":"就寝設定なし");
         $("restInfo").innerHTML=`<strong>✦ ${plan.title}　復帰時 HP ${plan.rate}%</strong><br>
           睡眠 ${plan.sleep}% ＋ 気分 ${plan.mood}% ＋ 宿屋 ${plan.inn}%<br>
           <small>戦闘不能時は宿屋で ${plan.minutes} 分休息。習慣達成か回復薬ですぐに復帰できます。<br>
@@ -2936,12 +3103,119 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       }
 
       /* ---------- イベント登録 ---------- */
+
+      let shelfFilter=0;
+      function shelfList(){
+        const pool=pathSkills(),list=pool.filter(h=>[true,state.library.includes(h)&&count(h)<50,state.habits.includes(h)&&count(h)<50,count(h)>=50][shelfFilter]);
+        $("shelfList").innerHTML=`<div class="row">${["すべて","未習得","育成中","習得済"].map((n,i)=>`<button data-filter="${i}" class="${shelfFilter===i?"chosen":""}">${n}</button>`).join("")}</div>`+
+        (list.map((h,i)=>{
+          const stored=state.library.includes(h),active=state.habits.includes(h),n=count(h);
+          return `<div class="pathItem">${jewel(rank(n))}<div><b>${esc(h.title)}</b><small>${traits[h.trait]} ・ ${n}回　${n>=50?"永久習得":stored?"書庫":"育成中"}</small></div>
+          ${stored?action("seedEdit","編集",state.library.indexOf(h))+action("train","育成開始",state.library.indexOf(h)):active?action("inspect","詳細",state.habits.indexOf(h)):action("restore","育成に戻す",state.mastered.indexOf(h))}</div>`;
+        }).join("")||"<p>該当する習慣はありません。</p>");
+        $("shelfList").onclick=e=>{if(e.target.dataset.filter!=null){shelfFilter=+e.target.dataset.filter;shelfList()}};
+      }
+      function connectGoal(h){
+        const options=state.goals.flatMap((g,i)=>g.done?[]:g.chapters.map((c,j)=>({g,c,i,name:g.title+" ／ "+(j+1)+"章 "+c.name})));
+        if(!options.length)return editGoal();
+        pathEdit(1,"クエストにつなぐ",`<strong>${esc(h.title)}</strong><label>目標と章<select id="goalChapter">${choices(options.map(o=>o.name))}</select></label><label>目標の累計回数<input id="linkCount" required type="number" min="1" max="9999" value="${Math.min(9999,count(h)+7)}"></label><small>これまでの ${count(h)} 回も含みます。既に同じクエストにある場合は選んだ章へ移します。</small>`,"保存してクエストへ",()=>{
+          const {g,c,i}=options[+$("goalChapter").value],target=+$("linkCount").value;
+          pathSave(()=>{
+            for(const ch of g.chapters)ch.links=ch.links.filter(l=>l.id!==h.id);
+            c.links.push({id:h.id,target});selectedGoal=i;
+          },"習慣をつなぎました",3);
+        });
+      }
+      function inspectSkill(h){
+        const w=h.woop||{};
+        modal.innerHTML=`<div class="rq">${head(2,h.title,skillInfo(h))}
+        <p>${esc(h.trigger||"")}　${esc(h.time||"")}　${h.days?[...h.days].map(i=>week[i]).join(""):"休止中"}</p>
+        <strong>${esc(h.modes[state.currentMode]||h.modes.normal||"")}</strong>
+        <details><summary>攻略の書 ・ 目標と対策</summary>${["wish","outcome","obstacle","ifThen"].map((k,i)=>`<p>${["願望","理想の結果","障害","対策"][i]}　${esc(w[k]||"未設定")}</p>`).join("")}</details>
+        ${action("evolve",availableStep(h)?"✦ 進化できます":"進化プラン","",false,"gold")}
+        <div class="pathLine">${action("update","編集") + action("startLink","連携を作る")}</div>
+        ${action("goal",state.goals.some(g=>!g.done)?"クエストにつなぐ":"クエストを作る")+action("store","書庫に戻す")+action("close","閉じる")}</div>`;
+        for(const b of modal.querySelectorAll("button"))b.onclick=()=>{
+          modal.close();
+          ({goal:()=>connectGoal(h),evolve:()=>evolveHabit(h),update:()=>openModal(h),startLink:()=>chainEditor(null,h),store:()=>shelve(h)})[b.dataset.path]?.();
+        };
+        modal.showModal();modal.scrollTop=0;
+      }
+      const prefDefaults={finished:false,anytime:false,auto:true,combat:true,damage:true,logs:true,shake:true,light:false,aura:true,day:true,retro:true,confirm:false,mode:"normal"};
+      function dayMode(){
+        const mode=state.prefs.mode;
+        return mode==="calendar"?([0,6].includes(new Date().getDay())?"holiday":"normal"):mode;
+      }
+      function applyPrefs(){
+        const p=state.prefs,root=document.body;
+        for(const k of ["damage","logs","shake","aura","retro"])root.classList.toggle("no"+k,!p[k]);
+        root.classList.toggle("lightFx",p.light);
+        daylight();
+      }
+      function openSettings(id){
+        $("settingsTab").click();
+        if(id){
+          const item=$(id).closest("details");item.open=true;item.scrollIntoView({block:"start"});
+        }
+      }
+      function setupUI(){
+        const view=$("viewConfig"),p=state.prefs;
+        function section(name,...nodes){
+          const el=document.createElement("details");
+          el.className="settingGroup";
+          el.innerHTML="<summary>"+name+"</summary>";
+          el.append(...nodes);view.append(el);
+          return el;
+        }
+        function toggles(fields){
+          const wrap=document.createElement("div");
+          wrap.className="panel switches";
+          wrap.innerHTML=Object.entries(fields).map(([k,name])=>`<label>${name}<input type="checkbox" data-pref="${k}" ${p[k]?"checked":""}></label>`).join("");
+          return wrap;
+        }
+        section("冒険者 ・ 名前と称号",$("player"));
+        const habits=toggles({finished:"予定で達成済みを下に表示",anytime:"時間未指定の予定に「いつでも」を表示",auto:"未編成の曜日を自動装備",confirm:"習慣達成前に確認する"});
+        habits.insertAdjacentHTML("beforeend",'<label>基本モード<select id="defaultMode"><option value="normal">通常</option><option value="holiday">休日</option><option value="short">時間がない時</option><option value="calendar">土日は休日</option></select></label><small>予定でのモード変更は当日限りです。</small>');
+        section("習慣 ・ スキル",habits);
+        $("defaultMode").value=p.mode;
+        section("戦闘",toggles({combat:"オートバトル・留守中の攻撃",damage:"ダメージ数",logs:"戦闘ログ",shake:"必殺技の画面揺れ"}));
+        section("睡眠 ・ 休息",$("sleepPlan"));
+        section("外観 ・ 演出",toggles({light:"軽量モード（静止画・簡易演出）",aura:"キャラクターのオーラ",day:"時間帯で背景を変更",retro:"レトロ色調"}),$("heroPreview").closest(".panel"),$("enemyPreview").closest(".panel"));
+        section("サウンド",$("soundPanel"));
+        const help=document.createElement("div");
+        help.className="panel";help.innerHTML="<p>スキルをタップすると編集・進化・書庫への移動ができます。50回で永久習得し、所持枠が空きます。</p><p>連携は2〜4個で1枠。曜日の自動編成では新しい連携を優先します。予定の手動編成と今日だけの変更が優先です。</p><p>戦闘では次の習慣を表示します。順番を変える日は予定から個別に達成できます。3回で発動する共鳴は連携と別にたまります。</p><p>クエストの章に習慣をつないで達成を報告すると、初回は星願の宝冠を獲得します。</p>";
+        section("冒険の手引き",help);
+        section("セーブデータ管理",$("exportBook").closest(".panel"));
+        view.append($("updateApp").closest(".panel"));
+        view.addEventListener("change",e=>{
+          const k=e.target.dataset.pref;
+          if(k)p[k]=e.target.checked;
+          else if(e.target.id==="defaultMode"){p.mode=e.target.value;state.currentMode=dayMode();state.modeDate=today}
+          else return;
+          saveState();applyPrefs();renderQuest();renderBattle();
+        });
+        $("battleGear").onclick=$("charGear").onclick=()=>{
+          for(const d of view.querySelectorAll("details"))d.open=false;
+          openSettings();
+        };
+        $("townNav").onclick=()=>visitTown(0);
+        $("innConfig").onclick=()=>openSettings("sleepPlan");
+        $("toTown").onclick=()=>visitTown(0);
+        $("slots").onclick=()=>{
+          const step=slotSteps.find(([,n])=>n>capacity());
+          showToast("50回で永久習得・所持枠が空きます\n"+(step?"Lv."+step[0]+" で "+step[1]+" 枠":"最大まで解放済み"));
+        };
+        applyPrefs();
+      }
+
+
       function initEvents() {
 
         document.querySelectorAll(".nav-btn").forEach(btn => {
           btn.addEventListener("click", () => {
             cue("select");
             const tab = btn.dataset.tab;
+            if(tab==="town")return;
             document.querySelector("main").scrollTop=0;
             if(tab==="plan") offset=0;
             if(tab==="config") settings();
@@ -3036,6 +3310,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         document.getElementById("deleteHabitBtn").addEventListener("click", () => {
           const id = document.getElementById("habitId").value;
           if (!id) return;
+          if(state.chains.some(c=>c.ids.includes(id)))return alert("先に連携から外してください");
           if(linked(id))return alert("成長ツリーにつながっています。先に章から外すか、書庫に戻してください。");
           if (!deleteConfirmArmed) {
             deleteConfirmArmed = true;
@@ -3160,19 +3435,11 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           best[h.trait]=Math.max(best[h.trait],count(h));
         return best;
       }
-      const activeBonds=(best=traitPeaks())=>bonds.map(([[a,b]])=>
+      const inherited=(best=traitPeaks())=>bonds.map(([[a,b]])=>
         milestones.filter(n=>Math.min(best[a],best[b])>=n).length);
       function effect(i,lv){
         const [,,label,unit,suffix=""]=bonds[i];
         return label+" +"+unit*lv+suffix;
-      }
-      function bondRow(i,lv,best){
-        const [pair,name]=bonds[i],next=milestones[lv];
-        const needs=pair.map(j=>traits[j].slice(0,3)+(best[j]>=next?" ✓":" あと"+(next-best[j])+"回")).join(" ・ ");
-        return `<div class="bond ${lv?'on':''}">
-          <div class="row"><b>${lv?'★':'☆'} ${name}　${lv}/5</b>${effect(i,lv)}</div>
-          <div class="steps" aria-hidden="true">${milestones.map(n=>`<span class="${n<=milestones[lv-1]?'filled':''}">${n}回</span>`).join("")}</div>
-          <small>${next?needs+"　→ "+effect(i,lv+1):pair.map(j=>traits[j].slice(0,3)).join("＋")+"　最大強化"}</small></div>`;
       }
       function atlasTile(kind,n,style=""){
         return `<i class="${kind}" aria-hidden="true" style="background-position:${n%4*100/3}% ${n>=4?100:0}%;${style}"></i>`;
@@ -3183,30 +3450,6 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         return `<div class="growth">${jewel(r)}<div><b>${letters[r]}　${gemNames[r]}</b> ・ ${traits[h.trait].slice(0,3)} +${Math.floor(Math.min(n,50)/2)}
           <div class="track"><div style="width:${next?100*(n-ranks[r])/(next-ranks[r]):100}%;background:${gemColors[r]}"></div></div>
           ${next?n+"回 ・ "+letters[r+1]+"まであと"+(next-n)+"回":"完全習得 ・ "+n+"回"}</div></div>`;
-      }
-      let focusTrait=null;
-      function starChart(box){
-        const all=pathSkills().map(h=>({h,n:count(h)})).filter(({h,n})=>n||!state.library.includes(h));
-        const groups=traits.map((_,i)=>all.filter(x=>Number(x.h.trait)===i).sort((a,b)=>b.n-a.n));
-        const chosen=focusTrait??Math.max(0,groups.findIndex(g=>g.length));
-        const pos=traits.map((_,i)=>[50+37*Math.sin(i*2*Math.PI/7),50-37*Math.cos(i*2*Math.PI/7)]);
-        const best=traitPeaks(),lit=best.map(n=>n>=milestones[0]),links=activeBonds(best);
-        const rays=pos.map(([x,y],i)=>`<path d="M50 50 L${x} ${y}" stroke="${lit[i]?tones[i]:'#786044'}" stroke-dasharray="${lit[i]?'none':'1 1'}"/>`).join("");
-        const dust=Array.from({length:128},(_,i)=>`<circle cx="${(i*31.67)%100}" cy="${(i*i*13.37)%100}" r="${i%7===0 ? .32 : .13}" fill="#fff7cb"/>`).join("");
-        box.innerHTML=`<section class="sky"><header>✦　魂の星座　✦<small>完全習得　${masters().length} 個　／　点灯　${lit.filter(Boolean).length} 属性</small></header>
-          <div class="orbit"><svg viewBox="0 0 100 100" aria-hidden="true">${dust}
-          <g fill="none" stroke="#947041" stroke-width=".32"><circle cx="50" cy="50" r="37"/><circle cx="50" cy="50" r="35.5" stroke-dasharray=".25 1.25"/><circle cx="50" cy="50" r="20"/>
-          <polygon points="${[0,3,6,2,5,1,4].map(i=>pos[i].join(",")).join(" ")}" opacity=".52"/>${rays}</g></svg>
-          <div class="core">✦</div>
-          ${pos.map(([x,y],i)=>`<button style="left:${x}%;top:${y}%;--star:${tones[i]}" data-star="${i}" aria-pressed="${chosen===i}" aria-label="${traits[i]} ${lit[i]?'習得済み':'未習得'}">${groups[i].length?jewel(rank(groups[i][0].n)):'<span>✧</span>'}${traits[i].slice(0,3)}${lit[i]?' ★':''}</button>`).join("")}</div>
-          <div class="starDetail"><b>${traits[chosen]}　・　${arts[chosen]}</b>
-          ${groups[chosen].map(({h,n})=>`<div>${escapeHtml(h.title)}　${letters[rank(n)]}　${n>=50?'★ 永久習得':n+' / 50回'}</div>`).join("")||'<div>この属性のスキルは未登録です</div>'}</div></section>
-          <div class="panel rq"><strong>星座の加護</strong><small>各属性で最も達成回数が多いスキルが対象です。両方が3・7・14・30・50回に届くたびに加護が強くなります。</small>
-          ${links.map((lv,i)=>bondRow(i,lv,best)).join("")}</div>`;
-        box.querySelectorAll("[data-star]").forEach(b=>b.onclick=()=>{
-          focusTrait=Number(b.dataset.star);starChart(box);
-          box.querySelector('[aria-pressed=true]').focus({preventScroll:true});
-        });
       }
       function art(fx,h){
         const i=Number(h.trait),r=rank(count(h));
@@ -3309,7 +3552,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       const isBoss=w=>w%10===0;
       const normalHp=w=>1500+250*w;
       const hpFor=w=>normalHp(w)*(isBoss(w)?3:1);
-      const basicHit=atk=>Math.round(atk*jobFactor(1)*(1+(gearBonus(1)+boost(4))/100));
+      const basicHit=atk=>Math.round(atk*jobFactor(1)*(1+(gearBonus(1)+boost(4)+linkStats().通常攻撃)/100));
       function auraStyle(){
         const color=jobs[state.job][2],f=form();
         return "--aura:"+color+";--rim:"+[1,2,2.6,3][f]+"px;--bloom:"+
@@ -3412,7 +3655,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       }
       const motionOff=matchMedia("(prefers-reduced-motion: reduce)");
       function movingImage(key,still){
-        return motionOff.matches?still:"assets/idle/"+key+".gif";
+        return (motionOff.matches||state.prefs.light)?still:"assets/idle/"+key+".gif";
       }
       function foeSource(i){
         const foe=foeSprite(i);
@@ -3517,7 +3760,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       }
       function daylight(){
         const hour=new Date().getHours();
-        const key=hour<5||hour>=19?"夜":hour<9?"朝":hour<16?"昼":"夕";
+        const key=!state.prefs.day?"昼":hour<5||hour>=19?"夜":hour<9?"朝":hour<16?"昼":"夕";
         const stage=document.querySelector(".battle-stage");
         if(stage.dataset.time===key)return;
         stage.dataset.time=key;
@@ -3678,7 +3921,13 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           $("placeInfo").innerHTML=`<strong style="color:${tones[i]}">${traits[i]}　${places[i][0]}　${lv?"Lv."+lv:"建設予定地"}</strong>
           <div>${lv?places[i][3]:traits[i].slice(0,3)+" の習慣を1回達成して建設"}</div>
           <progress max="${next||50}" value="${Math.min(n,50)}"></progress><small>累計 ${n} 回　${next?"あと"+(next-n)+"回で"+(lv?"増築":"建設"):"最大発展"}</small>`;
-          if(i===0)$("placeInfo").insertAdjacentHTML("beforeend",`<small>休息 ${5-lv}分 ・ 復帰時の回復量 +${recoveryPlan().inn}%</small>`);
+          if(i===0)$("placeInfo").insertAdjacentHTML("beforeend",`<small>${recoveryPlan().title} ・ 休息 ${5-lv}分 ・ 復帰時 HP ${recoveryPlan().rate}%<br>睡眠 ${getTodayLog().sleep??"未記録"}${getTodayLog().sleep?"h":""} ・ 気分 ${getTodayLog().mood??"未記録"}</small>`);
+          if(!i){
+            const btn=document.createElement("button");
+            btn.textContent="睡眠・気分を記録する　›";
+            btn.onclick=()=>{box.close();$("atlas").close();page=1;document.querySelector('[data-tab=status]').click()};
+            $("placeInfo").append(btn);
+          }
           const f=state.frontier,k=f.levels[i],price=30*(k+1),ore=3*(k+1),bag=state.bag;
           const unit=i===4||i===5?"%":"",gain=[10,2,2,2,3,3,3][i];
           const allowed=k<3&&lv>k&&bag.gold>=price&&bag.ore>=ore;
@@ -3752,7 +4001,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       function dropGear(w){
         const b=state.bag,boss=isBoss(w),key=landAt(w)+(boss?5:0);
         b.misses[key]++;
-        if(b.misses[key]>=(boss?5:15)||Math.random()<(boss ? .2 : .08)){
+        if(b.misses[key]>=(boss?5:15)||Math.random()<(boss ? .2 : .08)+linkStats().ドロップ率/100){
           b.misses[key]=0;
           obtain(b,key+6);
         }
@@ -3960,6 +4209,10 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(state.kit.once?.date!==getDateKey())state.kit.once=null;
 
         state.habits.forEach(h=>{h.trigger??="";h.woop??={};h.modes??={};h.days??="0123456";h.time??="";h.trait??=0});
+        state.chains??=[];state.links??={};state.chainPeak??=0;
+        state.legacy??=inherited();
+        state.prefs={...prefDefaults,mode:state.currentMode,...state.prefs};
+        if(state.modeDate!==today){state.modeDate=today;state.currentMode=dayMode()}
         state.xp??=totalDone(state)*10+state.habits.reduce((a,h)=>a+rank(count(h))*50+(count(h)>=50?300:0),0);
         state.title??=titles()[0];
         state.last??="";
@@ -4007,7 +4260,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       }
       function rollover(){
         if(today===getDateKey()) return;
-        today=getDateKey(); offset=0;state.kit.once=null;
+        today=getDateKey(); offset=0;state.kit.once=null;state.currentMode=dayMode();state.modeDate=today;
         if($("kitEditor").open)editKit();
         if($("board").open)board(Number($("board").querySelector('[data-panel][aria-pressed=true]').dataset.panel),state.frontier.active??landAt(battle.wave));
         renderQuest();renderStatus();
@@ -4019,10 +4272,12 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         const log=getTodayLog();
         if(log.completedHabitIds.includes(h.id))return showToast("今日は達成済みです");
         if(!due().includes(h))return showToast("今日は休息日です");
-        const previous=activeBonds();
+
+        if(state.prefs.confirm&&!confirm(h.title+" を達成しますか？"))return;
         const before=level().lv,old=titles(),first=!log.completedHabitIds.length;
         if(state.rest){battle.heroHp=restHP(calcParams().maxHp);state.rest=null}
         log.completedHabitIds.push(h.id);
+        const combo=chainStep(h,log),perks=linkStats();
         const path=lineages.findIndex(i=>jobs[i][3].includes(Number(h.trait)));
         const trained=++state.mastery[path];
         const n=count(h),run=streak(state).run,up=rank(n)>rank(n-1);
@@ -4032,7 +4287,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         state.bag.gold+=10+boost(6);
         state.bag.ore++;
         if(all){log.bonus=true;state.bag.chest++}
-        const gain=10+boost(3)+(up?50:0)+(n===50?300:0)+(all?30:0)+(first?(run===3?20:run===7?50:0):0);
+        const gain=Math.ceil((1+perks.獲得EXP/100)*(10+boost(3)+(up?50:0)+(n===50?300:0)+(all?30:0)+(first?(run===3?20:run===7?50:0):0)));
         state.xp+=gain;
         const ultimate=++state.charge===3;
         if(ultimate)state.charge=0;
@@ -4047,8 +4302,9 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         battle.heroMaxHp=p.maxHp;
         battle.heroHp=Math.min(p.maxHp,battle.heroHp+Math.ceil(p.maxHp*(15+gearBonus(2)+boost(5))/100));
         const weak=Number(h.trait)===affinities[targetId()];
-        const hit=Math.round((weak?1.3:1)*p.atk*powers[rank(n)]*jobFactor(3)*(1+gearBonus(4)/100));
-        const blast=ultimate?Math.round(p.atk*65*jobFactor(2)*(1+gearBonus(5)/100)):0;
+        const baseHit=(weak?1.3:1)*p.atk*powers[rank(n)]*jobFactor(3)*(1+gearBonus(4)/100);
+        const {total:hit,extra:linkPower}=chainDamage(p.atk,baseHit,combo);
+        const blast=ultimate?Math.round(p.atk*65*jobFactor(2)*(1+(gearBonus(5)+perks.必殺技)/100)):0;
         const startRegion=region(battle.wave);
         const aim=!isBoss(battle.wave)?aimPosition(focusNode()):null;
         let kills=damage(hit);
@@ -4068,6 +4324,14 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(!staged)renderBattle();
         presentSkill(h,hit,blast,kills,aim,sweep.marks,weak);
         const lines=[h.title+(weak?" 弱点攻撃 +30%！  +":" 発動！  +")+gain+" EXP",lootSummary(beforeLoot)];
+        if(combo.size>1){
+          const text=combo.size+" CHAIN　+"+(combo.size-1)*20+"%"+(combo.full?"　連携奥義 +"+linkPower:"");
+          if($("viewBattle").classList.contains("active")){
+            const fx=document.createElement("div");fx.className="chainBurst";fx.textContent=text;
+            document.querySelector(".battle-stage").append(fx);setTimeout(()=>fx.remove(),1500);
+          }else lines.push(text);
+          if(combo.learned)lines.push(combo.learned);
+        }
         if(clearedMissions.length)lines.push("依頼達成　"+clearedMissions.join("・"));
         if(routeNote)lines.push(routeNote);
         const city=townAt.indexOf(totalDone(state)),building=buildAt.indexOf(districtCount(Number(h.trait)));
@@ -4084,9 +4348,6 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         if(up&&availableStep(h))lines.push("スキル画面から次の行動に進化できます");
         if(state.goals.some(g=>!g.done&&g.chapters.some(c=>c.links.some(l=>l.id===h.id&&n===l.target))&&goalInfo(g).ready))lines.push("メインクエスト達成！ スキル → メインで報告");
         if(up)lines.push(n===50?"虹の結晶　★ 完全習得！":gemNames[rank(n)]+" に進化　Rank "+letters[rank(n)]);
-        if(milestones.includes(n))activeBonds().forEach((lv,i)=>{
-          if(lv>previous[i])lines.push((lv===1?"加護発動":"加護強化")+"　"+bonds[i][1]+" "+lv+"/5　"+effect(i,lv));
-        });
         if(after>before)lines.push("LEVEL UP  Lv."+before+" → "+after+"　+"+3*(after-before)+" pt");
         if(unlocked.length)lines.push("称号獲得："+unlocked.join("・"));
         if(!$("viewBattle").classList.contains("active"))showToast(lines.join("\n"),up?rank(n):null);
@@ -4292,30 +4553,33 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         commands();
         const day=new Date();
         day.setDate(day.getDate()+offset);
+        $("editKit").textContent=week[day.getDay()]+"曜の装備編成";
+        $("editKit").onclick=()=>editKit(day.getDay());
         const key=getDateKey(day);
-        const list=equippedIds(key).map(findSkill).filter(Boolean);
+        const list=dailySkills(key);
         const waiting=state.habits.filter(h=>h.days.includes(day.getDay())&&!list.includes(h));
         const done=h=>!!state.dailyLogs[key]?.completedHabitIds.includes(h.id);
+        if(state.prefs.finished)list.sort((a,b)=>Number(done(a))-Number(done(b)));
         const num=list.filter(done).length;
-        const slots="所持 "+training()+" / "+capacity()+"　装備 "+due().length+" / 4　習得 "+masters().length;
-        const unlock=slotSteps.find(([,n])=>n>capacity());
-        $("slots").innerHTML=slots+'<small>50回で永久習得し、所持枠が空きます。'+(unlock?" 次はLv."+unlock[0]+"で"+unlock[1]+"枠。":"")+'</small>';
+        const slots="所持 "+training()+" / "+capacity()+"　装備 "+equippedIds().filter(Boolean).length+" / 4　習得 "+masters().length;
+        $("slots").textContent=slots;
         $("agenda").innerHTML=`<div class="panel rq"><strong>${key}（${week[day.getDay()]}）</strong>　${offset?list.length+" 件":num+" / "+list.length+" 達成"}
           <div class="row">${Array.from({length:7},(_,i)=>{
             const d=new Date();d.setDate(d.getDate()+i);
             return `<button data-day="${i}" class="${i===offset?"chosen":""}">${i?week[d.getDay()]:"今日"}<br>${d.getDate()}</button>`;
           }).join("")}</div>
-          <progress ${offset?"hidden":""} value="${num}" max="${list.length||1}"></progress>
-          <small>${offset?"変更は繰り返し予定に反映されます。":"時間を過ぎても今日中なら達成できます。"}</small></div>`+
+
+          <small>${state.sleepPlan?.on?"☾ "+[0,1].map(i=>nightAt(state.sleepPlan,day,i)).filter(w=>getDateKey(new Date(w.start))===key).map(w=>w.bed+" 就寝予定").join(" ・ "):""}</small><small>${offset?"変更は繰り返し予定に反映されます。":"時間を過ぎても今日中なら達成できます。"}</small></div>`+
           (waiting.length?`<div class="panel rq"><small>控え ・ ${waiting.map(h=>escapeHtml(h.title)).join("、")}</small><button id="pickBench">${offset?"曜日の編成を変更":"今日だけ入れ替える"}</button></div>`:"")+
-          list.map((h,i)=>`<div class="panel rq"><div class="row"><strong>${h.time||"いつでも"}　${escapeHtml(h.title)}</strong>${done(h)?"✓":""}</div>
+          list.map((h,i)=>`<div class="panel rq"><div class="row"><strong>${h.time?h.time+"　":state.prefs.anytime?"いつでも　":""}${escapeHtml(h.title)}</strong>${done(h)?"✓":""}</div>
+          <small>${equippedIds(key).map(chainOf).filter(c=>c?.ids.includes(h.id)).map(c=>"⚭ "+esc(c.title)+"　"+(c.ids.indexOf(h.id)+1)+" / "+c.ids.length).join("")}</small>
           ${escapeHtml(h.modes[state.currentMode]||h.modes.normal||"")}
-          <small>${skillInfo(h)}</small><div class="row"><button data-edit="${i}">予定変更</button>
+          <small>${skillInfo(h)}</small><div class="row">${state.mastered.includes(h)?"<small>永久習得</small>":`<button data-edit="${i}">予定変更</button>`}
           <button class="gold" data-go="${i}" ${offset?"hidden":done(h)?"disabled":""}>${done(h)?"達成済み":"達成する"}</button></div></div>`).join("")+
           `<div class="panel rq">${!list.length?"この日の予定はありません。":""}<button id="addPlan">＋ スキルと予定を追加</button><small>登録済みの予定は「スキル」の編集から変更できます。</small></div>`;
         $("agenda").onclick=e=>{
-          const {edit,go,day}=e.target.dataset;
-          if(day!=null){offset=Number(day);renderExtra();return}
+          const {edit,go,day:dayIndex}=e.target.dataset;
+          if(dayIndex!=null){offset=Number(dayIndex);renderExtra();return}
           if(e.target.id==="pickBench")return editKit(offset?day.getDay():null);
           if(edit!=null)openModal(list[edit]);
           if(go!=null){rollover();if(e.target.isConnected)complete(list[go])}
@@ -4340,7 +4604,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
         box.hidden=page===1;
         const {lv,xp,next,free}=level(),p=calcParams();
         const days=Math.max(1,1+(Date.parse(today)-Date.parse(state.started))/86400000);
-        if(page===3)return starChart(box);
+
         if(page===2){
           box.innerHTML=`<div class="panel rq"><strong>冒険記録　${days} 日目</strong><p>冒険開始　${state.started}<br>累計達成　${totalDone(state)} 回<br>活動日数　${activeDays(state).length} 日<br>最長連続　${streak(state).best} 日<br>完全習得　${masters().length} 個<br>討伐数　${state.trail.kills} 体<br>最高到達　Wave ${state.trail.peak}</p><button id="recordJournal">冒険日誌 ・ レポート</button><button id="recordGuide">魔物図鑑　${state.hunts.seen.length} / ${fauna.length}</button><strong>獲得した称号</strong><p>${titles().join("<br>")}</p></div>`;
           $("recordJournal").onclick=openJournal;
@@ -4506,9 +4770,24 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
           }
         }
         check(!!s.goals?.some(g=>g.done)===!!s.bag?.found?.includes(18));
+        if(s.prefs!==undefined)check(obj(s.prefs)&&Object.keys(prefDefaults).every(k=>k==="mode"?["normal","short","holiday","calendar"].includes(s.prefs.mode):typeof s.prefs[k]==="boolean"));
+        const chainIds=new Map(),eligible=new Set(s.habits.concat(s.mastered).map(h=>h.id));
+        if(s.chains!==undefined){
+          check(Array.isArray(s.chains)&&num(s.chainPeak)&&Array.isArray(s.legacy)&&s.legacy.length===4&&s.legacy.every(v=>num(v)&&v<=5));
+          check(obj(s.links)&&Object.entries(s.links).every(([key,v])=>Object.hasOwn(pairBook,key)&&num(v)));
+          for(const c of s.chains){
+            check(obj(c)&&typeof c.id==="string"&&c.id&&!ids.has(c.id)&&!chainIds.has(c.id)&&typeof c.title==="string"&&num(c.times)&&c.times<=s.chainPeak);
+            check(typeof c.days==="string"&&/^[0-6]{0,7}$/.test(c.days)&&Array.isArray(c.ids)&&c.ids.length>=2&&c.ids.length<=4&&new Set(c.ids).size===c.ids.length&&c.ids.every(id=>eligible.has(id))&&(!c.last||date(c.last)));
+            chainIds.set(c.id,c.ids);
+          }
+        }else check(!s.links&&!s.legacy&&!s.chainPeak);
         if(s.kit!==undefined){
           const k=s.kit,active=new Set(s.habits.map(h=>h.id));
-          const ok=row=>Array.isArray(row)&&row.length===4&&row.every(x=>x===null||active.has(x))&&new Set(row.filter(Boolean)).size===row.filter(Boolean).length;
+          const ok=row=>{
+            if(!Array.isArray(row)||row.length!==4||!row.every(id=>id===null||active.has(id)||chainIds.has(id)))return false;
+            const members=row.filter(Boolean).flatMap(id=>chainIds.get(id)||[id]);
+            return new Set(members).size===members.length;
+          };
           check(obj(k)&&num(k.floor)&&k.floor>=5&&k.floor<=15&&Array.isArray(k.week)&&k.week.length===7&&k.week.every(row=>row===null||ok(row)));
           check(k.once===null||obj(k.once)&&date(k.once.date)&&ok(k.once.slots));
         }
@@ -4882,7 +5161,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       displaySprite("hero", hero);
       bindSpriteFileInput("hero");
       bindSpriteFileInput("enemy");
-      initEvents();
+      initEvents();setupUI();
       // A schedule belongs to the local date on which the player wakes.
       const screenNight=$("sleepScreen"), planKeys=["workBed","workRise","freeBed","freeRise"];
       const defaults={on:false,workBed:"23:00",workRise:"06:00",freeBed:"23:00",freeRise:"08:00",since:0};
@@ -5071,7 +5350,7 @@ button:disabled .classBadge{filter:saturate(.53) brightness(.89)}
       battle.timer = setInterval(() => {
         if (busy || document.hidden || away || sleeping || (state.sleepPlan?.on&&syncNight())) return;
         rollover();
-        if (state.rest||!$("viewBattle").classList.contains("active")) return;
+        if (!state.prefs.combat||state.rest||!$("viewBattle").classList.contains("active")) return;
         daylight();
         if(document.querySelector("dialog[open]")||Date.now()<holdUntil)return;
         stepBattle();
